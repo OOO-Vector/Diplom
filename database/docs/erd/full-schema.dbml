@@ -1,6 +1,6 @@
 // Team AI Orchestrator — actual PostgreSQL schema
 // Generated from columns.csv, constraints.csv, relationships.csv exported on 2026-11-15.
-// 27 tables, 230 columns, 55 foreign keys. Source of truth: Liquibase migrations.
+// 32 tables through Liquibase 014. Historical export extended with migrations 013 and 014.
 // DBML focuses on the logical structure. CHECK constraints, triggers, partial/expression
 // indexes, DB views and PostgreSQL roles are documented separately in Data Dictionary.
 
@@ -241,8 +241,21 @@ Table ai_operations {
   started_at timestamptz
   finished_at timestamptz
   error_message text
+  specification_id uuid
+  question_message_id uuid
+  decision_id uuid
+  decision_version_id uuid
+  source_id uuid
+  source_version_id uuid
+  result_id uuid
+  stage varchar(80)
+  retry_of uuid
+  error_code varchar(80)
+  error_retryable boolean
+  error_correlation_id uuid
 
   indexes {
+    (project_id, initiated_by, operation_type, id) [unique]
     (project_id, id) [unique]
   }
 }
@@ -422,6 +435,13 @@ Table outbox_events {
   processed_at timestamptz
   retry_count integer [not null, default: 0]
   last_error text
+  ai_operation_id uuid [unique]
+  github_job_id uuid [unique]
+  claim_owner uuid
+  lease_until timestamptz
+  claim_generation bigint [not null, default: 0]
+  max_attempts integer
+  failure_code varchar(80)
 
   indexes {
     (project_id, deduplication_key) [unique]
@@ -532,3 +552,118 @@ TableGroup Analytics_Events {
   activity_events
   outbox_events
 }
+
+// ===== Refresh sessions (013) and durable jobs (014) =====
+Table refresh_token_families {
+  id uuid [pk, not null]
+  user_id uuid [not null]
+  issued_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+
+  indexes {
+    (id, issued_at, expires_at) [unique]
+  }
+}
+
+Table refresh_sessions {
+  id uuid [pk, not null]
+  family_id uuid [not null]
+  family_issued_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  token_hash bytea [not null, unique]
+  issued_at timestamptz [not null]
+  consumed_at timestamptz
+  revoked_at timestamptz
+  replacement_id uuid [unique]
+
+  indexes {
+    (family_id, id) [unique]
+  }
+}
+
+Table github_jobs {
+  id uuid [pk, not null]
+  project_id uuid [not null]
+  initiated_by uuid [not null]
+  operation_type varchar(30) [not null]
+  connection_id uuid [not null]
+  backlog_id uuid
+  structure_revision integer
+  publication_job_id uuid
+  status varchar(20) [not null, default: 'queued']
+  stage varchar(80) [not null, default: 'queued']
+  result_id uuid
+  error_code varchar(80)
+  error_retryable boolean
+  error_correlation_id uuid
+  created_at timestamptz [not null, default: `now()`]
+  started_at timestamptz
+  finished_at timestamptz
+
+  indexes {
+    (project_id, id) [unique]
+    (project_id, initiated_by, operation_type, id) [unique]
+    (project_id, connection_id, id) [unique]
+  }
+}
+
+Table job_attempts {
+  outbox_id uuid [not null]
+  generation bigint [not null]
+  worker_id uuid [not null]
+  started_at timestamptz [not null]
+  finished_at timestamptz
+  outcome varchar(20) [not null, default: 'running']
+  failure_code varchar(80)
+
+  indexes {
+    (outbox_id, generation) [pk]
+  }
+}
+
+Table job_idempotency {
+  project_id uuid [not null]
+  actor_id uuid [not null]
+  operation_type varchar(80) [not null]
+  target_type varchar(50) [not null]
+  target_id uuid [not null]
+  idempotency_key varchar(128) [not null]
+  request_digest bytea [not null]
+  response_status smallint [not null]
+  response_location varchar(512)
+  response_ref uuid
+  ai_operation_id uuid
+  github_job_id uuid
+  created_at timestamptz [not null, default: `now()`]
+  expires_at timestamptz [not null]
+
+  indexes {
+    (project_id, actor_id, operation_type, target_type, target_id, idempotency_key) [pk]
+  }
+}
+
+Ref: refresh_token_families.user_id > users.id
+Ref: refresh_sessions.(family_id, family_issued_at, expires_at) > refresh_token_families.(id, issued_at, expires_at)
+Ref: refresh_sessions.(family_id, replacement_id) > refresh_sessions.(family_id, id)
+
+Ref: ai_operations.(project_id, specification_id) > specifications.(project_id, id)
+Ref: ai_operations.(project_id, question_message_id) > chat_messages.(project_id, id)
+Ref: ai_operations.(project_id, decision_id) > architectural_decisions.(project_id, id)
+Ref: ai_operations.(decision_id, decision_version_id) > decision_versions.(decision_id, id)
+Ref: ai_operations.(project_id, source_id) > knowledge_sources.(project_id, id)
+Ref: ai_operations.(project_id, initiated_by, operation_type, retry_of) > ai_operations.(project_id, initiated_by, operation_type, id)
+
+Ref: github_jobs.project_id > projects.id
+Ref: github_jobs.initiated_by > users.id
+Ref: github_jobs.(project_id, connection_id) > github_connections.(project_id, id)
+Ref: github_jobs.(project_id, backlog_id) > backlogs.(project_id, id)
+Ref: github_jobs.(project_id, connection_id, publication_job_id) > github_jobs.(project_id, connection_id, id)
+
+Ref: outbox_events.(project_id, ai_operation_id) > ai_operations.(project_id, id)
+Ref: outbox_events.(project_id, github_job_id) > github_jobs.(project_id, id)
+Ref: job_attempts.outbox_id > outbox_events.id
+Ref: job_idempotency.project_id > projects.id
+Ref: job_idempotency.actor_id > users.id
+Ref: job_idempotency.(project_id, actor_id, operation_type, ai_operation_id) > ai_operations.(project_id, initiated_by, operation_type, id)
+Ref: job_idempotency.(project_id, actor_id, operation_type, github_job_id) > github_jobs.(project_id, initiated_by, operation_type, id)
