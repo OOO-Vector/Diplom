@@ -17,18 +17,20 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 
 | Area | Status |
 | --- | --- |
-| PostgreSQL schema (29 application tables after 013) | Implemented; CORE-01 pending review |
+| PostgreSQL schema (29 application tables after 013) | Implemented by migration 013 |
 | Liquibase schema migrations (13 changesets) | 001–012 baseline plus 013 refresh persistence |
 | Database roles, permissions, constraints, and indexes | Implemented |
 | SQL integrity tests, audits, and query benchmarks | Executed and documented |
 | Clean Docker-volume database initialization | Verified |
 | Spring Boot application bootstrap and database connection | Verified |
 | Registration, login, JWT, current user, refresh rotation/replay and logout | CORE-02–04 merged |
-| Project CRUD, scoped membership and ownership transfer | CORE-05/06 implemented for external review on the existing schema |
+| Project CRUD, scoped membership and ownership transfer | Implemented on the existing schema |
 | GitHub synchronization, AI orchestration, project-memory services | Planned / not yet implemented |
-| Trainable ML component and end-user interface | Planned / not yet implemented |
+| Specification import and immutable version history | Implemented for UTF-8 TXT and text-layer PDF |
+| Trainable ML component | Planned |
+| End-user interface | Initial Core and Specification flows, see frontend documentation |
 
-The application implements Core authentication, project and membership endpoints with explicit Spring Security configuration. Other domain APIs remain planned.
+The backend implements Core authentication, project and membership endpoints, and Specification import and history. The [API review guide](docs/api/API_Review.md) links to the operation register, current public contract, and proposed internal ML contract.
 
 ## Technology Stack
 
@@ -250,7 +252,7 @@ execution data enters this gate; spike and schema tests do not inflate productio
 by summing the package-level LINE covered/missed counters for `com/teamai/orchestrator/core/*`, not the report root
 (which also includes infrastructure), then `covered / (covered + missed) * 100`.
 
-**Contracts:** `openApiValidate` executes Redocly CLI **2.82.0**, `spec` ruleset, against `docs/api/openapi.yaml`.
+**Contracts:** `openApiValidate` executes Redocly CLI **2.82.0** against the public and internal ML specifications with the `spec` ruleset and explicit operation ID and example checks.
 It fails the build on YAML/duplicate-key, reference and OpenAPI structural/schema errors; output is stored under
 `backend/build/reports/contracts/openapi.txt`, including failed validation. npm downloads the pinned tool on first use.
 Separately, `CoreContractTests` uses test-only Atlassian validator **2.46.1** against actual MockMvc responses with the
