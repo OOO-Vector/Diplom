@@ -41,6 +41,8 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// Runtime parity tests load the public contract directly from the repository.
+	inputs.file('../docs/api/openapi.yaml').withPathSensitivity(PathSensitivity.RELATIVE)
 	maxParallelForks = 1
 	systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
 	finalizedBy 'jacocoTestReport'
@@ -71,7 +73,7 @@ tasks.register('openApiValidate', Exec) {
 		standardOutput = new FileOutputStream(report.get().asFile)
 		errorOutput = standardOutput
 	}
-	def args = ['npx', '--yes', '@redocly/cli@2.82.0', 'lint', '../docs/api/openapi.yaml', '--extends=spec', '--format=stylish']
+	def args = ['npx', '--yes', '@redocly/cli@2.82.0', 'lint', '../docs/api/openapi.yaml', '../docs/api/ml-inference.openapi.yaml', '--config', '../docs/api/redocly.yaml', '--format=stylish']
 	commandLine(System.getProperty('os.name').toLowerCase().contains('windows') ? ['cmd', '/c'] + args : args)
 	doLast {
 		standardOutput.close()
