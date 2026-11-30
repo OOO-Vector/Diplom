@@ -36,3 +36,33 @@ After preparing the publishable documentation, the baseline comparison passed ag
 Issues #11–20 were open at review time. Issue status and unchecked acceptance items do not supersede source and test evidence. The BA source was unavailable. The 15 November database report and later addendum remain historical evidence.
 
 Not run in API-01: independent DB-014 manual concurrency and performance benchmarks, external GitHub App capability smoke tests, provider and hosted CI runs, browser full-stack E2E, ML training/inference and model metrics, deployed TLS, retention, backup/restore and pilot/load measurements. Proposed endpoints have no runtime response parity until implemented. The schema/example gate covers supplied examples, not graph, authorization or cross-request invariants of future routes.
+
+## Final review corrections
+
+Reviewed commit `01c7a0d5646b3ad7e16ee6c8a9c63faa33ea53b6`. Original base `519a26b0042fe22a177de0f53374852e4d956c69`. Checks ran on the reviewed commit plus the corrections before committing. The internal ML contract, Gradle and the validation config match the reviewed commit.
+
+| Finding | Status | Evidence |
+|---|---|---|
+| Restore decisions and database gaps | RESOLVED | API_Review links to both restored documents. All eight gaps map to endpoint IDs and implementation tasks with migration acceptance. |
+| Register header and counts | RESOLVED | 49 public paths and 65 public operations. 19 IMPLEMENTED, 3 PLANNED, 43 REQUIRES_SCHEMA_CHANGES, 0 REQUIRES_DECISION. Internal ML has 3 paths and 3 PLANNED operations. Data comes from both specs. Resolved decisions remain linked alongside schema prerequisites. |
+| GitHub App authority | RESOLVED | Added repository-bound authorization start, connect and replace completion with Owner, exact repository, one-time state and PKCE. The flow checks user admin authority and separately verifies the App installation. Failed replacement preserves the previous connection. Live provider validation is a GIT-01 prerequisite and is NOT VERIFIED. |
+| Partial GitHub publication | RESOLVED | All hierarchy nodes and relationships participate. A subset stays partial, the reserved revision freezes and uncertainty requires reconciliation. PublicationResult includes batch outcomes and whole-backlog progress. |
+| Effective review and analytics | RESOLVED | Review and analytics contracts implement one effective outcome per source draft, terminal rejection, no-op reapproval, append-only history, structural invalidation, UTC attribution, measured corrections and nullable unmeasured duration/ratios. |
+| Backlog dependency cycle | RESOLVED | 35 tasks and 70 edges, no cycles or unknown IDs. CON-01 uses MEM-02A, and MEM-02B depends on both. Controlled DB fixtures seed approved decisions for conflict integration tests. |
+| Business Analysis reconciliation | NOT VERIFIED | NOT RUN. The original BA document was unavailable in the repository, Git history and supplied workspace. |
+| Existing endpoint protection | RESOLVED | Original 15 path blocks / 19 operations and 24 components match once the readiness annotation is removed. CoreContractTests exercise fixed routes and do not filter by readiness. The public OpenAPI remains an input of the Gradle test task. |
+| DB-014 evidence | RESOLVED | Retained and freshly reproduced 78 SQL assertions in 9 scripts. DB-014 remains open with its manual outbox concurrency, grants, query/performance and baseline evidence work. |
+| Full pipeline and scope | RESOLVED | Final run and checks below. No production Java, frontend, Liquibase, CI workflow or scope changes. |
+
+The five previously blocked operations now have defined behavior. The new GitHub authorization route and the 42 other schema-dependent operations still need API-G01–API-G08 migrations. No new public contract has runtime evidence yet. Provider capability, retention, deployment and release-policy validation remain separate prerequisites.
+
+| Final verification | Exit / result |
+|---|---|
+| From backend, `.\gradlew.bat clean check bootJar --continue --rerun-tasks --console=plain` | 0. BUILD SUCCESSFUL in 2m 3s, 15 executed tasks. Testcontainers PostgreSQL 16.16 + pgvector 0.8.7. |
+| `test`, `schemaTest`, `securitySpike` | 117, 17 and 7 passed respectively. Zero failures, errors or skips. The schema suite verified 78 PASS assertions, fresh migration and upgrade to 013. |
+| `openApiValidate`, `jacocoTestCoverageVerification`, `bootJar` | Passed. Both specs and supplied examples validated with resolvable local references and unique operation IDs. Core line coverage 336/344 (97.67%) against 70%. Backend report 703/732 (96.04%). |
+| From root, `python ../API-01-review/evidence/verify-baseline.py` | 0. Original implemented paths/components preserved. |
+| From root, `python ../API-01-review/evidence/verify-final-review-docs.py` | 0. Graph, gap-to-task IDs, OpenAPI/register IDs and 15 local documentation links and anchors verified. |
+| `git diff --check` and `git diff --exit-code 519a26b0042fe22a177de0f53374852e4d956c69 -- backend/src frontend database .github` | 0. No scope diff. |
+
+Raw build outputs and scripts used for local audit are retained outside Git. Live GitHub App authority and relationship capability, BA reconciliation, remaining DB-014 tests and hosted CI were not run.

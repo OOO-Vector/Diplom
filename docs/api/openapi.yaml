@@ -2338,6 +2338,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G07]
       x-requirements: ["FR-AGT-001","FR-AGT-002","FR-AGT-003","FR-AGT-004","FR-AGT-005","FR-AGT-006","FR-AGT-007","FR-DEC-011","FR-CHAT-008","NFR-REL-005"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -2379,6 +2380,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G07]
       x-requirements: ["FR-AGT-005","FR-CHAT-008","NFR-REL-004"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2424,6 +2426,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G02]
       x-requirements: ["FR-DEC-004","FR-DEC-005","FR-DEC-006","FR-DEC-007","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-016","FR-AGT-001","FR-AGT-002","FR-AGT-003","FR-AGT-004","FR-AGT-005","FR-AGT-006","FR-AGT-007"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2469,6 +2472,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G02]
       x-requirements: ["FR-DEC-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -2512,6 +2516,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G02]
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -2554,6 +2559,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G02]
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2611,6 +2617,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G02]
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -2659,6 +2666,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G02]
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2720,6 +2728,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G02]
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2775,6 +2784,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G02]
       x-requirements: ["FR-DEC-006","FR-DEC-007","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2830,6 +2840,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G02]
       x-requirements: ["FR-DEC-007"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2873,10 +2884,12 @@ paths:
       tags: ["Planning"]
       operationId: "reviewBacklog"
       summary: "Review backlog"
-      description: "Owner approves or rejects the exact revision in If-Match. Approval validates again and records the reviewed structure. Rejection retains the draft graph as history."
+      description: >
+        Owner approves or rejects the exact revision under If-Match. Rejection is terminal for this draft and requires a reason. Approval validates the exact structure and upserts one effective review without duplicating history for unchanged re-approval. A structural edit invalidates approval and withdraws its effective outcome until re-review.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_DECISION"
+      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G02, API-G08]
       x-requirements: ["FR-DEC-009","FR-DEC-015","FR-DEC-016","FR-ANL-002"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -2933,6 +2946,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G02]
       x-requirements: ["FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2985,6 +2999,57 @@ paths:
         "429": {"$ref": "#/components/responses/FutureProblem429"}
         "500": {"$ref": "#/components/responses/FutureProblem500"}
         "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/github/authorizations":
+    post:
+      tags: [GitHub]
+      operationId: startGitHubAuthorization
+      summary: Start repository-bound GitHub App authorization
+      description: >
+        Owner starts one GitHub App user authorization attempt for the supplied installation and repository IDs.
+        The server creates a five-minute, single-use state bound to actor, project, intent and exact target.
+        Replacement requires the current connection ETag in If-Match and binds it to the attempt.
+        Redirect to the server-generated URL and submit the returned code and state to connect or replace.
+      security: [{bearerAuth: []}]
+      x-implementation-status: REQUIRES_SCHEMA_CHANGES
+      x-schema-gaps: [API-G03]
+      x-requirements: [FR-GIT-001, FR-GIT-002, FR-GIT-012]
+      x-roles: [owner]
+      x-archived-project: reject
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: If-Match
+          in: header
+          required: false
+          description: Required for replacement and omitted for connection creation.
+          schema: {type: string, pattern: '^"[1-9][0-9]*"$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GitHubAuthorizationInput'}
+            example: {intent: connect, installationId: '900001', repositoryId: '800001'}
+      responses:
+        '200':
+          description: Short-lived authorization URL.
+          headers:
+            Cache-Control: {$ref: '#/components/headers/ApiNoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GitHubAuthorization'}
+        '400': {$ref: '#/components/responses/GitHubAuthorizationInvalid'}
+        '401': {$ref: '#/components/responses/FutureProblem401'}
+        '403': {$ref: '#/components/responses/FutureProblem403'}
+        '404': {$ref: '#/components/responses/FutureProblem404'}
+        '409': {$ref: '#/components/responses/GitHubConnectionConflict'}
+        '412': {$ref: '#/components/responses/FutureProblem412'}
+        '413': {$ref: '#/components/responses/FutureProblem413'}
+        '415': {$ref: '#/components/responses/FutureProblem415'}
+        '428': {$ref: '#/components/responses/FutureProblem428'}
+        '429': {$ref: '#/components/responses/FutureProblem429'}
+        '500': {$ref: '#/components/responses/FutureProblem500'}
   "/api/v1/projects/{projectId}/github/connection":
     get:
       tags: ["GitHub"]
@@ -2994,6 +3059,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G03]
       x-requirements: ["FR-GIT-001","FR-GIT-002","FR-GIT-012"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3024,10 +3090,12 @@ paths:
       tags: ["GitHub"]
       operationId: "connectGitHubRepository"
       summary: "Connect git hub repository"
-      description: "Queue GitHub App installation and repository verification. Activate only after permission, ownership binding and repository checks. A failed verification leaves the current connection unchanged."
+      description: >
+        Consume a GitHub App authorization code and single-use state bound to the current Owner, project, connect intent and exact installation/repository IDs. Independently verify the GitHub identity, repository admin permission and App installation access before activating one connection. Check idempotent terminal outcomes before state consumption. A concurrent exact replay while verification is active returns 409 GITHUB_AUTHORIZATION_IN_PROGRESS.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_DECISION"
+      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G03]
       x-requirements: ["FR-GIT-001","FR-GIT-002","FR-GIT-012"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -3046,32 +3114,35 @@ paths:
           "application/json":
             schema: {"$ref":"#/components/schemas/GitHubRepositoryInput"}
       responses:
-        "202":
-          description: "Accepted for processing. Poll the resource in Location."
+        "201":
+          description: "Verified and activated connection."
           headers:
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
             Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
             Location: {"$ref":"#/components/headers/ApiLocation"}
           content:
             "application/json":
-              schema: {"$ref":"#/components/schemas/ProjectOperation"}
-        "400": {"$ref": "#/components/responses/FutureProblem400"}
+              schema: {"$ref":"#/components/schemas/GitHubConnection"}
+        "400": {"$ref": "#/components/responses/GitHubAuthorizationInvalid"}
         "401": {"$ref": "#/components/responses/FutureProblem401"}
-        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "403": {"$ref": "#/components/responses/GitHubAuthorizationForbidden"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
-        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "409": {"$ref": "#/components/responses/GitHubConnectionConflict"}
         "413": {"$ref": "#/components/responses/FutureProblem413"}
         "415": {"$ref": "#/components/responses/FutureProblem415"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
         "500": {"$ref": "#/components/responses/FutureProblem500"}
-        "503": {"$ref": "#/components/responses/FutureProblem503"}
+        "503": {"$ref": "#/components/responses/GitHubVerificationUnavailable"}
     put:
       tags: ["GitHub"]
       operationId: "replaceGitHubRepository"
       summary: "Replace git hub repository"
-      description: "Queue a verified replacement under the current connection ETag. Preserve historical repository identity and mappings. No automatic transfer of Issues."
+      description: >
+        Consume a repository-bound GitHub App authorization code and single-use replacement state. The original If-Match connection ETag is bound at authorization start and rechecked at activation. Keep the prior connection on failure. Block different-repository replacement during incomplete publication with confirmed or uncertain effects.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_DECISION"
+      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G03]
       x-requirements: ["FR-GIT-001","FR-GIT-002","FR-GIT-005"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -3091,26 +3162,26 @@ paths:
           "application/json":
             schema: {"$ref":"#/components/schemas/GitHubRepositoryInput"}
       responses:
-        "202":
-          description: "Accepted for processing. Poll the resource in Location."
+        "200":
+          description: "Verified and activated connection."
           headers:
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
             Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
-            Location: {"$ref":"#/components/headers/ApiLocation"}
           content:
             "application/json":
-              schema: {"$ref":"#/components/schemas/ProjectOperation"}
-        "400": {"$ref": "#/components/responses/FutureProblem400"}
+              schema: {"$ref":"#/components/schemas/GitHubConnection"}
+        "400": {"$ref": "#/components/responses/GitHubAuthorizationInvalid"}
         "401": {"$ref": "#/components/responses/FutureProblem401"}
-        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "403": {"$ref": "#/components/responses/GitHubAuthorizationForbidden"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
-        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "409": {"$ref": "#/components/responses/GitHubConnectionConflict"}
         "412": {"$ref": "#/components/responses/FutureProblem412"}
         "413": {"$ref": "#/components/responses/FutureProblem413"}
         "415": {"$ref": "#/components/responses/FutureProblem415"}
         "428": {"$ref": "#/components/responses/FutureProblem428"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
         "500": {"$ref": "#/components/responses/FutureProblem500"}
-        "503": {"$ref": "#/components/responses/FutureProblem503"}
+        "503": {"$ref": "#/components/responses/GitHubVerificationUnavailable"}
     delete:
       tags: ["GitHub"]
       operationId: "disconnectGitHubRepository"
@@ -3119,6 +3190,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G03]
       x-requirements: ["FR-GIT-001","FR-GIT-005","DEC-06"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -3151,10 +3223,12 @@ paths:
       tags: ["GitHub"]
       operationId: "publishGitHubIssues"
       summary: "Publish git hub issues"
-      description: "If-Match is the backlog ETag. Reserve publication for selected tasks of the current approved structure. Only enqueue when every required relationship has an endpoint selected or already mapped."
+      description: >
+        Reserve selected epic, story, task and subtask Issues from the exact approved structure under If-Match. Both project roles may publish. Full publication requires every node and required relationship of the approved structure in the bound repository. A successful subset leaves the backlog approved with partial publication state. Reuse mappings and reconcile unknown effects.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_DECISION"
+      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G02, API-G03]
       x-requirements: ["FR-GIT-003","FR-GIT-005","FR-GIT-006","FR-GIT-007","FR-GIT-008","FR-GIT-009","FR-GIT-010","FR-GIT-011"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3203,6 +3277,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G03]
       x-requirements: ["FR-GIT-005","FR-GIT-006","FR-GIT-007","FR-GIT-008","FR-GIT-009","FR-GIT-010","FR-GIT-011"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3244,6 +3319,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G03]
       x-requirements: ["FR-GIT-005","FR-GIT-006"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3287,6 +3363,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G03]
       x-requirements: ["FR-GIT-006","FR-GIT-007","FR-GIT-008","FR-GIT-009","FR-GIT-010","FR-GIT-011"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3332,6 +3409,7 @@ paths:
       security:
         - githubWebhookSignature: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G03]
       x-requirements: ["FR-GIT-007","NFR-SEC-012"]
       x-roles: ["github_app"]
       x-archived-project: "acknowledge_without_project_mutation"
@@ -3378,6 +3456,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G05]
       x-requirements: ["FR-MEM-001","FR-MEM-002","FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3420,6 +3499,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G05]
       x-requirements: ["FR-MEM-001","FR-MEM-002","FR-MEM-003","FR-MEM-004","FR-MEM-005","FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3465,6 +3545,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G05]
       x-requirements: ["FR-MEM-001","FR-MEM-002","FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3506,6 +3587,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G05]
       x-requirements: ["FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3549,6 +3631,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G05]
       x-requirements: ["FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3605,6 +3688,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G05]
       x-requirements: ["FR-MEM-003","FR-MEM-004","FR-MEM-005","FR-MEM-006","FR-MEM-012","FR-MEM-013","FR-MEM-014","FR-MEM-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3657,6 +3741,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G04, API-G05]
       x-requirements: ["FR-MEM-007","FR-MEM-008"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3701,6 +3786,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G04, API-G05]
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3744,6 +3830,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G04, API-G05]
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3786,6 +3873,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G04, API-G05]
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3840,6 +3928,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G04, API-G05]
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3883,6 +3972,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G04, API-G05]
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3931,6 +4021,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G04, API-G05, API-G06]
       x-requirements: ["FR-MEM-009","FR-MEM-010","FR-CON-007","FR-CON-008","FR-CON-009","FR-CON-010","FR-CON-011"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -3993,6 +4084,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G04, API-G06]
       x-requirements: ["FR-MEM-009","FR-CON-007","FR-CON-008","FR-CON-009"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -4043,6 +4135,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G04, API-G05, API-G06]
       x-requirements: ["FR-CON-001","FR-CON-002","FR-CON-003","FR-CON-004","FR-CON-005","FR-CON-006","FR-CON-010","FR-CON-011"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -4094,6 +4187,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G06]
       x-requirements: ["FR-CON-005","FR-CON-006","FR-CON-007","FR-CON-008"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -4144,6 +4238,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G05, API-G06]
       x-requirements: ["FR-CON-003","FR-CON-004","FR-CON-005","FR-CON-006","FR-CON-007","FR-CON-008","FR-CON-010","FR-CON-011","FR-ML-009"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -4319,6 +4414,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G07]
       x-requirements: ["FR-CHAT-001","FR-CHAT-002","FR-CHAT-003","FR-CHAT-004","FR-CHAT-005","FR-CHAT-006","FR-CHAT-007","FR-CHAT-008"]
       x-roles: ["session_owner"]
       x-archived-project: "read_only"
@@ -4361,6 +4457,7 @@ paths:
       security:
         - bearerAuth: []
       x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G05, API-G07]
       x-requirements: ["FR-CHAT-001","FR-CHAT-002","FR-CHAT-003","FR-CHAT-004","FR-CHAT-005","FR-CHAT-006","FR-CHAT-007","FR-CHAT-008","FR-CE-01"]
       x-roles: ["session_owner"]
       x-archived-project: "reject"
@@ -4410,10 +4507,12 @@ paths:
       tags: ["Analytics"]
       operationId: "getProjectAnalytics"
       summary: "Get project analytics"
-      description: "Aggregate terminal AI operations by finishedAt and one final review per generated backlog by reviewedAt. Use an inclusive from and exclusive to in UTC, up to 366 days. Missing values stay null and measured sample counts are explicit. Chat metrics are project aggregates with no chat identities or content."
+      description: >
+        Aggregate terminal AI operations by finishedAt and each backlog’s current effective final outcome by its effective reviewedAt, over an inclusive from and exclusive to UTC range up to 366 days. Recompute historical ranges from current effective outcomes. Null indicates unmeasured values or a zero ratio denominator.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_DECISION"
+      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
+      x-schema-gaps: [API-G01, API-G02, API-G08]
       x-requirements: ["FR-ANL-001","FR-ANL-002","FR-ANL-003","FR-ANL-004","FR-ANL-005","FR-ANL-006","FR-ANL-007","FR-ANL-008","FR-ANL-009"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -4539,6 +4638,38 @@ components:
         example: "\"3\""
       required: true
   responses:
+    GitHubAuthorizationInvalid:
+      description: Invalid request or expired, consumed, mismatched or denied GitHub authorization.
+      x-error-codes: [VALIDATION_ERROR, GITHUB_AUTHORIZATION_INVALID]
+      headers:
+        Cache-Control: {$ref: "#/components/headers/ApiNoStore"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    GitHubAuthorizationForbidden:
+      description: The visible project requires Owner authority. The GitHub actor or App lacks the required repository authority.
+      x-error-codes: [FORBIDDEN, GITHUB_REPOSITORY_FORBIDDEN]
+      headers:
+        Cache-Control: {$ref: "#/components/headers/ApiNoStore"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    GitHubVerificationUnavailable:
+      description: GitHub verification unavailable. Existing connection preserved. Start a new authorization for a consumed attempt.
+      x-error-codes: [GITHUB_VERIFICATION_UNAVAILABLE]
+      headers:
+        Cache-Control: {$ref: "#/components/headers/ApiNoStore"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    GitHubConnectionConflict:
+      description: A project or connection state conflict. Existing connection preserved.
+      x-error-codes: [PROJECT_ARCHIVED, CONNECTION_EXISTS, CONNECTION_MISSING, PUBLICATION_IN_FLIGHT, PUBLICATION_INCOMPLETE, IDEMPOTENCY_CONFLICT, GITHUB_AUTHORIZATION_IN_PROGRESS]
+      headers:
+        Cache-Control: {$ref: "#/components/headers/ApiNoStore"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
     FutureProblem400:
       description: "Malformed or invalid input."
       x-error-codes: ["VALIDATION_ERROR"]
@@ -5196,7 +5327,7 @@ components:
           format: "uuid"
         type:
           type: "string"
-          enum: ["task_decomposition","context_chat","conflict_check","context_indexing","github_verification","github_publication","github_reconciliation"]
+          enum: ["task_decomposition","context_chat","conflict_check","context_indexing","github_publication","github_reconciliation"]
         status:
           type: "string"
           enum: ["queued","running","completed","failed"]
@@ -5469,8 +5600,9 @@ components:
     BacklogDetail:
       type: "object"
       additionalProperties: false
-      required: ["id","specificationId","version","revision","structureRevision","approvedStructureRevision","approvedAt","approvedBy","createdAt","originOperationId","status","publicationState","tasks","dependencies"]
+      required: ["id","specificationId","version","revision","structureRevision","approvedStructureRevision","approvedAt","approvedBy","createdAt","originOperationId","status","publicationState","tasks","dependencies", effectiveFinalReview]
       properties:
+        effectiveFinalReview: {type: object, nullable: true, additionalProperties: false, required: [outcome, structureRevision, reviewedAt, correctionsCount, activeReviewDurationMs], properties: {outcome: {type: string, enum: [accepted, modified, rejected]}, structureRevision: {type: integer, minimum: 1}, reviewedAt: {type: string, format: date-time}, correctionsCount: {type: integer, minimum: 0, nullable: true}, activeReviewDurationMs: {type: integer, minimum: 0, nullable: true}}}
         id:
           type: "string"
           format: "uuid"
@@ -5584,23 +5716,37 @@ components:
           type: "string"
           enum: ["ready","in_progress","in_review","done","cancelled"]
     GitHubRepositoryInput:
-      example: {installationId: "900001", repositoryId: "800001"}
-      type: "object"
+      type: object
       additionalProperties: false
-      required: ["installationId","repositoryId"]
+      required: [code, state]
       properties:
-        installationId:
-          type: "string"
+        code:
+          type: string
           minLength: 1
-          maxLength: 19
-          pattern: "^[1-9][0-9]{0,18}$"
-          description: "Positive decimal GitHub ID within signed bigint range. A string prevents browser precision loss."
-        repositoryId:
-          type: "string"
-          minLength: 1
-          maxLength: 19
-          pattern: "^[1-9][0-9]{0,18}$"
-          description: "Positive decimal GitHub ID within signed bigint range. A string prevents browser precision loss."
+          maxLength: 512
+          writeOnly: true
+          description: GitHub App user authorization code from the registered HTTPS redirect.
+        state:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          writeOnly: true
+          description: One-time state returned by GitHub from the authorization URL.
+    GitHubAuthorizationInput:
+      type: object
+      additionalProperties: false
+      required: [intent, installationId, repositoryId]
+      properties:
+        intent: {type: string, enum: [connect, replace]}
+        installationId: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+        repositoryId: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+      description: IDs are candidate values within signed bigint range. The server verifies both independently.
+    GitHubAuthorization:
+      type: object
+      additionalProperties: false
+      required: [authorizationUrl, expiresAt]
+      properties:
+        authorizationUrl: {type: string, format: uri, description: Server-generated GitHub HTTPS authorization URL.}
+        expiresAt: {type: string, format: date-time}
     GitHubConnection:
       type: "object"
       additionalProperties: false
@@ -5721,8 +5867,13 @@ components:
     PublicationResult:
       type: "object"
       additionalProperties: false
-      required: ["id","operationId","backlogId","structureRevision","status","issues","relationships"]
+      required: ["id","operationId","backlogId","structureRevision","status","issues","relationships", backlogPublicationState, publishableTaskCount, confirmedTaskCount, requiredRelationshipCount, confirmedRelationshipCount]
       properties:
+        backlogPublicationState: {type: string, enum: [none, pending, partial, complete], description: "State of the entire approved structure, distinct from this batch."}
+        publishableTaskCount: {type: integer, minimum: 1}
+        confirmedTaskCount: {type: integer, minimum: 0}
+        requiredRelationshipCount: {type: integer, minimum: 0}
+        confirmedRelationshipCount: {type: integer, minimum: 0}
         id:
           type: "string"
           format: "uuid"
