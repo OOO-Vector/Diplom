@@ -1,6 +1,6 @@
 // Team AI Orchestrator — actual PostgreSQL schema
 // Generated from columns.csv, constraints.csv, relationships.csv exported on 2026-11-15.
-// 32 tables through Liquibase 014. Historical export extended with migrations 013 and 014.
+// 33 tables through Liquibase 015. Historical export extended with migrations 013–015.
 // DBML focuses on the logical structure. CHECK constraints, triggers, partial/expression
 // indexes, DB views and PostgreSQL roles are documented separately in Data Dictionary.
 
@@ -68,6 +68,14 @@ Table backlogs {
   status varchar(20) [not null, default: 'draft']
   created_at timestamptz [not null, default: `now()`]
   approved_at timestamptz
+  revision integer [not null, default: 1]
+  structure_revision integer [not null, default: 1]
+  approved_structure_revision integer
+  approved_by uuid
+  origin_operation_id uuid [unique]
+  publication_frozen_at timestamptz
+  publication_confirmed_at timestamptz
+  baseline_backlog_id uuid [note: 'Generated from id for managed backlogs']
 
   indexes {
     (specification_id, version) [unique]
@@ -83,6 +91,7 @@ Table tasks {
   title varchar(250) [not null]
   description text
   acceptance_criteria text
+  requirement_references "varchar(120)[]" [not null]
   status varchar(20) [not null, default: 'draft']
   priority smallint [not null, default: 3]
   sort_order integer [not null, default: 0]
@@ -255,6 +264,7 @@ Table ai_operations {
   error_correlation_id uuid
 
   indexes {
+    (project_id, specification_id, id) [unique]
     (project_id, initiated_by, operation_type, id) [unique]
     (project_id, id) [unique]
   }
@@ -667,3 +677,18 @@ Ref: job_idempotency.project_id > projects.id
 Ref: job_idempotency.actor_id > users.id
 Ref: job_idempotency.(project_id, actor_id, operation_type, ai_operation_id) > ai_operations.(project_id, initiated_by, operation_type, id)
 Ref: job_idempotency.(project_id, actor_id, operation_type, github_job_id) > github_jobs.(project_id, initiated_by, operation_type, id)
+
+Table backlog_generated_baselines {
+  backlog_id uuid [pk, not null]
+  project_id uuid [not null]
+  tasks jsonb [not null]
+  dependencies jsonb [not null]
+  indexes {
+    (project_id, backlog_id) [unique]
+  }
+}
+
+Ref: backlogs.(project_id, baseline_backlog_id) > backlog_generated_baselines.(project_id, backlog_id)
+Ref: backlog_generated_baselines.(project_id, backlog_id) > backlogs.(project_id, id)
+Ref: backlogs.(project_id, specification_id, origin_operation_id) > ai_operations.(project_id, specification_id, id)
+Ref: backlogs.approved_by > users.id
