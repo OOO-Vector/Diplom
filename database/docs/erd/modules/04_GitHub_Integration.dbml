@@ -1,6 +1,6 @@
 // Team AI Orchestrator | 04 GitHub Integration
 // Generated from actual PostgreSQL schema export, 2026-11-15.
-// 2 tables, 1 internal FK constraints, 4 external FK constraints.
+// Historical export extended through migration 014. See the full schema for cross-module keys.
 // Module view shows only internal FK lines, to keep diagram readable.
 // All external FK relationships are preserved in the complete full-schema.dbml.
 // DBML does not fully encode CHECK, trigger, RLS, and PostgreSQL-specific index expressions.
@@ -53,3 +53,32 @@ Ref: github_issues.(project_id, connection_id) > github_connections.(project_id,
 // github_connections.(connected_by) -> users.(id) [fk_github_connection_user]
 // github_issues.(project_id, backlog_id) -> backlogs.(project_id, id) [fk_github_issue_backlog_same_project]
 // github_issues.(backlog_id, task_id) -> tasks.(backlog_id, id) [fk_github_issue_task_same_backlog]
+
+Table github_jobs {
+  id uuid [pk, not null]
+  project_id uuid [not null]
+  initiated_by uuid [not null]
+  operation_type varchar(30) [not null]
+  connection_id uuid [not null]
+  backlog_id uuid
+  structure_revision integer
+  publication_job_id uuid
+  status varchar(20) [not null, default: 'queued']
+  stage varchar(80) [not null, default: 'queued']
+  result_id uuid
+  error_code varchar(80)
+  error_retryable boolean
+  error_correlation_id uuid
+  created_at timestamptz [not null, default: `now()`]
+  started_at timestamptz
+  finished_at timestamptz
+
+  indexes {
+    (project_id, id) [unique]
+    (project_id, initiated_by, operation_type, id) [unique]
+    (project_id, connection_id, id) [unique]
+  }
+}
+
+Ref: github_jobs.(project_id, connection_id) > github_connections.(project_id, id)
+Ref: github_jobs.(project_id, connection_id, publication_job_id) > github_jobs.(project_id, connection_id, id)

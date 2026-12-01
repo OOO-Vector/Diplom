@@ -2,6 +2,8 @@
 
 Base `519a26b0042fe22a177de0f53374852e4d956c69`. `{project}` expands to `/api/v1/projects/{projectId}`. Status describes code and dependencies, independently of Issue closure.
 
+API-G01 database persistence is available through migration 014 for DB-OPS (#32). This does not change public endpoint readiness. Reported schema flags may still identify other gaps or the original dependency of a planned route. See the [database mapping](API_Database_Mapping.md).
+
 | Module | IMPLEMENTED | PLANNED | REQUIRES_SCHEMA_CHANGES | REQUIRES_DECISION |
 |---|---:|---:|---:|---:|
 | Authentication | 5 | 0 | 0 | 0 |

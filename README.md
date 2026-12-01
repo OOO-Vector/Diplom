@@ -17,8 +17,8 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 
 | Area | Status |
 | --- | --- |
-| PostgreSQL schema (29 application tables after 013) | Implemented by migration 013 |
-| Liquibase schema migrations (13 changesets) | 001–012 baseline plus 013 refresh persistence |
+| PostgreSQL schema (32 application tables after 014) | Implemented through migration 014 |
+| Liquibase schema migrations (14 changesets) | 001–012 baseline, 013 refresh persistence and 014 durable operations |
 | Database roles, permissions, constraints, and indexes | Implemented |
 | SQL integrity tests, audits, and query benchmarks | Executed and documented |
 | Clean Docker-volume database initialization | Verified |
@@ -159,7 +159,7 @@ Run from any directory with access to Docker:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('databasechangelog', 'databasechangeloglock');"
 ```
 
-The expected result after Liquibase has run through 013 is **29** application tables (27 in the historical 001–012 baseline).
+The expected result after Liquibase has run through 014 is **32** application tables (27 in the historical 001–012 baseline).
 
 To inspect the migration history:
 
@@ -167,9 +167,11 @@ To inspect the migration history:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT id, exectype FROM databasechangelog ORDER BY orderexecuted;"
 ```
 
-The expected current history contains **13** executed changesets (`001`–`013`).
+The expected current history contains **14** executed changesets (`001`–`014`).
 
 > **Data safety:** Do not use `docker compose down -v` on the development stack unless you intentionally want to delete its persisted PostgreSQL data.
+
+[Durable jobs, outbox leases and grants](database/docs/DB-OPS_Durable_Jobs.md) are documented for DB-OPS (#32).
 
 ## Database Design
 
@@ -180,11 +182,11 @@ The current schema is organized into seven logical modules:
 | Core & Access | 5 |
 | Planning | 4 |
 | Shared Project Memory | 5 |
-| GitHub Integration | 2 |
+| GitHub Integration | 3 |
 | AI & Chat | 4 |
 | Conflict Detection & ML | 6 |
-| Analytics & Events | 3 |
-| **Total** | **29** |
+| Analytics & Events | 5 |
+| **Total** | **32** |
 
 Database safeguards include foreign keys, unique and check constraints, project-ownership enforcement, cycle prevention for task dependencies, explicit application privileges, and indexes for frequently accessed queries.
 
