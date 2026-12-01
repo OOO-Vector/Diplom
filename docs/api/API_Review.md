@@ -4,6 +4,8 @@
 
 API-01 adds proposed REST contracts for project operations, Planning, GitHub, Memory, Conflict, Chat and Analytics, and an isolated FastAPI interface. Context Engine remains an internal Java module. The 19 implemented public operations retain existing request and response behavior. Planned operations require their named schema, decision and implementation work before activation. The OpenAPI version stays 3.0.3. Production code, frontend and migrations 001–013 are unchanged.
 
+[DB-PLAN storage and transaction protocol](../../database/docs/DB-PLAN_Backlog_Revisions.md) · [OPS-01 runtime and configuration](../architecture/OPS-01_Operations.md)
+
 ## Permissions and request handling
 
 | Resource or action | Access | Archived projects |

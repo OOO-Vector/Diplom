@@ -17,8 +17,8 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 
 | Area | Status |
 | --- | --- |
-| PostgreSQL schema (32 application tables after 014) | Implemented through migration 014 |
-| Liquibase schema migrations (14 changesets) | 001–012 baseline, 013 refresh persistence and 014 durable operations |
+| PostgreSQL schema (33 application tables after 015) | Implemented through migration 014 |
+| Liquibase schema migrations (15 changesets) | 001–012 baseline, 013 refresh persistence, 014 durable operations and 015 backlog revisions |
 | Database roles, permissions, constraints, and indexes | Implemented |
 | SQL integrity tests, audits, and query benchmarks | Executed and documented |
 | Clean Docker-volume database initialization | Verified |
@@ -159,7 +159,7 @@ Run from any directory with access to Docker:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('databasechangelog', 'databasechangeloglock');"
 ```
 
-The expected result after Liquibase has run through 014 is **32** application tables (27 in the historical 001–012 baseline).
+The expected result after Liquibase has run through 015 is **33** application tables (27 in the historical 001–012 baseline).
 
 To inspect the migration history:
 
@@ -167,11 +167,13 @@ To inspect the migration history:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT id, exectype FROM databasechangelog ORDER BY orderexecuted;"
 ```
 
-The expected current history contains **14** executed changesets (`001`–`014`).
+The expected current history contains **15** executed changesets (`001`–`015`).
 
 > **Data safety:** Do not use `docker compose down -v` on the development stack unless you intentionally want to delete its persisted PostgreSQL data.
 
 [Durable jobs, outbox leases and grants](database/docs/DB-OPS_Durable_Jobs.md) are documented for DB-OPS (#32).
+
+The [DB-PLAN guide](database/docs/DB-PLAN_Backlog_Revisions.md) covers revision and graph storage. The [OPS-01 guide](docs/architecture/OPS-01_Operations.md) covers runtime dispatch, polling and retry.
 
 ## Database Design
 
@@ -180,13 +182,13 @@ The current schema is organized into seven logical modules:
 | Module | Tables |
 | --- | ---: |
 | Core & Access | 5 |
-| Planning | 4 |
+| Planning | 5 |
 | Shared Project Memory | 5 |
 | GitHub Integration | 3 |
 | AI & Chat | 4 |
 | Conflict Detection & ML | 6 |
 | Analytics & Events | 5 |
-| **Total** | **32** |
+| **Total** | **33** |
 
 Database safeguards include foreign keys, unique and check constraints, project-ownership enforcement, cycle prevention for task dependencies, explicit application privileges, and indexes for frequently accessed queries.
 

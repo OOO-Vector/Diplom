@@ -2337,8 +2337,7 @@ paths:
       description: "Poll one operation. Context chat operations are visible only to the session owner. A completed operation can still require human approval."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G07]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-AGT-001","FR-AGT-002","FR-AGT-003","FR-AGT-004","FR-AGT-005","FR-AGT-006","FR-AGT-007","FR-DEC-011","FR-CHAT-008","NFR-REL-005"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -2366,7 +2365,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ProjectOperation"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -2376,11 +2375,10 @@ paths:
       tags: ["Operations"]
       operationId: "retryProjectOperation"
       summary: "Retry project operation"
-      description: "Create a new linked attempt for a retryable failed AI operation. Only the original active actor can retry. GitHub publication retries use the reconciliation resource."
+      description: "Create a new linked attempt for a retryable failed AI operation. Only the original active actor can retry. GitHub publication retries use the reconciliation resource. No request body. Replay returns the original acceptance even after settlement."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G07]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-AGT-005","FR-CHAT-008","NFR-REL-004"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2410,9 +2408,10 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ProjectOperation"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
         "409": {"$ref": "#/components/responses/FutureProblem409"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
         "500": {"$ref": "#/components/responses/FutureProblem500"}
@@ -4678,6 +4677,15 @@ components:
           schema: {"$ref":"#/components/schemas/Problem"}
       headers:
         Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    OperationAuthRequired:
+      description: Authentication required or invalid credentials.
+      x-error-codes: [AUTH_REQUIRED]
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+      headers:
+        Cache-Control: {$ref: '#/components/headers/ApiNoStore'}
+        WWW-Authenticate: {$ref: '#/components/headers/ApiBearerChallenge'}
     FutureProblem401:
       description: "Authentication failed."
       x-error-codes: ["UNAUTHENTICATED"]
