@@ -18,8 +18,10 @@ class GitHubIntegrationSchemaTests {
     private static final UUID BACKLOG=UUID.randomUUID();
     private static final UUID TASK=UUID.randomUUID();
     private static final UUID CONNECTION=UUID.randomUUID();
+    private static final UUID HISTORICAL_JOB=UUID.randomUUID();
     private static String owner;
     private static String snapshot;
+    private static String snapshot17;
 
     @BeforeAll static void upgrade() throws Exception {
         database=container();
@@ -44,7 +46,19 @@ class GitHubIntegrationSchemaTests {
                        VALUES ('%7$s','%1$s','%6$s','%4$s','%5$s',1101,1,'https://github.com/example/demo/issues/1','synced');
                     """.formatted(PROJECT,owner,spec,BACKLOG,TASK,CONNECTION,UUID.randomUUID()));
             connection.commit();
-            snapshot=history16(connection);
+            snapshot=history(connection,16);
+        }
+        migrate(database,1);
+        try (var connection=admin(database)) {
+            snapshot17=history(connection,17);
+            sql(connection,"""
+                    INSERT INTO github_jobs(id,project_id,initiated_by,operation_type,connection_id,
+                        backlog_id,structure_revision,status,stage,started_at,finished_at,error_code,error_retryable,error_correlation_id)
+                    VALUES ('%1$s','%2$s','%3$s','github_publication','%4$s','%5$s',1,'failed','failed',
+                        now(),now(),'RETRY_EXHAUSTED',true,gen_random_uuid());
+                    INSERT INTO github_publication_items(project_id,publication_id,task_id,error_code)
+                    VALUES ('%2$s','%1$s','%6$s','GITHUB_NOT_SENT')
+                    """.formatted(HISTORICAL_JOB,PROJECT,owner,CONNECTION,BACKLOG,TASK));
         }
         migrate(database,null);
         migrate(database,null);
@@ -54,8 +68,9 @@ class GitHubIntegrationSchemaTests {
 
     @Test void preservesPopulatedUpgradeWithoutFabricatingVerifiedCredentialsOrState() throws Exception {
         try (var c=admin(database)) {
-            assertEquals(snapshot,history16(c));
-            assertEquals("17",scalar(c,"SELECT count(*) FROM databasechangelog"));
+            assertEquals(snapshot,history(c,16));
+            assertEquals(snapshot17,history(c,17));
+            assertEquals("18",scalar(c,"SELECT count(*) FROM databasechangelog"));
             assertEquals("39",scalar(c,tableCount()));
             assertEquals("901:1101:confirmed:unknown",scalar(c,"""
                     SELECT repository_id||':'||github_issue_id||':'||creation_state||':'||remote_state
@@ -65,6 +80,16 @@ class GitHubIntegrationSchemaTests {
                     SELECT current_connection::text||':'||revision||':'||(verified_at IS NULL)::text
                     FROM github_connections WHERE id='%s'
                     """.formatted(CONNECTION)));
+        }
+    }
+
+    @Test void publicationSnapshotSurvivesUpgradeAndCannotBeRebound() throws Exception {
+        try (var c=appConnection()) {
+            String where=" WHERE id='"+HISTORICAL_JOB+"'";
+            assertEquals("1:0:true",scalar(c,"SELECT publishable_task_count||':'||required_relationship_count||':'||(publication_released_at IS NOT NULL)::text FROM github_jobs"+where));
+            rejected(c,"23514",null,"UPDATE github_jobs SET publishable_task_count=2"+where);
+            rejected(c,"23514",null,"UPDATE github_jobs SET publication_released_at=NULL"+where);
+            c.rollback();
         }
     }
 
@@ -118,10 +143,10 @@ class GitHubIntegrationSchemaTests {
                 """.formatted(id,PROJECT,owner,installation);
     }
 
-    private static String history16(Connection c) throws Exception {
+    private static String history(Connection c,int limit) throws Exception {
         return scalar(c,"""
                 SELECT string_agg(id||':'||author||':'||filename||':'||md5sum||':'||exectype,chr(10) ORDER BY orderexecuted)
-                FROM databasechangelog WHERE orderexecuted<=16
-                """);
+                FROM databasechangelog WHERE orderexecuted<=%d
+                """.formatted(limit));
     }
 }

@@ -616,6 +616,9 @@ Table github_jobs {
   connection_id uuid [not null]
   backlog_id uuid
   structure_revision integer
+  publishable_task_count integer
+  required_relationship_count integer
+  publication_released_at timestamptz
   publication_job_id uuid
   status varchar(20) [not null, default: 'queued']
   stage varchar(80) [not null, default: 'queued']

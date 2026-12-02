@@ -3257,7 +3257,7 @@ paths:
       tags: ["GitHub"]
       operationId: "getGitHubPublication"
       summary: "Get git hub publication"
-      description: "Read item and relationship outcomes, including partial success and uncertain creation."
+      description: "Read item and relationship outcomes for the publication's original structure revision, including partial success and uncertain creation. Released no-effect results retain their original identities and counts."
       security:
         - bearerAuth: []
       x-implementation-status: "IMPLEMENTED"

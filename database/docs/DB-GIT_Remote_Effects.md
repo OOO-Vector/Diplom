@@ -8,4 +8,6 @@ The existing `github_issues` table tracks reserved, unknown, rejected and confir
 
 `github_webhook_deliveries` records only the delivery UUID, event name, body digest and receipt time. Its primary key serializes concurrent duplicate deliveries. The receipt and mapping updates share a transaction. The application cannot update or delete receipt rows. The guides and schema tests distinguish durable local reservations from external effects, whose outcomes may be uncertain.
 
-Run `./gradlew schemaTest` from `backend/` with Docker. The migration suite checks clean install, populated upgrade from 016, historical checksums, scoped references, repository-wide uniqueness and application grants.
+Migration 018 stores the two whole-structure counts per publication at reservation and marks terminal no-effect publications as released. Published and uncertain results remain bound to the frozen graph. For legacy jobs on an already changed structure, the migration preserves the saved relationship count and uses only the selected tasks and saved relationship endpoints as the lower bound for the former task count. The old full graph cannot be reconstructed in that case.
+
+Run `./gradlew schemaTest` from `backend/` with Docker. The migration suite checks clean install, populated upgrades through 017 and 018, historical checksums, scoped references, repository-wide uniqueness and application grants.

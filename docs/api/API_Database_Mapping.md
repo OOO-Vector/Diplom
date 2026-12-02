@@ -1,6 +1,6 @@
 # API-to-database mapping and schema gaps
 
-The master applies 17 Liquibase changesets and has 39 application tables. Migration 013 supplies refresh persistence, 014 covers durable operations, 015 supplies managed backlog revisions and the generated baseline, and 016 supplies Planning history and synchronous idempotency snapshots and 017 adds the GitHub remote effects ledger. Historical diagrams and exports showing 27 tables document the 001–012 baseline. Remaining schema work uses forward-only migrations. Gap IDs are work items independent of migration numbering.
+The master applies 18 Liquibase changesets and has 39 application tables. Migration 013 supplies refresh persistence, 014 covers durable operations, 015 supplies managed backlog revisions and the generated baseline, and 016 supplies Planning history and synchronous idempotency snapshots and 017 adds the GitHub remote effects ledger. Migration 018 records publication snapshots and no-effect releases. Historical diagrams and exports showing 27 tables document the 001–012 baseline. Remaining schema work uses forward-only migrations. Gap IDs are work items independent of migration numbering.
 
 | Resource and requirements | Existing tables and guarantees | Boundaries and future change |
 |---|---|---|

@@ -37,6 +37,8 @@ class GitHubEffects {
     OperationHandler.Result execute(Work work) {
         UUID connectionId=work.input() instanceof OperationHandler.GitHubPublication p?p.connectionId():
                 ((OperationHandler.GitHubReconciliation)work.input()).connectionId();
+        Job job=publication(work);
+        if (job!=null && job.released()) return new OperationHandler.Result(job::id,null,null);
         var binding=connections.byId(work.project(),connectionId).repository();
         long deadline=System.nanoTime()+work.deadline().remaining().toNanos();
         final String token;
@@ -46,9 +48,8 @@ class GitHubEffects {
             repository=client.verifyRepository(binding,token,deadline);
         } catch (GitHubClient.Failure e) {
             if (e.definitiveRejection()) {
-                var job=publication(work);
                 if (job!=null) {
-                    factual(work,()->failUnsent(work,job,binding.id(),"GITHUB_"+e.reason.name()));
+                    factual(work,()->failUnsent(work,job,"GITHUB_"+e.reason.name()));
                     return new OperationHandler.Result(job::id,null,null);
                 }
             }
@@ -56,7 +57,6 @@ class GitHubEffects {
                     OperationHandler.FailureCode.PROVIDER_RATE_LIMITED:OperationHandler.FailureCode.PROVIDER_UNAVAILABLE);
         }
 
-        Job job=publication(work);
         if (job!=null) {
             var backlog=publications.backlog(work.project(),job.backlog(),false);
             if (job.structure()!=backlog.structure() || !job.connection().equals(backlog.connection())) {
@@ -89,7 +89,7 @@ class GitHubEffects {
             if (pastDeadline(deadline)) break;
             var backlog=publications.backlog(work.project(),backlogId,false);
             if (!connectionId.equals(backlog.connection())) continue;
-            var snapshot=new Job(work.id(),connectionId,backlogId,backlog.structure(),"running");
+            var snapshot=new Job(work.id(),connectionId,backlogId,backlog.structure(),"running",0,0,false);
             links(work,snapshot,repository,token,deadline);
             factual(work,()->updateBacklog(work,snapshot,repository.id()));
         }
@@ -242,14 +242,13 @@ class GitHubEffects {
                 """,state,error,job.connection(),job.backlog(),job.structure(),edge.kind(),edge.fromTaskId(),edge.toTaskId())==1;
     }
 
-    private void failUnsent(Work work,Job job,long repository,String code) {
+    private void failUnsent(Work work,Job job,String code) {
         var backlog=publications.backlog(work.project(),job.backlog(),true);
         if (!job.connection().equals(backlog.connection()) || job.structure()!=backlog.structure()) return;
         db.update("""
                 UPDATE github_issues SET creation_state='rejected',sync_status='failed',last_error=?,updated_at=clock_timestamp()
                 WHERE project_id=? AND connection_id=? AND backlog_id=? AND creation_state='reserved'
                 """,code,work.project(),job.connection(),job.backlog());
-        updateBacklog(work,job,repository);
     }
 
     private void updateBacklog(Work work,Job job,long repository) {
@@ -265,28 +264,7 @@ class GitHubEffects {
                     """,complete,job.backlog());
             return;
         }
-        if (confirmed!=0 || backlog.confirmed()!=null) return;
-        boolean uncertain=Boolean.TRUE.equals(db.queryForObject("""
-                SELECT EXISTS(SELECT 1 FROM github_issues i JOIN github_connections c ON c.id=i.connection_id
-                    WHERE i.project_id=? AND i.backlog_id=? AND c.repository_id=? AND i.creation_state='unknown')
-                    OR EXISTS(SELECT 1 FROM github_relationship_effects WHERE backlog_id=? AND connection_id=?
-                        AND structure_revision=? AND sync_status IN ('unknown','synced'))
-                """,Boolean.class,work.project(),job.backlog(),repository,job.backlog(),job.connection(),job.structure()));
-        if (uncertain) return;
 
-        // Only rows known never to have led to an Issue can be removed from the live mapping table.
-        db.update("""
-                UPDATE github_publication_items p SET error_code=coalesce(i.last_error,'GITHUB_NOT_SENT')
-                FROM github_issues i WHERE p.publication_id=? AND p.task_id=i.task_id AND i.connection_id=?
-                    AND i.creation_state IN ('reserved','rejected')
-                """,job.id(),job.connection());
-        db.update("""
-                DELETE FROM github_issues WHERE project_id=? AND connection_id=? AND backlog_id=?
-                    AND creation_state IN ('reserved','rejected')
-                """,work.project(),job.connection(),job.backlog());
-        db.update("""
-                UPDATE backlogs SET publication_frozen_at=NULL,publication_connection_id=NULL,revision=revision+1 WHERE id=?
-                """,job.backlog());
     }
 
     private static boolean pastDeadline(long deadline) {

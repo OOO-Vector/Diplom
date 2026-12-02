@@ -2,6 +2,7 @@ package com.teamai.orchestrator.operations;
 
 import com.teamai.orchestrator.core.application.CoreException;
 import com.teamai.orchestrator.core.application.ProjectAccess;
+import com.teamai.orchestrator.github.GitHubPublicationRecovery;
 import com.teamai.orchestrator.operations.OperationHandler.*;
 import com.teamai.orchestrator.operations.OperationStore.Claim;
 import com.teamai.orchestrator.operations.OperationStore.Job;
@@ -30,6 +31,7 @@ import java.util.regex.Pattern;
 public class Operations {
     private static final Pattern KEY = Pattern.compile("[A-Za-z0-9._~-]{16,128}");
     private final OperationStore store;
+    private final GitHubPublicationRecovery publicationRecovery;
     private final ProjectAccess access;
     private final EnumMap<Kind, OperationHandler> handlers = new EnumMap<>(Kind.class);
     private final TransactionTemplate transactions;
@@ -41,6 +43,7 @@ public class Operations {
     private final OperationExecution execution;
 
     Operations(OperationStore store, ProjectAccess access, List<OperationHandler> configured,
+               GitHubPublicationRecovery publicationRecovery,
                PlatformTransactionManager manager, OperationExecution execution,
                @Value("${teamai.operations.project-limit:8}") int projectLimit,
                @Value("${teamai.operations.global-limit:100}") int globalLimit,
@@ -48,6 +51,7 @@ public class Operations {
                @Value("${teamai.operations.lease-seconds:120}") int lease,
                @Value("${teamai.operations.execution-deadline-ms:90000}") int deadlineMillis) {
         this.store = store;
+        this.publicationRecovery = publicationRecovery;
         this.access = access;
         this.projectLimit = projectLimit;
         this.globalLimit = globalLimit;
@@ -177,8 +181,8 @@ public class Operations {
                     store.claim(handlers.keySet(), worker, lease)));
             if (next.isEmpty()) return false;
             var claim = next.get();
-            if (claim.exhausted()) return true;
-            dispatch(slot, claim, deadline);
+            if (!claim.exhausted()) dispatch(slot, claim, deadline);
+            if (claim.github() && !Thread.currentThread().isInterrupted()) publicationRecovery.releaseOne(claim.project());
             return true;
         }
     }
@@ -232,7 +236,8 @@ public class Operations {
     }
 
     public boolean recoverExpired() {
-        return Boolean.TRUE.equals(transactions.execute(tx -> store.recoverExpired()));
+        boolean recovered=Boolean.TRUE.equals(transactions.execute(tx -> store.recoverExpired()));
+        return publicationRecovery.releaseOne(null) || recovered;
     }
 
     private boolean authorized(Job job) {

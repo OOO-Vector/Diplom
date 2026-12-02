@@ -20,9 +20,9 @@ class GitHubJobConfiguration {
     private static OperationHandler handler(OperationHandler.Kind kind,GitHubClient client,ObjectProvider<GitHubEffects> effects) {
         return new OperationHandler() {
             @Override public Kind kind() { return kind; }
-            @Override public boolean available() { return client.available(); }
             @Override public void validate(UUID project,UUID actor,Input input) {
-                // The GitHub command has already validated and reserved the domain input under its project lock.
+                // Keep persisted jobs dispatchable after a restart without provider configuration.
+                if (!client.available()) throw GitHubScope.problem(503,"SERVICE_UNAVAILABLE","GitHub operation handler is unavailable");
             }
             @Override public Result execute(Work work) { return effects.getObject().execute(work); }
         };

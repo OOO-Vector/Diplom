@@ -441,6 +441,157 @@ class GitHubIntegrationTests extends ProjectApiTestSupport {
         assertEquals("open",batch(owner,graph,queued).get("issues").get(0).get("remoteState").asString());
     }
 
+    @Test void releasedPublicationKeepsItsSnapshotAfterRepublishAndStructuralEdits() throws Exception {
+        var owner=actor();
+        var graph=graph(owner,create(owner),true);
+        connect(owner,graph.project);
+        var tasks=all(graph);
+        github.rejectedCreate.set(tasks.size());
+        var failed=queue(owner,publication(graph,graph.revision,tasks,"history-original-key"));
+        run(owner,failed);
+        var snapshot=batch(owner,graph,failed);
+        assertEquals("failed",snapshot.get("status").asString());
+        assertEquals("none",snapshot.get("backlogPublicationState").asString());
+        assertEquals(5,snapshot.get("publishableTaskCount").asInt());
+        assertEquals(5,snapshot.get("requiredRelationshipCount").asInt());
+        assertEquals(0,snapshot.get("confirmedTaskCount").asInt());
+        assertTrue(java.util.stream.StreamSupport.stream(snapshot.get("issues").spliterator(),false)
+                .anyMatch(i->i.get("taskId").asString().equals(graph.ids.get("sub"))));
+
+        // A second no-effect run of the same revision cannot rebind the first batch.
+        var current=check(as(owner,get(graph.path)),200).getHeader("ETag");
+        github.rejectedCreate.set(1);
+        var same=queue(owner,publication(graph,current,List.of(graph.ids.get("epic")),"history-same-revision"));
+        assertEquals(snapshot,batch(owner,graph,failed));
+        run(owner,same);
+        assertEquals(snapshot,batch(owner,graph,failed));
+
+        current=check(as(owner,get(graph.path)),200).getHeader("ETag");
+        var removed=check(as(owner,delete(graph.path+"/tasks/"+graph.ids.get("sub")).header("If-Match",current)),200);
+        assertEquals(snapshot,batch(owner,graph,failed));
+        var input=json.createObjectNode().put("type","task").put("title","New standalone task")
+                .put("description","Review regression").put("acceptanceCriteria","Task is observable")
+                .put("priority",2).put("sortOrder",10).putNull("parentTaskId");
+        var added=check(as(owner,body(post(graph.path+"/tasks").header("If-Match",removed.getHeader("ETag"))
+                .header("Idempotency-Key","history-new-task-key"),input)),201);
+        assertEquals(snapshot,batch(owner,graph,failed));
+        var approved=check(as(owner,body(post(graph.path+"/reviews").header("If-Match",added.getHeader("ETag"))
+                .header("Idempotency-Key","history-new-approval"),Map.of("outcome","approve"))),200);
+        var published=queue(owner,publication(graph,approved.getHeader("ETag"),List.of(graph.ids.get("epic")),"history-new-publication"));
+        run(owner,published);
+        assertEquals(1,batch(owner,graph,published).get("confirmedTaskCount").asInt());
+        assertEquals(snapshot,batch(owner,graph,failed));
+        int creates=github.creates.get();
+        run(owner,reconcile(owner,graph,failed,"history-old-reconciliation"));
+        assertEquals(creates,github.creates.get());
+        assertEquals(snapshot,batch(owner,graph,failed));
+    }
+
+    @Test void persistentProviderUnavailableReleasesOnlyAfterRetryBudgetExhaustion() throws Exception {
+        var owner=actor();
+        var graph=graph(owner,create(owner),true);
+        connect(owner,graph.project);
+        github.unavailableInstallation=true;
+        var queued=queue(owner,publication(graph,graph.revision,List.of(graph.ids.get("epic")),"provider-outage-key"));
+        setAttemptBudget(queued,2);
+        var first=run(owner,queued);
+        assertEquals("retry_wait",first.get("stage").asString());
+        assertEquals("pending",batch(owner,graph,queued).get("backlogPublicationState").asString());
+        assertFalse(operations.recoverExpired());
+        jdbc.update("UPDATE outbox_events SET next_attempt_at=clock_timestamp() WHERE github_job_id=?",UUID.fromString(queued.id));
+        assertEquals("RETRY_EXHAUSTED",run(owner,queued).get("error").get("code").asString());
+        assertReleased(owner,graph,queued);
+    }
+
+    @Test void authorizationRevokedBeforeExecutionReleasesUnsentReservations() throws Exception {
+        var owner=actor();
+        var member=actor();
+        var graph=graph(owner,create(owner),true);
+        fixtureMember(graph.project,member);
+        connect(owner,graph.project);
+        var queued=queue(member,publication(graph,graph.revision,List.of(graph.ids.get("epic")),"revoked-before-start"));
+        jdbc.update("DELETE FROM project_members WHERE project_id=? AND user_id=?",graph.project,member.getId());
+        assertEquals("OPERATION_ACCESS_REVOKED",run(owner,queued).get("error").get("code").asString());
+        assertReleased(owner,graph,queued);
+    }
+
+    @Test void interruptedSupervisorReleasesUnsentReservationsWhenLastLeaseExpires() throws Exception {
+        var owner=actor();
+        var graph=graph(owner,create(owner),true);
+        connect(owner,graph.project);
+        var queued=queue(owner,publication(graph,graph.revision,List.of(graph.ids.get("epic")),"interrupted-job-key"));
+        setAttemptBudget(queued,1);
+        var entered=new CountDownLatch(1);
+        var unwound=new CountDownLatch(1);
+        github.beforeInstallation=()->{
+            entered.countDown();
+            try {
+                unwound.await(8,TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+        var worker=new java.util.concurrent.FutureTask<>(()->operations.dispatchOne(UUID.randomUUID()));
+        var supervisor=Thread.ofPlatform().start(worker);
+        try {
+            assertTrue(entered.await(5,TimeUnit.SECONDS));
+            supervisor.interrupt();
+            assertTrue(worker.get(5,TimeUnit.SECONDS));
+        } finally {
+            unwound.countDown();
+            supervisor.interrupt();
+        }
+        assertEquals("pending",batch(owner,graph,queued).get("backlogPublicationState").asString());
+        expireLease(queued);
+        assertTrue(operations.recoverExpired());
+        assertEquals("RETRY_EXHAUSTED",read(check(as(owner,get(queued.path)),200)).get("error").get("code").asString());
+        assertReleased(owner,graph,queued);
+    }
+
+    @Test void exhaustedLeaseKeepsUnknownCreateFrozenAndOnlyReconciliationBindsIt() throws Exception {
+        var owner=actor();
+        var graph=graph(owner,create(owner),true);
+        connect(owner,graph.project);
+        var queued=queue(owner,publication(graph,graph.revision,List.of(graph.ids.get("epic")),"unknown-exhausted-key"));
+        setAttemptBudget(queued,1);
+        github.afterCreate=()->expireLease(queued);
+        run(owner,queued);
+        github.afterCreate=()->{};
+        assertTrue(operations.recoverExpired());
+        assertFalse(operations.recoverExpired());
+        var pending=batch(owner,graph,queued);
+        assertEquals("needs_reconciliation",pending.get("status").asString());
+        assertEquals("pending",pending.get("backlogPublicationState").asString());
+        assertEquals(1,github.creates.get());
+        github.omitIssuesFromList=true;
+        run(owner,reconcile(owner,graph,queued,"unknown-empty-marker"));
+        assertEquals("needs_reconciliation",batch(owner,graph,queued).get("status").asString());
+        assertEquals(1,github.creates.get());
+        github.omitIssuesFromList=false;
+        run(owner,reconcile(owner,graph,queued,"unknown-found-marker"));
+        assertEquals("partial",batch(owner,graph,queued).get("backlogPublicationState").asString());
+        assertEquals(1,github.creates.get());
+    }
+
+    private void setAttemptBudget(Queued queued,int attempts) {
+        jdbc.update("UPDATE outbox_events SET max_attempts=? WHERE github_job_id=?",attempts,UUID.fromString(queued.id));
+    }
+
+    private void expireLease(Queued queued) {
+        jdbc.update("UPDATE outbox_events SET lease_until=created_at+interval '1 microsecond' WHERE github_job_id=?",
+                UUID.fromString(queued.id));
+    }
+
+    private void assertReleased(User owner,Graph graph,Queued queued) throws Exception {
+        var result=batch(owner,graph,queued);
+        assertEquals("none",result.get("backlogPublicationState").asString());
+        assertEquals("failed",result.get("status").asString());
+        assertEquals("failed",result.get("issues").get(0).get("syncState").asString());
+        assertEquals("GITHUB_NOT_SENT",result.get("issues").get(0).get("error").get("code").asString());
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM github_issues WHERE project_id=?",Integer.class,graph.project));
+        assertEquals(0,github.creates.get());
+    }
+
     private String event(long issue,long repo,long install,String state) {
         return """
                 {"action":"%s","repository":{"id":%d},"installation":{"id":%d},

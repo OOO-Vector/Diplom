@@ -162,7 +162,7 @@ class RefreshSessionSchemaTests {
             assertTrue(scalar(c, "SHOW server_version").startsWith("16."));
             assertNotNull(scalar(c, "SELECT extversion FROM pg_extension WHERE extname='vector'"));
             assertEquals("39", scalar(c, tableCount()));
-            assertEquals("17", scalar(c, "SELECT count(*) FROM databasechangelog WHERE exectype='EXECUTED'"));
+            assertEquals("18", scalar(c, "SELECT count(*) FROM databasechangelog WHERE exectype='EXECUTED'"));
             assertEquals("013-create-refresh-sessions", scalar(c, "SELECT id FROM databasechangelog WHERE orderexecuted=13"));
             assertEquals("0", scalar(c, "SELECT count(*) FROM pg_index WHERE NOT indisvalid"));
         }
@@ -171,7 +171,7 @@ class RefreshSessionSchemaTests {
     @Test void upgradePreservesDataChecksumsAndOriginalHistory() throws Exception {
         try (var c = admin(upgraded)) {
             assertEquals(oldHistory, history(c));
-            assertEquals("17", scalar(c, "SELECT count(*) FROM databasechangelog"));
+            assertEquals("18", scalar(c, "SELECT count(*) FROM databasechangelog"));
             assertEquals("39", scalar(c, tableCount()));
             assertEquals(sentinel, scalar(c, "SELECT row_to_json(p)::text FROM projects p WHERE name='upgrade sentinel'"));
             assertEquals("1", scalar(c, "SELECT count(*) FROM project_members WHERE role='owner'"));

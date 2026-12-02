@@ -33,6 +33,8 @@ public final class GitHubHttpFixture implements AutoCloseable {
     public final AtomicInteger lostCreate=new AtomicInteger();
     public final AtomicInteger rejectedCreate=new AtomicInteger();
     public final AtomicInteger lostRelationship=new AtomicInteger();
+    public volatile Runnable beforeInstallation=()->{};
+    public volatile boolean unavailableInstallation;
     public volatile Runnable afterCreate=()->{};
     public volatile boolean suspendInstallation;
     public volatile boolean invalidPermissions;
@@ -75,6 +77,8 @@ public final class GitHubHttpFixture implements AutoCloseable {
         challengeByState.clear();
         for (var counter : List.of(creates,exchanges,lostCreate,rejectedCreate,lostRelationship)) counter.set(0);
         afterCreate=()->{};
+        beforeInstallation=()->{};
+        unavailableInstallation=false;
         suspendInstallation=false;
         invalidPermissions=false;
         omitIssuesFromList=false;
@@ -125,6 +129,11 @@ public final class GitHubHttpFixture implements AutoCloseable {
                     Map.of("id",901,"permissions",Map.of("admin",!"Bearer user_noadmin".equals(authorization))),
                     Map.of("id",902,"permissions",Map.of("admin",!"Bearer user_noadmin".equals(authorization))))));
             else if (path.equals("/app/installations/501")) {
+                beforeInstallation.run();
+                if (unavailableInstallation) {
+                    send(exchange,503,Map.of());
+                    return;
+                }
                 var found=new java.util.HashMap<String,Object>();
                 found.put("id",501);
                 found.put("app_id",101);

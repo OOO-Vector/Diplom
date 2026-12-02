@@ -44,7 +44,7 @@ class GitHubPublications {
     }
 
     record Backlog(int revision,int structure,Integer approved,String status,UUID connection,Instant frozen,Instant confirmed) {}
-    record Job(UUID id,UUID connection,UUID backlog,int structure,String status) {}
+    record Job(UUID id,UUID connection,UUID backlog,int structure,String status,int taskCount,int relationshipCount,boolean released) {}
     record Task(UUID id,String title,String description,String acceptanceCriteria) {}
     record Edge(String kind,UUID from,UUID to) {}
     record Relationship(String kind,UUID fromTaskId,UUID toTaskId,String syncState,
@@ -94,6 +94,9 @@ class GitHubPublications {
         }
 
         var operation=operations.submitGitHub(project,new OperationHandler.GitHubPublication(connection,id,backlog.structure),id,key,digest);
+        db.update("""
+                UPDATE github_jobs SET publishable_task_count=?,required_relationship_count=? WHERE id=?
+                """,all.size(),edges.size(),operation.id());
         if (backlog.frozen==null) db.update("""
                 UPDATE backlogs SET publication_frozen_at=clock_timestamp(),publication_connection_id=?,revision=revision+1
                 WHERE id=? AND revision=?
@@ -136,23 +139,24 @@ class GitHubPublications {
         long repository=connection.repository().id();
         var backlog=backlog(project,job.backlog,false);
         var ids=selected(id);
-        var items=ids.stream().map(task->mapping(project,repository,task).map(IssueEffect::mapping)
+        var items=ids.stream().map(task->(job.released?java.util.Optional.<IssueEffect>empty():mapping(project,repository,task)).map(IssueEffect::mapping)
                 .orElseGet(()->new Mapping(task,job.backlog,job.connection,Long.toString(repository),null,null,null,"unknown",
                         job.status.equals("queued")||job.status.equals("running")?"pending":"failed",null,removedError(id,task)))).toList();
-        var links=relationships(job).stream().filter(e->ids.contains(e.toTaskId)).toList();
+        var links=relationships(job).stream().filter(e->ids.contains(e.toTaskId))
+                .map(e->job.released?new Relationship(e.kind,e.fromTaskId,e.toTaskId,"failed",error("GITHUB_NOT_SENT",e.toTaskId)):e)
+                .toList();
         boolean running=job.status.equals("queued")||job.status.equals("running");
         boolean unknown=items.stream().anyMatch(i->i.syncState.equals("unknown")) || links.stream().anyMatch(e->e.syncState.equals("unknown"));
         long synchronizedIssues=items.stream().filter(i->i.issueId!=null).count();
         long synchronizedLinks=links.stream().filter(e->e.syncState.equals("synced")).count();
-        String status=running?"pending":unknown?"needs_reconciliation":
+        String status=job.released?"failed":running?"pending":unknown?"needs_reconciliation":
                 synchronizedIssues==items.size() && synchronizedLinks==links.size()?"complete":synchronizedIssues==0?"failed":"partial";
-        int tasks=taskIds(job.backlog).size();
-        int required=edges(job.backlog).size();
-        int issues=confirmed(project,repository,job.backlog);
-        int relationships=confirmedLinks(job);
-        String overall=job.connection.equals(backlog.connection)?(backlog.status.equals("published")?"complete":
-                backlog.confirmed!=null?"partial":"pending"):"none";
-        return new Publication(id,id,job.backlog,job.structure,status,items,links,overall,Math.max(1,tasks),issues,required,relationships);
+        int issues=job.released?0:confirmed(project,repository,job.backlog);
+        int relationships=job.released?0:confirmedLinks(job);
+        String overall=!job.released && job.structure==backlog.structure && job.connection.equals(backlog.connection)?
+                (backlog.status.equals("published")?"complete":backlog.confirmed!=null?"partial":"pending"):"none";
+        return new Publication(id,id,job.backlog,job.structure,status,items,links,overall,job.taskCount,issues,
+                job.relationshipCount,relationships);
     }
 
     @Transactional(isolation=Isolation.REPEATABLE_READ,readOnly=true)
@@ -190,10 +194,12 @@ class GitHubPublications {
 
     Job job(UUID project,UUID id) {
         return db.query("""
-                SELECT id,connection_id,backlog_id,structure_revision,status FROM github_jobs
+                SELECT id,connection_id,backlog_id,structure_revision,status,coalesce(publishable_task_count,1),
+                    coalesce(required_relationship_count,0),publication_released_at IS NOT NULL
+                FROM github_jobs
                 WHERE project_id=? AND id=? AND operation_type='github_publication'
                 """,(r,n)->new Job(r.getObject(1,UUID.class),r.getObject(2,UUID.class),r.getObject(3,UUID.class),
-                r.getInt(4),r.getString(5)),project,id).stream().findFirst().orElseThrow(GitHubScope::missing);
+                r.getInt(4),r.getString(5),r.getInt(6),r.getInt(7),r.getBoolean(8)),project,id).stream().findFirst().orElseThrow(GitHubScope::missing);
     }
 
     List<UUID> selected(UUID publication) {
