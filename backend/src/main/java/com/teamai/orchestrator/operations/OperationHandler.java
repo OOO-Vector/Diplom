@@ -7,10 +7,11 @@ import java.util.UUID;
 /** Domain extension point. Only registered kinds can be submitted or dispatched. */
 public interface OperationHandler {
     enum Kind {
-        task_decomposition, context_chat, conflict_check, context_indexing
+        task_decomposition, context_chat, conflict_check, context_indexing, github_publication, github_reconciliation;
+        boolean github() { return this == github_publication || this == github_reconciliation; }
     }
 
-    sealed interface Input permits Decomposition, Chat, Conflict, Indexing {
+    sealed interface Input permits Decomposition, Chat, Conflict, Indexing, GitHubPublication, GitHubReconciliation {
         Kind kind();
     }
     record Decomposition(UUID specificationId) implements Input {
@@ -28,6 +29,14 @@ public interface OperationHandler {
     record Indexing(UUID sourceId, UUID versionId) implements Input {
         public Indexing { Objects.requireNonNull(sourceId); Objects.requireNonNull(versionId); }
         public Kind kind() { return Kind.context_indexing; }
+    }
+
+    record GitHubPublication(UUID connectionId, UUID backlogId, int structureRevision) implements Input {
+        public Kind kind() { return Kind.github_publication; }
+    }
+
+    record GitHubReconciliation(UUID connectionId, UUID publicationId) implements Input {
+        public Kind kind() { return Kind.github_reconciliation; }
     }
 
     record Deadline(long monotonicEnd) {
