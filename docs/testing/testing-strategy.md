@@ -14,6 +14,10 @@ This Testing Strategy defines the verification architecture, automation tooling,
 
 ## 2. Test Pyramid & Automation Tooling (`DEC-15`)
 
+### Planning backend verification
+
+Java exercises the full Planning HTTP flow on PostgreSQL Testcontainers with a test-source AI provider. Deterministic validation, revision conflicts, database rollback, historical review and workflow transitions, and operation failure are covered. Live decomposition quality remains a separate evaluation. See [implemented checks](implementation-status.md#planning-backend-verification).
+
 ### Frontend verification implemented in FE
 
 | Layer | Scenarios | Tools |

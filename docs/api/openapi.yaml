@@ -2421,11 +2421,11 @@ paths:
       tags: ["Planning"]
       operationId: "startDecomposition"
       summary: "Start decomposition"
-      description: "Queue generation from this immutable specification version. Successful validation creates a new draft and leaves prior backlogs intact."
+      description: "Queue generation from this immutable specification version. Successful validation creates a new draft and leaves prior backlogs intact. Returns 503 until a production provider is configured."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G02]
+      x-implementation-status: "PLANNED"
+      x-provider-required: true
       x-requirements: ["FR-DEC-004","FR-DEC-005","FR-DEC-006","FR-DEC-007","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-016","FR-AGT-001","FR-AGT-002","FR-AGT-003","FR-AGT-004","FR-AGT-005","FR-AGT-006","FR-AGT-007"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2455,7 +2455,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ProjectOperation"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409"}
@@ -2470,8 +2470,7 @@ paths:
       description: "List backlog versions by createdAt descending, then ID descending. Optionally filter by exact specification ID."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G02]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -2501,7 +2500,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogPage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -2514,8 +2513,7 @@ paths:
       description: "Return a bounded complete graph ordered by sortOrder then ID, with dependencies ordered by blocking and blocked IDs. ETag represents backlog revision."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G02]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -2544,7 +2542,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogDetail"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -2557,8 +2555,7 @@ paths:
       description: "Create a task with a server-generated ID. If-Match is the backlog ETag. Return the updated graph, with Location pointing to its task resource."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G02]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2595,7 +2592,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogDetail"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant2"}
@@ -2615,8 +2612,7 @@ paths:
       description: "Read one task in this backlog. ETag is the backlog revision."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G02]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -2652,7 +2648,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogTask"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -2664,8 +2660,7 @@ paths:
       description: "Replace structural fields under the backlog ETag. An effective edit invalidates approval on an unpublished, unfrozen backlog."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G02]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2707,7 +2702,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogDetail"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant3"}
@@ -2726,8 +2721,7 @@ paths:
       description: "Remove a leaf task and its incident dependency edges atomically. If-Match is the backlog ETag."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G02]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2764,7 +2758,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogDetail"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant3"}
@@ -2782,8 +2776,7 @@ paths:
       description: "Replace the edge set atomically under the backlog ETag. blockingTaskId is the prerequisite, blockedTaskId is its dependent."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G02]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-006","FR-DEC-007","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2818,7 +2811,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogDetail"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant3"}
@@ -2838,8 +2831,7 @@ paths:
       description: "Validate the current bounded snapshot against the backlog ETag. Invalid graphs return 422 with safe field errors. This check is read-only and does not approve."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G02]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-007"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2868,7 +2860,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogValidation"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant4"}
@@ -2887,8 +2879,7 @@ paths:
         Owner approves or rejects the exact revision under If-Match. Rejection is terminal for this draft and requires a reason. Approval validates the exact structure and upserts one effective review without duplicating history for unchanged re-approval. A structural edit invalidates approval and withdraws its effective outcome until re-review.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G02, API-G08]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-009","FR-DEC-015","FR-DEC-016","FR-ANL-002"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -2924,14 +2915,14 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogDetail"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant2"}
         "412": {"$ref": "#/components/responses/FutureProblem412"}
         "413": {"$ref": "#/components/responses/FutureProblem413"}
         "415": {"$ref": "#/components/responses/FutureProblem415"}
-        "422": {"$ref": "#/components/responses/FutureProblem422"}
+        "422": {"$ref": "#/components/responses/FutureProblem422Variant2"}
         "428": {"$ref": "#/components/responses/FutureProblem428"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
         "500": {"$ref": "#/components/responses/FutureProblem500"}
@@ -2944,8 +2935,7 @@ paths:
       description: "Transition execution state under the backlog ETag. Approved and published tasks may progress without invalidating the approved structure."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G02]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-DEC-014","FR-DEC-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -2987,7 +2977,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/BacklogDetail"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant5"}
@@ -5599,6 +5589,8 @@ components:
         originOperationId:
           type: "string"
           format: "uuid"
+          nullable: true
+          description: "Null only for historical backlogs with no recorded originating operation."
         status:
           type: "string"
           enum: ["draft","approved","published","rejected"]
@@ -5648,6 +5640,8 @@ components:
         originOperationId:
           type: "string"
           format: "uuid"
+          nullable: true
+          description: "Null only for historical backlogs with no recorded originating operation."
         status:
           type: "string"
           enum: ["draft","approved","published","rejected"]
