@@ -66,7 +66,26 @@ public interface OperationHandler {
         public TransientFailure() { super("Transient operation failure"); }
     }
 
+    enum FailureCode {
+        PROVIDER_UNAVAILABLE(true), PROVIDER_RATE_LIMITED(true), OPERATION_TIMEOUT(true),
+        INVALID_PROVIDER_RESPONSE(false), PROVIDER_REJECTED(false);
+
+        private final boolean retryable;
+        FailureCode(boolean retryable) { this.retryable = retryable; }
+        boolean retryable() { return retryable; }
+    }
+
+    final class ClassifiedFailure extends RuntimeException {
+        private final FailureCode code;
+        public ClassifiedFailure(FailureCode code) {
+            super("Operation handler failed");
+            this.code = Objects.requireNonNull(code);
+        }
+        FailureCode code() { return code; }
+    }
+
     Kind kind();
+    default boolean available() { return true; }
 
     /** Check eligibility beyond the shared project and chat guards. Executed inside the submission transaction. */
     void validate(UUID project, UUID actor, Input input);
