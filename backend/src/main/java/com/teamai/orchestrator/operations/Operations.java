@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
 
 @Service
@@ -34,19 +37,26 @@ public class Operations {
     private final int globalLimit;
     private final int attempts;
     private final int lease;
+    private final int deadlineMillis;
+    private final OperationExecution execution;
 
     Operations(OperationStore store, ProjectAccess access, List<OperationHandler> configured,
-               PlatformTransactionManager manager,
+               PlatformTransactionManager manager, OperationExecution execution,
                @Value("${teamai.operations.project-limit:8}") int projectLimit,
                @Value("${teamai.operations.global-limit:100}") int globalLimit,
                @Value("${teamai.operations.max-attempts:3}") int attempts,
-               @Value("${teamai.operations.lease-seconds:120}") int lease) {
+               @Value("${teamai.operations.lease-seconds:120}") int lease,
+               @Value("${teamai.operations.execution-deadline-ms:90000}") int deadlineMillis) {
         this.store = store;
         this.access = access;
         this.projectLimit = projectLimit;
         this.globalLimit = globalLimit;
         this.attempts = attempts;
         this.lease = lease;
+        this.deadlineMillis = deadlineMillis;
+        this.execution = execution;
+        if (deadlineMillis < 1 || deadlineMillis + 500L > lease * 1000L)
+            throw new IllegalArgumentException("Execution deadline must end at least 500 ms before the lease");
         if (projectLimit < 1 || globalLimit < projectLimit || attempts < 1 || attempts > 100 || lease < 1 || lease > 3600)
             throw new IllegalArgumentException("Invalid operation limits");
         for (var handler : configured) {
@@ -113,11 +123,20 @@ public class Operations {
     }
 
     public boolean dispatchOne(UUID worker) {
-        Optional<Claim> next = Objects.requireNonNull(transactions.execute(tx -> store.claim(handlers.keySet(), worker, lease)));
-        if (next.isEmpty()) return false;
-        var claim = next.get();
-        if (claim.exhausted()) return true;
+        try (var slot = execution.tryAcquire()) {
+            if (slot == null) return false;
+            var deadline = new Deadline(System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(deadlineMillis));
+            Optional<Claim> next = Objects.requireNonNull(transactions.execute(tx ->
+                    store.claim(handlers.keySet(), worker, lease)));
+            if (next.isEmpty()) return false;
+            var claim = next.get();
+            if (claim.exhausted()) return true;
+            dispatch(slot, claim, deadline);
+            return true;
+        }
+    }
 
+    private void dispatch(OperationExecution.Slot slot, Claim claim, Deadline deadline) {
         var job = transactions.execute(tx -> {
             var found = store.ai(claim.project(), claim.job()).orElseThrow();
             if (!store.owns(claim)) return null;
@@ -127,24 +146,42 @@ public class Operations {
             }
             return found;
         });
-        if (job == null) return true;
+        if (job == null) return;
         var handler = handlers.get(job.input().kind());
         try {
-            var result = handler.execute(new Work(job.id(), job.project(), job.actor(), job.input(), claim.generation()));
+            var work = new Work(job.id(), job.project(), job.actor(), job.input(), claim.generation(), deadline);
+            var result = slot.execute(() -> handler.execute(work), deadline);
             transactions.executeWithoutResult(tx -> {
                 if (authorized(job)) store.succeed(claim, result);
                 else store.failure(claim, "OPERATION_ACCESS_REVOKED", false, store.budget(claim), 0);
             });
-        } catch (TransientFailure e) {
-            transactions.executeWithoutResult(tx -> {
-                boolean allowed = authorized(job);
-                store.failure(claim, allowed ? "PROVIDER_UNAVAILABLE" : "OPERATION_ACCESS_REVOKED", allowed,
-                        store.budget(claim), 1 << (int)Math.min(claim.generation()-1, 5));
-            });
+        } catch (TimeoutException e) {
+            fail(claim, job, "OPERATION_TIMEOUT", true);
+        } catch (InterruptedException e) {
+            // Shutdown/interruption does not have to reach the database. Lease recovery owns the
+            // attempt if the supervisor did not reach settlement. Its late result is discarded.
+            Thread.currentThread().interrupt();
+        } catch (ExecutionException e) {
+            boolean timeout = e.getCause() instanceof TimeoutException;
+            boolean transientFailure = e.getCause() instanceof TransientFailure;
+            String code = timeout ? "OPERATION_TIMEOUT" : transientFailure ? "PROVIDER_UNAVAILABLE" : "OPERATION_FAILED";
+            fail(claim, job, code, timeout || transientFailure);
         } catch (RuntimeException e) {
-            transactions.executeWithoutResult(tx -> store.failure(claim, "OPERATION_FAILED", false, store.budget(claim), 0));
+            // The result writer, job and outbox update already rolled back as one transaction.
+            fail(claim, job, "OPERATION_FAILED", false);
         }
-        return true;
+    }
+
+    private void fail(Claim claim, Job job, String code, boolean retryable) {
+        transactions.executeWithoutResult(tx -> {
+            boolean allowed = authorized(job);
+            store.failure(claim, allowed ? code : "OPERATION_ACCESS_REVOKED", allowed && retryable,
+                    store.budget(claim), OperationStore.retryDelay(claim.generation()));
+        });
+    }
+
+    public boolean recoverExpired() {
+        return Boolean.TRUE.equals(transactions.execute(tx -> store.recoverExpired()));
     }
 
     private boolean authorized(Job job) {

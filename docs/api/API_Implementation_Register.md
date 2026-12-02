@@ -2,7 +2,7 @@
 
 Base `519a26b0042fe22a177de0f53374852e4d956c69`. `{project}` expands to `/api/v1/projects/{projectId}`. Status describes code and dependencies, independently of Issue closure.
 
-API-G01 database persistence is available through migration 014 for DB-OPS (#32). OPS-01 implements polling and retry. Domain submissions and result handlers remain separate. See the [database mapping](API_Database_Mapping.md).
+API-G01 database persistence is available through migration 014 for DB-OPS (#32). OPS-01 implements polling and retry, with [bounded execution, lease recovery and provider metadata](../architecture/OPS-01_Operations.md). Domain submissions and result handlers remain separate. See the [database mapping](API_Database_Mapping.md).
 
 | Module | IMPLEMENTED | PLANNED | REQUIRES_SCHEMA_CHANGES | REQUIRES_DECISION |
 |---|---:|---:|---:|---:|

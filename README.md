@@ -173,7 +173,7 @@ The expected current history contains **15** executed changesets (`001`–`015`)
 
 [Durable jobs, outbox leases and grants](database/docs/DB-OPS_Durable_Jobs.md) are documented for DB-OPS (#32).
 
-The [DB-PLAN guide](database/docs/DB-PLAN_Backlog_Revisions.md) covers revision and graph storage. The [OPS-01 guide](docs/architecture/OPS-01_Operations.md) covers runtime dispatch, polling and retry.
+The [DB-PLAN guide](database/docs/DB-PLAN_Backlog_Revisions.md) covers revision and graph storage. The [OPS-01 guide](docs/architecture/OPS-01_Operations.md) covers runtime dispatch, polling and retry. The worker defaults to a 90-second execution deadline and a 120-second lease. When overriding either setting, keep at least 500 ms between them.
 
 ## Database Design
 

@@ -17,6 +17,10 @@ The deferred check validates the final hierarchy and retains existing dependency
 
 Publication reserves the current approved structure before calling GitHub. A pending freeze can be cleared only when the future publication ledger proves no confirmed or uncertain effects. One confirmed issue makes the freeze permanent. Only complete verified publication sets the published status. DB-GIT and the GitHub workflow own that evidence. Runtime backlog routes, workflow status transitions, and Owner review analytics are outside this migration.
 
+## PLAN-02 acceptance boundary
+
+DB-PLAN already verifies that independent writers using the revision predicate cannot both apply the same edit, and that stale approval, published/frozen writes and invalid final graphs fail. SQL can still edit an unfrozen draft outside the application protocol. PLAN-02 must apply the project lock and backlog lock before all write commands, atomically compare the expected aggregate revision and advance it once, advance the structure revision for structural changes only, and invalidate approval in that same transaction. Integration acceptance must include competing edits through the PLAN-02 service or API, no partial write after stale revision, approval invalidation, state-only updates without a structure bump and a frozen/published modification rejection.
+
 ## Verification
 
 Migration 015 was verified with PostgreSQL 16.16 and pgvector 0.8.7 in disposable Testcontainers. Seven new schema cases passed, including upgrade from populated 014 with unchanged checksums, concurrent revision checks, approval rollback, graph validation and protected baseline. The full schema task passed 36 tests and all 78 checked SQL assertions.

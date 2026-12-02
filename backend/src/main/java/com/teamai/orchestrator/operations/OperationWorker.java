@@ -11,7 +11,9 @@ import org.springframework.scheduling.annotation.Scheduled;
 
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.Semaphore;
 
 @Configuration(proxyBeanMethods = false)
@@ -28,7 +30,12 @@ class OperationWorker {
         if (concurrency < 1 || concurrency > 32) throw new IllegalArgumentException("Invalid worker count");
         this.operations = operations;
         permits = new Semaphore(concurrency);
-        pool = Executors.newFixedThreadPool(concurrency);
+        pool = new ThreadPoolExecutor(concurrency, concurrency, 0, TimeUnit.MILLISECONDS,
+                new ArrayBlockingQueue<>(concurrency), runnable -> {
+                    var thread = new Thread(runnable, "operation-supervisor");
+                    thread.setDaemon(true);
+                    return thread;
+                });
     }
 
     @Scheduled(fixedDelayString = "${teamai.operations.poll-ms:1000}")
@@ -53,5 +60,24 @@ class OperationWorker {
         }
     }
 
-    @PreDestroy void close() { pool.shutdownNow(); }
+    @Scheduled(fixedDelayString = "${teamai.operations.poll-ms:1000}")
+    void recover() {
+        // A separate scheduler action keeps recovery independent of execution pool admission.
+        try {
+            for (int i = 0; i < 32 && operations.recoverExpired(); i++) {
+                // Commit each recovered event separately.
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("operation_recovery_failed failure_type={}", e.getClass().getSimpleName());
+        }
+    }
+
+    @PreDestroy void close() {
+        pool.shutdownNow();
+        try {
+            pool.awaitTermination(2, TimeUnit.SECONDS);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
 }

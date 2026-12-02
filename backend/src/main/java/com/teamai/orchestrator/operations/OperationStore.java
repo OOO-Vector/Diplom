@@ -214,6 +214,32 @@ class OperationStore {
         return Optional.of(new Claim(c.event(),c.job(),c.project(),owner,c.generation()+1,false));
     }
 
+    boolean recoverExpired() {
+        var expired = db.query("""
+            SELECT id,ai_operation_id,claim_generation,retry_count=max_attempts exhausted
+            FROM outbox_events WHERE ai_operation_id IS NOT NULL AND max_attempts IS NOT NULL
+              AND status='processing' AND lease_until<=clock_timestamp()
+            ORDER BY lease_until,id LIMIT 1 FOR UPDATE SKIP LOCKED
+            """, (r,n)->new Expired(uuid(r,"id"),uuid(r,"ai_operation_id"),r.getLong("claim_generation"),
+                r.getBoolean("exhausted"))).stream().findFirst();
+        if (expired.isEmpty()) return false;
+        var event = expired.get();
+        endAttempt(event.id(),event.generation(),"lease_expired","LEASE_EXPIRED");
+        String state = event.exhausted() ? "failed" : "pending";
+        String code = event.exhausted() ? "RETRY_EXHAUSTED" : "LEASE_EXPIRED";
+        db.update("""
+            UPDATE outbox_events SET status=?,failure_code=?,claim_owner=NULL,lease_until=NULL,
+              next_attempt_at=clock_timestamp()+?*interval '1 second' WHERE id=?
+            """,state,code,event.exhausted() ? 0 : retryDelay(event.generation()),event.id());
+        if (event.exhausted()) failJob(event.job(),code,true);
+        else db.update("UPDATE ai_operations SET stage='retry_wait' WHERE id=?",event.job());
+        return true;
+    }
+
+    private record Expired(UUID id, UUID job, long generation, boolean exhausted) {}
+
+    static int retryDelay(long generation) { return 1 << (int)Math.min(generation-1, 5); }
+
     boolean owns(Claim c) {
         return Boolean.TRUE.equals(db.queryForObject("""
             SELECT EXISTS (SELECT 1 FROM outbox_events WHERE id=? AND status='processing'
@@ -228,15 +254,15 @@ class OperationStore {
         db.update("""
             UPDATE ai_operations SET status='completed',stage='complete',result_id=?,finished_at=clock_timestamp(),
               duration_ms=greatest(0,extract(epoch from (clock_timestamp()-started_at))*1000)::bigint,
-              input_tokens=?,output_tokens=? WHERE id=?
-            """, id, result.inputTokens(), result.outputTokens(), c.job());
+              input_tokens=?,output_tokens=?,provider=?,model_name=? WHERE id=?
+            """, id, result.inputTokens(), result.outputTokens(), result.provider(), result.model(), c.job());
     }
 
     void failure(Claim c, String code, boolean transientFailure, int maxAttempts, int delay) {
         boolean retry = transientFailure && c.generation() < maxAttempts;
         String failure = transientFailure && !retry ? "RETRY_EXHAUSTED" : code;
         if (!settle(c, retry ? "pending" : "failed", failure, retry ? delay : 0)) return;
-        endAttempt(c.event(), c.generation(), retry ? "retryable_failure" : "terminal_failure", failure);
+        endAttempt(c.event(), c.generation(), retry ? "retryable_failure" : "terminal_failure", code);
         if (retry) db.update("UPDATE ai_operations SET stage='retry_wait' WHERE id=?",c.job());
         else failJob(c.job(), failure, transientFailure);
     }

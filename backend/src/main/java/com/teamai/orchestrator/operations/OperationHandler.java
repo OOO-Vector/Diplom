@@ -1,5 +1,6 @@
 package com.teamai.orchestrator.operations;
 
+import java.time.Duration;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -29,18 +30,35 @@ public interface OperationHandler {
         public Kind kind() { return Kind.context_indexing; }
     }
 
-    record Work(UUID id, UUID project, UUID actor, Input input, long attempt) {}
+    record Deadline(long monotonicEnd) {
+        public Duration remaining() {
+            return Duration.ofNanos(Math.max(0, monotonicEnd - System.nanoTime()));
+        }
+    }
+
+    record Work(UUID id, UUID project, UUID actor, Input input, long attempt, Deadline deadline) {}
 
     /** Domain writes join the fenced settlement transaction. No remote calls or independent transactions. */
     @FunctionalInterface interface ResultWriter {
         UUID persist();
     }
 
-    record Result(ResultWriter writer, Integer inputTokens, Integer outputTokens) {
+    record Result(ResultWriter writer, Integer inputTokens, Integer outputTokens, String provider, String model) {
+        public Result(ResultWriter writer, Integer inputTokens, Integer outputTokens) {
+            this(writer, inputTokens, outputTokens, null, null);
+        }
+
+        private static boolean validIdentity(String value, int limit) {
+            return value == null || (!value.isBlank() && value.codePointCount(0, value.length()) <= limit
+                    && value.codePoints().noneMatch(Character::isISOControl));
+        }
+
         public Result {
             Objects.requireNonNull(writer);
             if ((inputTokens != null && inputTokens < 0) || (outputTokens != null && outputTokens < 0))
                 throw new IllegalArgumentException("Invalid usage");
+            if (!validIdentity(provider, 80) || !validIdentity(model, 100))
+                throw new IllegalArgumentException("Invalid provider or model identity");
         }
     }
 
@@ -53,6 +71,10 @@ public interface OperationHandler {
     /** Check eligibility beyond the shared project and chat guards. Executed inside the submission transaction. */
     void validate(UUID project, UUID actor, Input input);
 
-    /** Compute outside a transaction. The domain adapter must apply finite provider deadlines. */
+    /**
+     * Compute outside a transaction. Await cancellation cooperatively. External adapters must cap
+     * connect, response and whole-call timeouts by the remaining budget and stop retrying at zero.
+     * Return actual provider/model identifiers and usage when known. Domain writes belong to ResultWriter only.
+     */
     Result execute(Work work) throws TransientFailure;
 }
