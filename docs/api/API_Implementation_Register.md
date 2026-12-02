@@ -13,7 +13,7 @@ API-G01 database persistence is available through migration 014 for DB-OPS (#32)
 | Specifications | 4 | 0 | 0 | 0 |
 | Operations | 2 | 0 | 0 | 0 |
 | Planning | 10 | 1 | 0 | 0 |
-| GitHub | 0 | 0 | 10 | 0 |
+| GitHub | 10 | 0 | 0 | 0 |
 | Memory | 0 | 0 | 14 | 0 |
 | Conflict | 0 | 0 | 3 | 0 |
 | Chat | 0 | 3 | 2 | 0 |
@@ -23,6 +23,8 @@ API-G01 database persistence is available through migration 014 for DB-OPS (#32)
 The 19 original Core and Specification operations are IMPLEMENTED. The two Operations routes also have runtime support. OpenAPI retains their paths, schemas, statuses, headers and security and adds the readiness annotation. Core evidence routes through `CoreContractTests` and dedicated auth, project and membership tests. Specification evidence routes through `SpecificationTests`, `SpecificationMultipartHttpTests` and `SpecificationExtractorTests`. The requirement links on those operations are preserved.
 
 Planning exposes ten backlog management operations. Decomposition admission, polling and persistence are verified with a test-source provider. The default application returns 503 for new decomposition requests until a production provider is available. See the [Planning guide](../architecture/Planning_MVP.md).
+
+GitHub exposes ten operations backed by Liquibase 017 and the durable jobs worker. Automated coverage uses a controlled HTTP fixture. Live verification is tracked by GIT-01. See the [GitHub integration guide](../architecture/GitHub_Integration_MVP.md).
 
 | Implemented operation IDs | SRS | Source boundary |
 |---|---|---|
@@ -46,16 +48,16 @@ Planning exposes ten backlog management operations. Decomposition admission, pol
 | validateBacklog | POST {project}/backlogs/{backlogId}/validation | IMPLEMENTED | Migrations 015–016 | FR-DEC-007 |
 | reviewBacklog | POST {project}/backlogs/{backlogId}/reviews | IMPLEMENTED | Migrations 014–016, API-D04 | FR-DEC-009, FR-DEC-015, FR-DEC-016, FR-ANL-002 |
 | transitionBacklogTask | PATCH {project}/backlogs/{backlogId}/tasks/{taskId}/status | IMPLEMENTED | Migrations 015–016 | FR-DEC-014, FR-DEC-015 |
-| startGitHubAuthorization | POST {project}/github/authorizations | REQUIRES_SCHEMA_CHANGES | API-G03, API-D02 (resolved) | FR-GIT-001, FR-GIT-002, FR-GIT-012 |
-| getGitHubConnection | GET {project}/github/connection | REQUIRES_SCHEMA_CHANGES | API-G03 | FR-GIT-001, FR-GIT-002, FR-GIT-012 |
-| connectGitHubRepository | POST {project}/github/connection | REQUIRES_SCHEMA_CHANGES | API-G01, API-G03, API-D02 (resolved) | FR-GIT-001, FR-GIT-002, FR-GIT-012 |
-| replaceGitHubRepository | PUT {project}/github/connection | REQUIRES_SCHEMA_CHANGES | API-G01, API-G03, API-D02/D03 (resolved) | FR-GIT-001, FR-GIT-002, FR-GIT-005 |
-| disconnectGitHubRepository | DELETE {project}/github/connection | REQUIRES_SCHEMA_CHANGES | API-G03 | FR-GIT-001, FR-GIT-005, DEC-06 |
-| publishGitHubIssues | POST {project}/github/publications | REQUIRES_SCHEMA_CHANGES | API-G01, API-G02, API-G03, API-D14 (resolved) | FR-GIT-003, FR-GIT-005, FR-GIT-006, FR-GIT-007, FR-GIT-008, FR-GIT-009, FR-GIT-010, FR-GIT-011 |
-| getGitHubPublication | GET {project}/github/publications/{publicationId} | REQUIRES_SCHEMA_CHANGES | API-G03 | FR-GIT-005, FR-GIT-006, FR-GIT-007, FR-GIT-008, FR-GIT-009, FR-GIT-010, FR-GIT-011 |
-| listGitHubIssueMappings | GET {project}/github/issue-mappings | REQUIRES_SCHEMA_CHANGES | API-G03 | FR-GIT-005, FR-GIT-006 |
-| startGitHubReconciliation | POST {project}/github/reconciliations | REQUIRES_SCHEMA_CHANGES | API-G01, API-G03 | FR-GIT-006, FR-GIT-007, FR-GIT-008, FR-GIT-009, FR-GIT-010, FR-GIT-011 |
-| receiveGitHubWebhook | POST /api/v1/webhooks/github | REQUIRES_SCHEMA_CHANGES | API-G03 | FR-GIT-007, NFR-SEC-012 |
+| startGitHubAuthorization | POST {project}/github/authorizations | IMPLEMENTED | API-G03, API-D02 (resolved) | FR-GIT-001, FR-GIT-002, FR-GIT-012 |
+| getGitHubConnection | GET {project}/github/connection | IMPLEMENTED | API-G03 | FR-GIT-001, FR-GIT-002, FR-GIT-012 |
+| connectGitHubRepository | POST {project}/github/connection | IMPLEMENTED | API-G01, API-G03, API-D02 (resolved) | FR-GIT-001, FR-GIT-002, FR-GIT-012 |
+| replaceGitHubRepository | PUT {project}/github/connection | IMPLEMENTED | API-G01, API-G03, API-D02/D03 (resolved) | FR-GIT-001, FR-GIT-002, FR-GIT-005 |
+| disconnectGitHubRepository | DELETE {project}/github/connection | IMPLEMENTED | API-G03 | FR-GIT-001, FR-GIT-005, DEC-06 |
+| publishGitHubIssues | POST {project}/github/publications | IMPLEMENTED | API-G01, API-G02, API-G03, API-D14 (resolved) | FR-GIT-003, FR-GIT-005, FR-GIT-006, FR-GIT-007, FR-GIT-008, FR-GIT-009, FR-GIT-010, FR-GIT-011 |
+| getGitHubPublication | GET {project}/github/publications/{publicationId} | IMPLEMENTED | API-G03 | FR-GIT-005, FR-GIT-006, FR-GIT-007, FR-GIT-008, FR-GIT-009, FR-GIT-010, FR-GIT-011 |
+| listGitHubIssueMappings | GET {project}/github/issue-mappings | IMPLEMENTED | API-G03 | FR-GIT-005, FR-GIT-006 |
+| startGitHubReconciliation | POST {project}/github/reconciliations | IMPLEMENTED | API-G01, API-G03 | FR-GIT-006, FR-GIT-007, FR-GIT-008, FR-GIT-009, FR-GIT-010, FR-GIT-011 |
+| receiveGitHubWebhook | POST /api/v1/webhooks/github | IMPLEMENTED | API-G03 | FR-GIT-007, NFR-SEC-012 |
 | listKnowledgeSources | GET {project}/knowledge-sources | REQUIRES_SCHEMA_CHANGES | API-G05 | FR-MEM-001, FR-MEM-002, FR-MEM-012, FR-MEM-013 |
 | createKnowledgeSource | POST {project}/knowledge-sources | REQUIRES_SCHEMA_CHANGES | API-G01, API-G05 | FR-MEM-001, FR-MEM-002, FR-MEM-003, FR-MEM-004, FR-MEM-005, FR-MEM-012, FR-MEM-013 |
 | getKnowledgeSource | GET {project}/knowledge-sources/{sourceId} | REQUIRES_SCHEMA_CHANGES | API-G05 | FR-MEM-001, FR-MEM-002, FR-MEM-012, FR-MEM-013 |

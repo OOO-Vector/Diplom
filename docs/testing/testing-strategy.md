@@ -18,6 +18,10 @@ This Testing Strategy defines the verification architecture, automation tooling,
 
 Java exercises the full Planning HTTP flow on PostgreSQL Testcontainers with a test-source AI provider. Deterministic validation, revision conflicts, database rollback, historical review and workflow transitions, and operation failure are covered. Live decomposition quality remains a separate evaluation. See [implemented checks](implementation-status.md#planning-backend-verification).
 
+### GitHub integration verification
+
+The backend suite exercises App authorization, publication, fencing, reconciliation and signed webhooks against PostgreSQL and a local HTTP fixture. Provider-side permissions and negotiated API capabilities must also be verified with an isolated live installation before production activation. See the [GitHub setup guide](../architecture/GitHub_Integration_MVP.md).
+
 ### Frontend verification implemented in FE
 
 | Layer | Scenarios | Tools |

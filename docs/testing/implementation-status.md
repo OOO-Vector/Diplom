@@ -18,6 +18,10 @@ Both workflows upload generated reports and test evidence as run-specific GitHub
 
 `PlanningIntegrationTests` uses real PostgreSQL 16 with pgvector for the registration-to-review HTTP workflow, graph/approval concurrency, scoped authorization, frozen structure, rollback and error contract tests. Its decomposition provider is test-only. `PlanningNoProviderTests` verifies that the default runtime rejects new AI jobs with 503. `BacklogSchemaTests` covers the populated upgrade through change 016, preserved checksums and append-only application grants. Run the existing full pipeline from `backend/` with `./gradlew clean check bootJar`.
 
+## GitHub backend verification
+
+`GitHubIntegrationTests` combines PostgreSQL Testcontainers with a controlled HTTP server for OAuth/PKCE, repository verification, publication, relationship reconciliation, lease expiry, local rollback after remote success, membership revocation and signed webhook delivery. `GitHubIntegrationSchemaTests` tests populated 016 → 017 upgrade, checksum preservation and grants. Live capability testing is pending an isolated installation. See the [GitHub test setup](../architecture/GitHub_Integration_MVP.md).
+
 ## Coverage: metric and exact scope
 
 Coverage values are generated from each CI run; do not copy a previous run's percentage into this document as if it were current. The workflow run summary displays covered lines, total lines and percentage, and the matching artifact contains the detailed report. Cite the run URL and its commit SHA when presenting a coverage result in the diploma report.
@@ -32,7 +36,7 @@ The following items in the broader strategy are future targets or known gaps, no
 
 - Python ML service tests and coverage (`pytest`, `coverage.py`), model/feature tests and ML holdout evaluation.
 - Full-stack Playwright against the deployed Spring Boot + PostgreSQL stack, including real API-backed browser session and specification upload. The current CI Playwright scenario uses local demo mode.
-- Planned end-to-end journeys for live-provider decomposition, GitHub publishing/webhooks, conflict detection/RAG, analytics polling and multi-service workflows.
+- Planned end-to-end journeys for live-provider decomposition, live GitHub publishing/webhooks, conflict detection/RAG, analytics polling and multi-service workflows.
 - Automated accessibility checks (for example axe-core) and a documented load/performance test gate.
 - MSW-based frontend service simulation; current frontend feature tests use the fixtures/mocks described in the implementation docs.
 
