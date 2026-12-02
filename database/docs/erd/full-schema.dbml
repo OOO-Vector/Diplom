@@ -561,6 +561,8 @@ TableGroup Analytics_Events {
   review_events
   activity_events
   outbox_events
+  backlog_review_history
+  backlog_task_status_history
 }
 
 // ===== Refresh sessions (013) and durable jobs (014) =====
@@ -643,6 +645,7 @@ Table job_idempotency {
   response_status smallint [not null]
   response_location varchar(512)
   response_ref uuid
+  response_snapshot jsonb
   ai_operation_id uuid
   github_job_id uuid
   created_at timestamptz [not null, default: `now()`]
@@ -692,3 +695,49 @@ Ref: backlogs.(project_id, baseline_backlog_id) > backlog_generated_baselines.(p
 Ref: backlog_generated_baselines.(project_id, backlog_id) > backlogs.(project_id, id)
 Ref: backlogs.(project_id, specification_id, origin_operation_id) > ai_operations.(project_id, specification_id, id)
 Ref: backlogs.approved_by > users.id
+
+Table backlog_review_history {
+  id bigint [pk, increment]
+  project_id uuid [not null]
+  backlog_id uuid [not null]
+  actor_id uuid [not null]
+  revision int [not null]
+  structure_revision int [not null]
+  outcome varchar(12) [not null, note: 'accepted, modified, rejected, invalidated']
+  reason varchar(2000)
+  corrections_count int
+  active_review_duration_ms bigint
+  recorded_at timestamptz [not null, default: `clock_timestamp()`]
+
+  indexes {
+    (backlog_id, revision) [unique]
+    (project_id, recorded_at, id)
+    actor_id
+  }
+
+  Note: 'Append-only evidence. The view v_effective_backlog_reviews uses the latest revision and drops invalidated outcomes.'
+}
+
+Table backlog_task_status_history {
+  id bigint [pk, increment]
+  project_id uuid [not null]
+  backlog_id uuid [not null]
+  task_id uuid [not null, note: 'Snapshot ID retained after task removal']
+  actor_id uuid [not null]
+  revision int [not null]
+  structure_revision int [not null]
+  previous_status varchar(20) [not null]
+  next_status varchar(20) [not null]
+  recorded_at timestamptz [not null, default: `clock_timestamp()`]
+
+  indexes {
+    (backlog_id, task_id, revision) [unique]
+    (project_id, recorded_at, id)
+    actor_id
+  }
+}
+
+Ref: backlog_review_history.(project_id, backlog_id) > backlogs.(project_id, id)
+Ref: backlog_review_history.actor_id > users.id
+Ref: backlog_task_status_history.(project_id, backlog_id) > backlogs.(project_id, id)
+Ref: backlog_task_status_history.actor_id > users.id

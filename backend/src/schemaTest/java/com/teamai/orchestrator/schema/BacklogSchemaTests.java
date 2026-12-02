@@ -18,7 +18,9 @@ import static org.junit.jupiter.api.Assertions.*;
 class BacklogSchemaTests {
     private static PostgreSQLContainer db;
     private static String history;
+    private static String historyBeforePlanningEvents;
     private static String legacy;
+    private static String existingManagedBacklog;
     record Graph(String project, String actor, String spec, String operation, String backlog) {}
 
     @BeforeAll static void upgrade() throws Exception {
@@ -35,7 +37,18 @@ class BacklogSchemaTests {
                 VALUES ('%s','%s','%s',1,'approved',now())
                 """.formatted(legacy,g.project,g.spec));
             c.commit();
-            history = history14(c);
+            history = history(c, 14);
+        }
+        migrate(db, 1);
+        try (var c = connect()) {
+            var managed = valid(c);
+            existingManagedBacklog = managed.backlog();
+            sql(c,approve(managed,1));
+            c.commit();
+        }
+        try (var c = admin(db)) {
+            historyBeforePlanningEvents = history(c, 15);
+            assertEquals("15",scalar(c,"SELECT count(*) FROM databasechangelog"));
         }
         migrate(db, null);
         migrate(db, null);
@@ -50,11 +63,11 @@ class BacklogSchemaTests {
     }
 
     private static String random() { return UUID.randomUUID().toString(); }
-    private static String history14(Connection c) throws SQLException {
+    private static String history(Connection c, int applied) throws SQLException {
         return scalar(c, """
             SELECT string_agg(id||':'||filename||':'||author||':'||md5sum||':'||exectype,chr(10) ORDER BY orderexecuted)
-            FROM databasechangelog WHERE orderexecuted<=14
-            """);
+            FROM databasechangelog WHERE orderexecuted<=%d
+            """.formatted(applied));
     }
 
     private static Graph fixture(Connection c) throws SQLException {
@@ -110,10 +123,54 @@ class BacklogSchemaTests {
 
     @Test void upgradesExistingApprovedBacklogWithoutInventingApproval() throws Exception {
         try (var c = admin(db)) {
-            assertEquals(history,history14(c));
+            assertEquals(history,history(c, 14));
+            assertEquals(historyBeforePlanningEvents,history(c, 15));
+            assertEquals("0",scalar(c,"SELECT count(*) FROM backlog_review_history WHERE backlog_id='"+legacy+"'"));
+            assertEquals("0",scalar(c,"SELECT count(*) FROM backlog_task_status_history WHERE backlog_id='"+legacy+"'"));
             assertEquals("approved:1:1",scalar(c,"SELECT status||':'||revision||':'||structure_revision FROM backlogs WHERE id='"+legacy+"'"));
             assertNull(scalar(c,"SELECT approved_by FROM backlogs WHERE id='"+legacy+"'"));
-            assertEquals("15",scalar(c,"SELECT count(*) FROM databasechangelog"));
+            assertEquals("approved:2:1",scalar(c,"SELECT status||':'||revision||':'||structure_revision FROM backlogs WHERE id='"+existingManagedBacklog+"'"));
+            assertEquals("0",scalar(c,"SELECT count(*) FROM v_effective_backlog_reviews WHERE backlog_id='"+existingManagedBacklog+"'"));
+            assertEquals("16",scalar(c,"SELECT count(*) FROM databasechangelog"));
+        }
+    }
+
+    @Test void reviewAndTaskHistoryRejectWrongScopeRevisionAndChanges() throws Exception {
+        try (var c = connect()) {
+            var graph = valid(c);
+            var foreign = valid(c);
+            String member = createUser(c);
+            sql(c,"INSERT INTO project_members(project_id,user_id,role,joined_at) VALUES ('"+graph.project+"','"+member+"','member',now())");
+            sql(c,approve(graph,1));
+            String review = """
+                INSERT INTO backlog_review_history(project_id,backlog_id,actor_id,revision,structure_revision,outcome,
+                    corrections_count,recorded_at)
+                SELECT '%s',id,'%s',%d,1,'accepted',%d,approved_at FROM backlogs WHERE id='%s'
+                """;
+            rejected(c,"23514",null,review.formatted(foreign.project,graph.actor,2,0,graph.backlog));
+            rejected(c,"23514",null,review.formatted(graph.project,member,2,0,graph.backlog));
+            rejected(c,"23514",null,review.formatted(graph.project,graph.actor,1,0,graph.backlog));
+            rejected(c,"23514","ck_review_history_outcome",review.formatted(graph.project,graph.actor,2,1,graph.backlog));
+            sql(c,review.formatted(graph.project,graph.actor,2,0,graph.backlog));
+            rejected(c,"23505","uq_review_history_revision",review.formatted(graph.project,graph.actor,2,0,graph.backlog));
+            assertEquals("accepted:0",scalar(c,"SELECT outcome||':'||corrections_count FROM v_effective_backlog_reviews WHERE backlog_id='"+graph.backlog+"'"));
+            assertNull(scalar(c,"SELECT active_review_duration_ms FROM v_effective_backlog_reviews WHERE backlog_id='"+graph.backlog+"'"));
+            rejected(c,"42501",null,"DELETE FROM backlog_review_history WHERE backlog_id='"+graph.backlog+"'");
+            rejected(c,"42501",null,"UPDATE backlog_review_history SET outcome='modified' WHERE backlog_id='"+graph.backlog+"'");
+
+            String task = scalar(c,"SELECT id FROM tasks WHERE backlog_id='"+graph.backlog+"'");
+            String event = """
+                INSERT INTO backlog_task_status_history(project_id,backlog_id,task_id,actor_id,revision,
+                    structure_revision,previous_status,next_status)
+                VALUES ('%s','%s','%s','%s',2,1,'%s','ready')
+                """;
+            rejected(c,"23514",null,event.formatted(graph.project,graph.backlog,task,graph.actor,"draft"));
+            sql(c,"UPDATE tasks SET status='ready' WHERE id='"+task+"'");
+            rejected(c,"23514","ck_task_status_history_transition",
+                    event.formatted(graph.project,graph.backlog,task,graph.actor,"done"));
+            sql(c,event.formatted(graph.project,graph.backlog,task,graph.actor,"draft"));
+            rejected(c,"42501",null,"DELETE FROM backlog_task_status_history WHERE task_id='"+task+"'");
+            c.commit();
         }
     }
 

@@ -6,8 +6,8 @@ The Team AI Orchestrator database uses PostgreSQL 16 with the pgvector extension
 
 The database supports project management, AI-assisted task decomposition, shared project memory, GitHub integration, AI conversations, conflict detection, machine learning, and analytics.
 
-The current changelog contains 33 application tables organized into seven logical modules (15 changesets).
-The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh persistence tables in 013. DB-OPS adds three durable job tables in 014. DB-PLAN adds the generated backlog baseline in 015.
+The current changelog contains 35 application tables organized into seven logical modules (16 changesets).
+The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh persistence tables in 013. DB-OPS adds three durable job tables in 014. DB-PLAN adds the generated backlog baseline in 015. DB-ANL adds review and task status history in 016.
 
 ## Technology Stack
 
@@ -27,10 +27,10 @@ The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh p
 | GitHub Integration | 3 |
 | AI & Chat | 4 |
 | Conflict Detection & ML | 6 |
-| Analytics & Events | 5 |
-| **Total** | **33** |
+| Analytics & Events | 7 |
+| **Total** | **35** |
 
-The [current data dictionary supplement](docs/DB-OPS_Durable_Jobs.md) describes migration 014 and links the scheduler protocol to API-G01. The [DB-PLAN supplement](docs/DB-PLAN_Backlog_Revisions.md) describes migration 015. The historical Word dictionary, CSV exports and PNG diagrams remain snapshots. The living DBML reflects changes through 015.
+The [current data dictionary supplement](docs/DB-OPS_Durable_Jobs.md) describes migration 014 and links the scheduler protocol to API-G01. The [DB-PLAN supplement](docs/DB-PLAN_Backlog_Revisions.md) describes migration 015. The [DB-ANL supplement](docs/DB-ANL_Planning_History.md) covers the append-only history and idempotent response snapshots introduced in 016. The historical Word dictionary, CSV exports and PNG diagrams remain snapshots. The living DBML reflects changes through 016.
 
 ## Database Initialization
 
