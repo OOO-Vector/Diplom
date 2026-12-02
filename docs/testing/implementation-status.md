@@ -1,6 +1,6 @@
 # Automated testing: implemented status and coverage evidence
 
-> This status supplement is authoritative for what the current `FE` branch actually runs. The broader scenarios in `testing-strategy.md` are targets unless they are listed below as implemented and wired into CI.
+> This status supplement covers implemented frontend and backend verification. The broader scenarios in `testing-strategy.md` are targets unless they are listed below as implemented and wired into CI.
 
 ## Checks implemented and executed in CI
 
@@ -13,6 +13,10 @@
 | Database integrity | SQL integrity scripts are invoked as part of the backend schema test suite | Logs/reports are included in the backend artifact when generated. |
 
 Both workflows upload generated reports and test evidence as run-specific GitHub Actions artifacts for 14 days, including frontend coverage/JUnit/Playwright output and backend JaCoCo/JUnit/contract/SQL-integrity output. Upload is configured to run even when verification fails, so available failure reports are retained.
+
+## Planning backend verification
+
+`PlanningIntegrationTests` uses real PostgreSQL 16 with pgvector for the registration-to-review HTTP workflow, graph/approval concurrency, scoped authorization, frozen structure, rollback and error contract tests. Its decomposition provider is test-only. `PlanningNoProviderTests` verifies that the default runtime rejects new AI jobs with 503. `BacklogSchemaTests` covers the populated upgrade through change 016, preserved checksums and append-only application grants. Run the existing full pipeline from `backend/` with `./gradlew clean check bootJar`.
 
 ## Coverage: metric and exact scope
 
@@ -28,7 +32,7 @@ The following items in the broader strategy are future targets or known gaps, no
 
 - Python ML service tests and coverage (`pytest`, `coverage.py`), model/feature tests and ML holdout evaluation.
 - Full-stack Playwright against the deployed Spring Boot + PostgreSQL stack, including real API-backed browser session and specification upload. The current CI Playwright scenario uses local demo mode.
-- Planned end-to-end journeys for AI decomposition, GitHub publishing/webhooks, conflict detection/RAG, analytics polling and multi-service workflows.
+- Planned end-to-end journeys for live-provider decomposition, GitHub publishing/webhooks, conflict detection/RAG, analytics polling and multi-service workflows.
 - Automated accessibility checks (for example axe-core) and a documented load/performance test gate.
 - MSW-based frontend service simulation; current frontend feature tests use the fixtures/mocks described in the implementation docs.
 

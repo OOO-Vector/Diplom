@@ -12,7 +12,7 @@ API-G01 database persistence is available through migration 014 for DB-OPS (#32)
 | Members | 4 | 0 | 0 | 0 |
 | Specifications | 4 | 0 | 0 | 0 |
 | Operations | 2 | 0 | 0 | 0 |
-| Planning | 0 | 0 | 11 | 0 |
+| Planning | 10 | 1 | 0 | 0 |
 | GitHub | 0 | 0 | 10 | 0 |
 | Memory | 0 | 0 | 14 | 0 |
 | Conflict | 0 | 0 | 3 | 0 |
@@ -21,6 +21,8 @@ API-G01 database persistence is available through migration 014 for DB-OPS (#32)
 | Internal ML | 0 | 3 | 0 | 0 |
 
 The 19 original Core and Specification operations are IMPLEMENTED. The two Operations routes also have runtime support. OpenAPI retains their paths, schemas, statuses, headers and security and adds the readiness annotation. Core evidence routes through `CoreContractTests` and dedicated auth, project and membership tests. Specification evidence routes through `SpecificationTests`, `SpecificationMultipartHttpTests` and `SpecificationExtractorTests`. The requirement links on those operations are preserved.
+
+Planning exposes ten backlog management operations. Decomposition admission, polling and persistence are verified with a test-source provider. The default application returns 503 for new decomposition requests until a production provider is available. See the [Planning guide](../architecture/Planning_MVP.md).
 
 | Implemented operation IDs | SRS | Source boundary |
 |---|---|---|
@@ -33,17 +35,17 @@ The 19 original Core and Specification operations are IMPLEMENTED. The two Opera
 |---|---|---|---|---|
 | getProjectOperation | GET {project}/operations/{operationId} | IMPLEMENTED | Migration 014, OPS-01 | FR-AGT-001, FR-AGT-002, FR-AGT-003, FR-AGT-004, FR-AGT-005, FR-AGT-006, FR-AGT-007, FR-DEC-011, FR-CHAT-008, NFR-REL-005 |
 | retryProjectOperation | POST {project}/operations/{operationId}/retries | IMPLEMENTED | Migration 014, OPS-01 | FR-AGT-005, FR-CHAT-008, NFR-REL-004 |
-| startDecomposition | POST {project}/specifications/{specificationId}/decompositions | REQUIRES_SCHEMA_CHANGES | API-G01, API-G02 | FR-DEC-004, FR-DEC-005, FR-DEC-006, FR-DEC-007, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-016, FR-AGT-001, FR-AGT-002, FR-AGT-003, FR-AGT-004, FR-AGT-005, FR-AGT-006, FR-AGT-007 |
-| listBacklogs | GET {project}/backlogs | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-010 |
-| getBacklog | GET {project}/backlogs/{backlogId} | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
-| createBacklogTask | POST {project}/backlogs/{backlogId}/tasks | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
-| getBacklogTask | GET {project}/backlogs/{backlogId}/tasks/{taskId} | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
-| replaceBacklogTaskStructure | PUT {project}/backlogs/{backlogId}/tasks/{taskId} | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
-| deleteBacklogTask | DELETE {project}/backlogs/{backlogId}/tasks/{taskId} | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
-| replaceBacklogDependencies | PUT {project}/backlogs/{backlogId}/dependencies | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-006, FR-DEC-007, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
-| validateBacklog | POST {project}/backlogs/{backlogId}/validation | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-007 |
-| reviewBacklog | POST {project}/backlogs/{backlogId}/reviews | REQUIRES_SCHEMA_CHANGES | API-G01, API-G02, API-G08, API-D04 (resolved) | FR-DEC-009, FR-DEC-015, FR-DEC-016, FR-ANL-002 |
-| transitionBacklogTask | PATCH {project}/backlogs/{backlogId}/tasks/{taskId}/status | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-014, FR-DEC-015 |
+| startDecomposition | POST {project}/specifications/{specificationId}/decompositions | PLANNED | Migrations 014–015, runtime implemented, production provider required | FR-DEC-004, FR-DEC-005, FR-DEC-006, FR-DEC-007, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-016, FR-AGT-001, FR-AGT-002, FR-AGT-003, FR-AGT-004, FR-AGT-005, FR-AGT-006, FR-AGT-007 |
+| listBacklogs | GET {project}/backlogs | IMPLEMENTED | Migrations 015–016 | FR-DEC-010 |
+| getBacklog | GET {project}/backlogs/{backlogId} | IMPLEMENTED | Migrations 015–016 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
+| createBacklogTask | POST {project}/backlogs/{backlogId}/tasks | IMPLEMENTED | Migrations 015–016 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
+| getBacklogTask | GET {project}/backlogs/{backlogId}/tasks/{taskId} | IMPLEMENTED | Migrations 015–016 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
+| replaceBacklogTaskStructure | PUT {project}/backlogs/{backlogId}/tasks/{taskId} | IMPLEMENTED | Migrations 015–016 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
+| deleteBacklogTask | DELETE {project}/backlogs/{backlogId}/tasks/{taskId} | IMPLEMENTED | Migrations 015–016 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
+| replaceBacklogDependencies | PUT {project}/backlogs/{backlogId}/dependencies | IMPLEMENTED | Migrations 015–016 | FR-DEC-006, FR-DEC-007, FR-DEC-013, FR-DEC-014, FR-DEC-015 |
+| validateBacklog | POST {project}/backlogs/{backlogId}/validation | IMPLEMENTED | Migrations 015–016 | FR-DEC-007 |
+| reviewBacklog | POST {project}/backlogs/{backlogId}/reviews | IMPLEMENTED | Migrations 014–016, API-D04 | FR-DEC-009, FR-DEC-015, FR-DEC-016, FR-ANL-002 |
+| transitionBacklogTask | PATCH {project}/backlogs/{backlogId}/tasks/{taskId}/status | IMPLEMENTED | Migrations 015–016 | FR-DEC-014, FR-DEC-015 |
 | startGitHubAuthorization | POST {project}/github/authorizations | REQUIRES_SCHEMA_CHANGES | API-G03, API-D02 (resolved) | FR-GIT-001, FR-GIT-002, FR-GIT-012 |
 | getGitHubConnection | GET {project}/github/connection | REQUIRES_SCHEMA_CHANGES | API-G03 | FR-GIT-001, FR-GIT-002, FR-GIT-012 |
 | connectGitHubRepository | POST {project}/github/connection | REQUIRES_SCHEMA_CHANGES | API-G01, API-G03, API-D02 (resolved) | FR-GIT-001, FR-GIT-002, FR-GIT-012 |

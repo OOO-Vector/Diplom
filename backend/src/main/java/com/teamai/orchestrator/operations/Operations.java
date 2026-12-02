@@ -60,6 +60,7 @@ public class Operations {
         if (projectLimit < 1 || globalLimit < projectLimit || attempts < 1 || attempts > 100 || lease < 1 || lease > 3600)
             throw new IllegalArgumentException("Invalid operation limits");
         for (var handler : configured) {
+            if (!handler.available()) continue;
             if (handlers.putIfAbsent(handler.kind(), handler) != null)
                 throw new IllegalStateException("Duplicate operation handler");
         }
@@ -76,7 +77,7 @@ public class Operations {
                 : store.github(project, id).orElseThrow(Operations::missing);
     }
 
-    /** Called by a future domain route inside its transaction, with a pre-normalized SHA-256 digest. */
+    /** Called by a domain route inside its transaction, with a pre-normalized SHA-256 digest. */
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OperationView submit(UUID project, Input input, UUID target, String key, byte[] requestDigest) {
         UUID actor = access.actor();
@@ -162,6 +163,10 @@ public class Operations {
             // attempt if the supervisor did not reach settlement. Its late result is discarded.
             Thread.currentThread().interrupt();
         } catch (ExecutionException e) {
+            if (e.getCause() instanceof ClassifiedFailure failure) {
+                fail(claim, job, failure.code().name(), failure.code().retryable());
+                return;
+            }
             boolean timeout = e.getCause() instanceof TimeoutException;
             boolean transientFailure = e.getCause() instanceof TransientFailure;
             String code = timeout ? "OPERATION_TIMEOUT" : transientFailure ? "PROVIDER_UNAVAILABLE" : "OPERATION_FAILED";
