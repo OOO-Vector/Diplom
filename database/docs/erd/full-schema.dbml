@@ -73,6 +73,7 @@ Table backlogs {
   approved_structure_revision integer
   approved_by uuid
   origin_operation_id uuid [unique]
+  publication_connection_id uuid
   publication_frozen_at timestamptz
   publication_confirmed_at timestamptz
   baseline_backlog_id uuid [note: 'Generated from id for managed backlogs']
@@ -198,7 +199,10 @@ Table knowledge_chunks {
 // ===== GitHub & Integration =====
 Table github_connections {
   id uuid [pk, not null]
-  project_id uuid [not null, unique]
+  project_id uuid [not null, note: 'Unique among current connections']
+  current_connection boolean [not null, default: true]
+  revision integer [not null, default: 1]
+  verified_at timestamptz
   connected_by uuid [not null]
   installation_id bigint [not null]
   repository_id bigint [not null]
@@ -210,6 +214,7 @@ Table github_connections {
 
   indexes {
     (project_id, id) [unique]
+    (project_id, id, repository_id) [unique]
   }
 }
 
@@ -217,6 +222,10 @@ Table github_issues {
   id uuid [pk, not null]
   project_id uuid [not null]
   connection_id uuid [not null]
+  repository_id bigint [not null]
+  creation_state varchar(12) [not null, default: 'reserved']
+  remote_state varchar(10) [not null, default: 'unknown']
+  remote_updated_at timestamptz
   backlog_id uuid [not null]
   task_id uuid [not null]
   github_issue_id bigint
@@ -230,6 +239,7 @@ Table github_issues {
 
   indexes {
     (connection_id, task_id) [unique]
+    (project_id, repository_id, task_id) [unique]
   }
 }
 
@@ -539,6 +549,10 @@ TableGroup Shared_Project_Memory {
 TableGroup GitHub_Integration {
   github_connections
   github_issues
+  github_authorization_attempts
+  github_publication_items
+  github_relationship_effects
+  github_webhook_deliveries
 }
 
 TableGroup AI_Chat {
@@ -741,3 +755,68 @@ Ref: backlog_review_history.(project_id, backlog_id) > backlogs.(project_id, id)
 Ref: backlog_review_history.actor_id > users.id
 Ref: backlog_task_status_history.(project_id, backlog_id) > backlogs.(project_id, id)
 Ref: backlog_task_status_history.actor_id > users.id
+
+Table github_authorization_attempts {
+  state_digest bytea [pk]
+  project_id uuid [not null]
+  actor_id uuid [not null]
+  installation_id bigint [not null]
+  repository_id bigint [not null]
+  intent varchar(10) [not null]
+  expected_revision integer
+  verifier_ciphertext bytea
+  expires_at timestamptz [not null]
+  claimed_at timestamptz
+  idempotency_key varchar(128)
+  request_digest bytea
+  response_snapshot jsonb
+  response_status integer
+
+  indexes {
+    (project_id, actor_id, intent, idempotency_key) [unique]
+    (project_id, expires_at)
+  }
+}
+
+Table github_publication_items {
+  project_id uuid [not null]
+  publication_id uuid [not null]
+  task_id uuid [not null, note: 'Task snapshot at reservation']
+  error_code varchar(80)
+
+  indexes {
+    (publication_id, task_id) [pk]
+  }
+}
+
+Table github_relationship_effects {
+  project_id uuid [not null]
+  connection_id uuid [not null]
+  backlog_id uuid [not null]
+  structure_revision integer [not null]
+  kind varchar(12) [not null]
+  from_task_id uuid [not null]
+  to_task_id uuid [not null]
+  sync_status varchar(12) [not null, default: 'pending']
+  error_code varchar(80)
+  updated_at timestamptz [not null]
+
+  indexes {
+    (connection_id, backlog_id, structure_revision, kind, from_task_id, to_task_id) [pk]
+  }
+}
+
+Table github_webhook_deliveries {
+  delivery_id uuid [pk]
+  content_digest bytea [not null]
+  event_name varchar(80) [not null]
+  received_at timestamptz [not null]
+}
+
+Ref: github_publication_items.(project_id, publication_id) > github_jobs.(project_id, id)
+Ref: github_relationship_effects.(project_id, connection_id) > github_connections.(project_id, id)
+Ref: github_issues.(project_id, connection_id, repository_id) > github_connections.(project_id, id, repository_id)
+Ref: github_authorization_attempts.project_id > projects.id
+Ref: github_authorization_attempts.actor_id > users.id
+Ref: github_relationship_effects.(project_id, backlog_id) > backlogs.(project_id, id)
+Ref: backlogs.(project_id, publication_connection_id) > github_connections.(project_id, id)
