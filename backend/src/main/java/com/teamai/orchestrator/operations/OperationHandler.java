@@ -1,0 +1,80 @@
+package com.teamai.orchestrator.operations;
+
+import java.time.Duration;
+import java.util.Objects;
+import java.util.UUID;
+
+/** Domain extension point. Only registered kinds can be submitted or dispatched. */
+public interface OperationHandler {
+    enum Kind {
+        task_decomposition, context_chat, conflict_check, context_indexing
+    }
+
+    sealed interface Input permits Decomposition, Chat, Conflict, Indexing {
+        Kind kind();
+    }
+    record Decomposition(UUID specificationId) implements Input {
+        public Decomposition { Objects.requireNonNull(specificationId); }
+        public Kind kind() { return Kind.task_decomposition; }
+    }
+    record Chat(UUID questionId) implements Input {
+        public Chat { Objects.requireNonNull(questionId); }
+        public Kind kind() { return Kind.context_chat; }
+    }
+    record Conflict(UUID decisionId, UUID versionId) implements Input {
+        public Conflict { Objects.requireNonNull(decisionId); Objects.requireNonNull(versionId); }
+        public Kind kind() { return Kind.conflict_check; }
+    }
+    record Indexing(UUID sourceId, UUID versionId) implements Input {
+        public Indexing { Objects.requireNonNull(sourceId); Objects.requireNonNull(versionId); }
+        public Kind kind() { return Kind.context_indexing; }
+    }
+
+    record Deadline(long monotonicEnd) {
+        public Duration remaining() {
+            return Duration.ofNanos(Math.max(0, monotonicEnd - System.nanoTime()));
+        }
+    }
+
+    record Work(UUID id, UUID project, UUID actor, Input input, long attempt, Deadline deadline) {}
+
+    /** Domain writes join the fenced settlement transaction. No remote calls or independent transactions. */
+    @FunctionalInterface interface ResultWriter {
+        UUID persist();
+    }
+
+    record Result(ResultWriter writer, Integer inputTokens, Integer outputTokens, String provider, String model) {
+        public Result(ResultWriter writer, Integer inputTokens, Integer outputTokens) {
+            this(writer, inputTokens, outputTokens, null, null);
+        }
+
+        private static boolean validIdentity(String value, int limit) {
+            return value == null || (!value.isBlank() && value.codePointCount(0, value.length()) <= limit
+                    && value.codePoints().noneMatch(Character::isISOControl));
+        }
+
+        public Result {
+            Objects.requireNonNull(writer);
+            if ((inputTokens != null && inputTokens < 0) || (outputTokens != null && outputTokens < 0))
+                throw new IllegalArgumentException("Invalid usage");
+            if (!validIdentity(provider, 80) || !validIdentity(model, 100))
+                throw new IllegalArgumentException("Invalid provider or model identity");
+        }
+    }
+
+    class TransientFailure extends Exception {
+        public TransientFailure() { super("Transient operation failure"); }
+    }
+
+    Kind kind();
+
+    /** Check eligibility beyond the shared project and chat guards. Executed inside the submission transaction. */
+    void validate(UUID project, UUID actor, Input input);
+
+    /**
+     * Compute outside a transaction. Await cancellation cooperatively. External adapters must cap
+     * connect, response and whole-call timeouts by the remaining budget and stop retrying at zero.
+     * Return actual provider/model identifiers and usage when known. Domain writes belong to ResultWriter only.
+     */
+    Result execute(Work work) throws TransientFailure;
+}

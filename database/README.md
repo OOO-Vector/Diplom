@@ -6,8 +6,8 @@ The Team AI Orchestrator database uses PostgreSQL 16 with the pgvector extension
 
 The database supports project management, AI-assisted task decomposition, shared project memory, GitHub integration, AI conversations, conflict detection, machine learning, and analytics.
 
-The current changelog contains 32 application tables organized into seven logical modules (14 changesets).
-The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh persistence tables in 013. DB-OPS adds three durable job tables in 014.
+The current changelog contains 33 application tables organized into seven logical modules (15 changesets).
+The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh persistence tables in 013. DB-OPS adds three durable job tables in 014. DB-PLAN adds the generated backlog baseline in 015.
 
 ## Technology Stack
 
@@ -22,15 +22,15 @@ The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh p
 | Module | Tables |
 |---|---:|
 | Core & Access | 5 |
-| Planning | 4 |
+| Planning | 5 |
 | Shared Project Memory | 5 |
 | GitHub Integration | 3 |
 | AI & Chat | 4 |
 | Conflict Detection & ML | 6 |
 | Analytics & Events | 5 |
-| **Total** | **32** |
+| **Total** | **33** |
 
-The [current data dictionary supplement](docs/DB-OPS_Durable_Jobs.md) describes migration 014 and links the scheduler protocol to API-G01. The historical Word dictionary, CSV exports and PNG diagrams remain snapshots. The living DBML reflects changes through 014.
+The [current data dictionary supplement](docs/DB-OPS_Durable_Jobs.md) describes migration 014 and links the scheduler protocol to API-G01. The [DB-PLAN supplement](docs/DB-PLAN_Backlog_Revisions.md) describes migration 015. The historical Word dictionary, CSV exports and PNG diagrams remain snapshots. The living DBML reflects changes through 015.
 
 ## Database Initialization
 

@@ -2,7 +2,7 @@
 
 Base `519a26b0042fe22a177de0f53374852e4d956c69`. `{project}` expands to `/api/v1/projects/{projectId}`. Status describes code and dependencies, independently of Issue closure.
 
-API-G01 database persistence is available through migration 014 for DB-OPS (#32). This does not change public endpoint readiness. Reported schema flags may still identify other gaps or the original dependency of a planned route. See the [database mapping](API_Database_Mapping.md).
+API-G01 database persistence is available through migration 014 for DB-OPS (#32). OPS-01 implements polling and retry, with [bounded execution, lease recovery and provider metadata](../architecture/OPS-01_Operations.md). Domain submissions and result handlers remain separate. See the [database mapping](API_Database_Mapping.md).
 
 | Module | IMPLEMENTED | PLANNED | REQUIRES_SCHEMA_CHANGES | REQUIRES_DECISION |
 |---|---:|---:|---:|---:|
@@ -11,7 +11,7 @@ API-G01 database persistence is available through migration 014 for DB-OPS (#32)
 | Projects | 5 | 0 | 0 | 0 |
 | Members | 4 | 0 | 0 | 0 |
 | Specifications | 4 | 0 | 0 | 0 |
-| Operations | 0 | 0 | 2 | 0 |
+| Operations | 2 | 0 | 0 | 0 |
 | Planning | 0 | 0 | 11 | 0 |
 | GitHub | 0 | 0 | 10 | 0 |
 | Memory | 0 | 0 | 14 | 0 |
@@ -20,7 +20,7 @@ API-G01 database persistence is available through migration 014 for DB-OPS (#32)
 | Analytics | 0 | 0 | 1 | 0 |
 | Internal ML | 0 | 3 | 0 | 0 |
 
-All 19 existing public operations are IMPLEMENTED. OpenAPI retains their paths, schemas, statuses, headers and security and adds the readiness annotation. Core evidence routes through `CoreContractTests` and dedicated auth, project and membership tests. Specification evidence routes through `SpecificationTests`, `SpecificationMultipartHttpTests` and `SpecificationExtractorTests`. The requirement links on those operations are preserved.
+The 19 original Core and Specification operations are IMPLEMENTED. The two Operations routes also have runtime support. OpenAPI retains their paths, schemas, statuses, headers and security and adds the readiness annotation. Core evidence routes through `CoreContractTests` and dedicated auth, project and membership tests. Specification evidence routes through `SpecificationTests`, `SpecificationMultipartHttpTests` and `SpecificationExtractorTests`. The requirement links on those operations are preserved.
 
 | Implemented operation IDs | SRS | Source boundary |
 |---|---|---|
@@ -29,10 +29,10 @@ All 19 existing public operations are IMPLEMENTED. OpenAPI retains their paths, 
 | listMembers, addMember, removeMember, transferOwnership | FR-PRJ-004/005/007 | Core members controller and atomic ownership transfer |
 | uploadSpecification, listSpecifications, getSpecification, getSpecificationText | FR-DEC-001–003, FR-AUTH-005 | Planning specification controller, extractor and immutable version storage |
 
-| Proposed operation ID | Method and resource | Status | Schema and decision references | SRS |
+| Operation ID | Method and resource | Status | Schema and decision references | SRS |
 |---|---|---|---|---|
-| getProjectOperation | GET {project}/operations/{operationId} | REQUIRES_SCHEMA_CHANGES | API-G01, API-G07 | FR-AGT-001, FR-AGT-002, FR-AGT-003, FR-AGT-004, FR-AGT-005, FR-AGT-006, FR-AGT-007, FR-DEC-011, FR-CHAT-008, NFR-REL-005 |
-| retryProjectOperation | POST {project}/operations/{operationId}/retries | REQUIRES_SCHEMA_CHANGES | API-G01, API-G07 | FR-AGT-005, FR-CHAT-008, NFR-REL-004 |
+| getProjectOperation | GET {project}/operations/{operationId} | IMPLEMENTED | Migration 014, OPS-01 | FR-AGT-001, FR-AGT-002, FR-AGT-003, FR-AGT-004, FR-AGT-005, FR-AGT-006, FR-AGT-007, FR-DEC-011, FR-CHAT-008, NFR-REL-005 |
+| retryProjectOperation | POST {project}/operations/{operationId}/retries | IMPLEMENTED | Migration 014, OPS-01 | FR-AGT-005, FR-CHAT-008, NFR-REL-004 |
 | startDecomposition | POST {project}/specifications/{specificationId}/decompositions | REQUIRES_SCHEMA_CHANGES | API-G01, API-G02 | FR-DEC-004, FR-DEC-005, FR-DEC-006, FR-DEC-007, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-016, FR-AGT-001, FR-AGT-002, FR-AGT-003, FR-AGT-004, FR-AGT-005, FR-AGT-006, FR-AGT-007 |
 | listBacklogs | GET {project}/backlogs | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-010 |
 | getBacklog | GET {project}/backlogs/{backlogId} | REQUIRES_SCHEMA_CHANGES | API-G02 | FR-DEC-008, FR-DEC-009, FR-DEC-010, FR-DEC-011, FR-DEC-012, FR-DEC-013, FR-DEC-014, FR-DEC-015 |

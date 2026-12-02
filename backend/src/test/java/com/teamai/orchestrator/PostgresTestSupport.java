@@ -48,6 +48,9 @@ public abstract class PostgresTestSupport {
             connection.setAutoCommit(false);
             try (var statement = connection.createStatement()) {
                 statement.execute("set constraints all deferred");
+                // Operation fixtures commit durable records protected by retention/immutability triggers.
+                // This is the disposable test container, never the configured application database.
+                statement.execute("truncate table ai_operations, github_jobs, chat_sessions, outbox_events, job_idempotency cascade");
                 statement.executeUpdate("delete from refresh_sessions");
                 statement.executeUpdate("delete from refresh_token_families");
                 statement.executeUpdate("delete from project_members");
