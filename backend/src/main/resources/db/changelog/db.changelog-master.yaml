@@ -70,3 +70,6 @@ databaseChangeLog:
 
   - include:
       file: db/changelog/changes/024-semantic-interaction-identity.sql
+
+  - include:
+      file: db/changelog/changes/025-analytics-journal.sql

@@ -4475,8 +4475,7 @@ paths:
         Aggregate terminal AI operations by finishedAt and each backlog’s current effective final outcome by its effective reviewedAt, over an inclusive from and exclusive to UTC range up to 366 days. Recompute historical ranges from current effective outcomes. Null indicates unmeasured values or a zero ratio denominator.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G02, API-G08]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-ANL-001","FR-ANL-002","FR-ANL-003","FR-ANL-004","FR-ANL-005","FR-ANL-006","FR-ANL-007","FR-ANL-008","FR-ANL-009"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -4516,6 +4515,53 @@ paths:
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
         "500": {"$ref": "#/components/responses/FutureProblem500Variant2"}
+  "/api/v1/projects/{projectId}/analytics/events":
+    get:
+      tags: ["Analytics"]
+      operationId: "streamProjectAnalytics"
+      summary: "Stream project analytics snapshots"
+      description: >
+        Bearer-authenticated Server-Sent Events for the same half-open UTC window as the snapshot.
+        Events snapshot, update and reset all contain ProjectAnalytics JSON and an ID projectId:revision.
+        A valid Last-Event-ID requests full resynchronization. Intermediate revisions may coalesce.
+        Heartbeat comments carry no data. Access is checked throughout the connection.
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-ANL-006","FR-ANL-007"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+        - name: Last-Event-ID
+          in: header
+          schema: {type: string, maxLength: 56}
+      responses:
+        "200":
+          description: "SSE frames carrying ProjectAnalytics JSON or heartbeat comments."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            X-Accel-Buffering:
+              schema: {type: string, enum: ["no"]}
+          content:
+            text/event-stream:
+              schema: {type: string}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
 components:
   parameters:
     SpecificationProjectId:
@@ -6668,6 +6714,7 @@ components:
           format: "int64"
           minimum: 0
         meanDurationMs: {"$ref":"#/components/schemas/MeasurementSummary"}
+        medianDurationMs: {"$ref":"#/components/schemas/MeasurementSummary"}
         inputTokens: {"$ref":"#/components/schemas/MeasurementSummary"}
         outputTokens: {"$ref":"#/components/schemas/MeasurementSummary"}
     ReviewOutcomeMetric:
@@ -6698,6 +6745,30 @@ components:
         rejected: {"$ref":"#/components/schemas/ReviewOutcomeMetric"}
         correctionsCount: {"$ref":"#/components/schemas/MeasurementSummary"}
         meanActiveReviewMs: {"$ref":"#/components/schemas/MeasurementSummary"}
+    AnalyticsOperationTotals:
+      type: object
+      additionalProperties: false
+      required: [denominator,completed,failed,successRate,meanDurationMs,medianDurationMs,inputTokens,outputTokens]
+      properties:
+        denominator: {type: integer, format: int64, minimum: 0}
+        completed: {type: integer, format: int64, minimum: 0}
+        failed: {type: integer, format: int64, minimum: 0}
+        successRate: {type: number, minimum: 0, maximum: 1, nullable: true}
+        meanDurationMs: {"$ref":"#/components/schemas/MeasurementSummary"}
+        medianDurationMs: {"$ref":"#/components/schemas/MeasurementSummary"}
+        inputTokens: {"$ref":"#/components/schemas/MeasurementSummary"}
+        outputTokens: {"$ref":"#/components/schemas/MeasurementSummary"}
+    AnalyticsDailyBucket:
+      type: object
+      additionalProperties: false
+      required: [day,completed,failed,accepted,modified,rejected]
+      properties:
+        day: {type: string, format: date}
+        completed: {type: integer, format: int64, minimum: 0}
+        failed: {type: integer, format: int64, minimum: 0}
+        accepted: {type: integer, format: int64, minimum: 0}
+        modified: {type: integer, format: int64, minimum: 0}
+        rejected: {type: integer, format: int64, minimum: 0}
     ProjectAnalytics:
       type: "object"
       additionalProperties: false
@@ -6712,6 +6783,16 @@ components:
         asOf:
           type: "string"
           format: "date-time"
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        operationTotals: {"$ref":"#/components/schemas/AnalyticsOperationTotals"}
+        daily:
+          type: array
+          maxItems: 367
+          description: "Nonempty UTC day buckets, clipped to the selected window."
+          items: {"$ref":"#/components/schemas/AnalyticsDailyBucket"}
         operations:
           type: "array"
           items: {"$ref":"#/components/schemas/AiOperationCounts"}
