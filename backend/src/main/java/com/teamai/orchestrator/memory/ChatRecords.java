@@ -98,13 +98,20 @@ class ChatRecords {
 
     List<AiProviders.ConversationTurn> history(UUID project,Question question) {
         return db.query("""
-                SELECT sender,text FROM (
-                    SELECT sender,left(content,1000) AS text,sequence FROM chat_messages
-                    WHERE project_id=? AND session_id=? AND sequence<? AND sender IN ('user','assistant')
-                    ORDER BY sequence DESC LIMIT 6
-                ) recent ORDER BY sequence
+                WITH prior AS (
+                    SELECT id,sequence,left(content,1000) AS text FROM chat_messages
+                    WHERE project_id=? AND session_id=? AND sequence<? AND sender='user'
+                    ORDER BY sequence DESC LIMIT 3
+                ), turns AS (
+                    SELECT 'user' AS sender,prior.text,prior.sequence,0 AS part FROM prior
+                    UNION ALL
+                    SELECT 'assistant',left(a.content,1000),prior.sequence,1
+                    FROM prior JOIN chat_messages a ON a.reply_to_message_id=prior.id
+                    WHERE a.project_id=? AND a.session_id=? AND a.sequence<?
+                )
+                SELECT sender,text FROM turns ORDER BY sequence,part
                 """,(r,n)->new AiProviders.ConversationTurn(r.getString("sender"),r.getString("text")),
-                project,question.session,question.sequence);
+                project,question.session,question.sequence,project,question.session,question.sequence);
     }
 
     UUID answer(UUID project,Question question,UUID operation,String text,String status,List<ContextEngine.Passage> citations) {

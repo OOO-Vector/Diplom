@@ -141,7 +141,7 @@ class DurableJobSchemaTests {
             assertEquals(legacyRows, legacyRows(c));
             assertEquals("0",scalar(c,"SELECT count(*) FROM ai_operations WHERE stage IS NULL AND chat_session_id IS NOT NULL"));
             assertEquals("1", count(c, "refresh_sessions", "id", legacySession));
-            assertEquals("22", scalar(c, "SELECT count(*) FROM databasechangelog"));
+            assertEquals("23", scalar(c, "SELECT count(*) FROM databasechangelog"));
             assertEquals("44", scalar(c, tableCount()));
             assertEquals("014-durable-jobs", scalar(c, "SELECT id FROM databasechangelog WHERE orderexecuted=14"));
             assertEquals("1", scalar(c, """

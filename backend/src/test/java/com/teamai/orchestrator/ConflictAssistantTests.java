@@ -35,7 +35,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 
 @Import(ConflictAssistantTests.Fixtures.class)
-@TestPropertySource(properties={"teamai.operations.worker-enabled=false","spring.datasource.hikari.maximum-pool-size=4"})
+@TestPropertySource(properties={"teamai.operations.worker-enabled=false","spring.datasource.hikari.maximum-pool-size=4",
+        "teamai.conflict.explanation-timeout-ms=400"})
 @DirtiesContext(classMode=DirtiesContext.ClassMode.AFTER_CLASS)
 class ConflictAssistantTests extends ProjectApiTestSupport {
     private static final AiProviders.ModelIdentity MODEL=new AiProviders.ModelIdentity("fixture-classifier","v1","mlp",
@@ -79,6 +80,7 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         @Bean AiProviders.ConflictExplanationProvider workflowExplanation(Control c) {
             return (input,budget)->{
                 budget.check();
+                c.onExplanation.run();
                 if (c.explanationUnavailable) throw new AiProviders.Failure(AiProviders.Reason.UNAVAILABLE);
                 var cite=c.badExplanationCitation?UUID.randomUUID():input.evidence().getFirst().id();
                 return new AiProviders.Result<>(new AiProviders.Explanation("Fixture explanation",List.of(cite)),"fixture","fixture-v1",3,2);
@@ -88,12 +90,13 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
             return (question,budget)->{
                 budget.check();
                 c.assistantCalls.incrementAndGet();
+                c.lastQuestion=question;
                 c.onAnswer.run();
                 if (c.answerTimeout) throw new AiProviders.Failure(AiProviders.Reason.TIMEOUT);
                 assertEquals(0,question.missingVersions());
                 assertTrue(question.history().size()<=6);
                 var cite=c.badAnswerCitation?UUID.randomUUID():question.passages().getFirst().id();
-                return new AiProviders.Result<>(new AiProviders.Answer("Grounded fixture answer",false,List.of(cite)),
+                return new AiProviders.Result<>(new AiProviders.Answer("Fixture answer for "+question.text(),false,List.of(cite)),
                         "fixture","fixture-v1",4,2);
             };
         }
@@ -103,7 +106,8 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         volatile boolean conflicts,invalidModel,explanationUnavailable,badExplanationCitation,answerTimeout,badAnswerCitation;
         volatile int failPair;
         final AtomicInteger predictions=new AtomicInteger(),assistantCalls=new AtomicInteger();
-        volatile Runnable onInference=()->{},onAnswer=()->{};
+        volatile Runnable onInference=()->{},onAnswer=()->{},onExplanation=()->{};
+        volatile AiProviders.Question lastQuestion;
     }
 
     private static AiProviders.Embedding vector() {
@@ -124,6 +128,8 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         control.assistantCalls.set(0);
         control.onInference=()->{};
         control.onAnswer=()->{};
+        control.onExplanation=()->{};
+        control.lastQuestion=null;
         try (var conn=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword())) {
             UUID dataset=UUID.randomUUID();
             try (var q=conn.prepareStatement("""
@@ -289,10 +295,13 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         check(as(owner,get(second.path+"/conflict-checks")),200);
         String secondTag=tag(owner,second);
         UUID conflictId=id(evidence,"id");
+        check(as(owner,review(second,secondTag,key(),Map.of("outcome","approve","conflictCheckId",conflictId,
+                "relatedDecisionId",first.decision))),400);
         check(as(owner,review(second,secondTag,key(),Map.of("outcome","approve","conflictCheckId",conflictId))),422);
         check(as(owner,review(second,secondTag,key(),Map.of("outcome","approve","conflictCheckId",conflictId,
                 "overrideJustification","Constrained project scope makes the tradeoff acceptable"))),200);
         assertEquals("stale",completed(owner,conflicting).get("freshness").asString());
+        assertEquals(first.version,id(json(check(as(owner,get(first.aggregate)),200)),"currentApprovedVersionId"));
         var stale=check(as(owner,review(pending,tag(owner,pending),key(),
                 Map.of("outcome","approve","conflictCheckId",staleId))),409);
         assertEquals("STALE_CONFLICT_CHECK",json(stale).get("code").asString());
@@ -559,6 +568,213 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         assertEquals("failed",state.get("status").asString());
         assertEquals(1,json(check(as(owner,get(session+"/messages")),200)).get("items").size());
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM chat_message_sources WHERE project_id=?",Integer.class,project));
+    }
+
+    @Test void checkedModelRevisionSurvivesConcurrentConfigChangeAndBlocksApprovalEvenAfterRevert() throws Exception {
+        var owner=actor();
+        UUID project=create(owner);
+        var source=imported(owner,project);
+        var baseline=proposal(owner,project,source,"Approved evidence");
+        approveFirst(owner,baseline);
+        assertEquals(1,indexing.enqueuePending());
+        run();
+        var candidate=proposal(owner,project,source,"Configuration race");
+        var job=start(owner,candidate,key());
+        var entered=new CountDownLatch(1);
+        var resume=new CountDownLatch(1);
+        control.onInference=()->{
+            entered.countDown();
+            try {
+                assertTrue(resume.await(10,TimeUnit.SECONDS));
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException(interrupted);
+            }
+        };
+        try (var pool=Executors.newSingleThreadExecutor()) {
+            var running=pool.submit(this::run);
+            try {
+                assertTrue(entered.await(10,TimeUnit.SECONDS));
+                try (var conn=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword());
+                     var sql=conn.createStatement()) {
+                    sql.executeUpdate("UPDATE ml_models SET training_config=training_config||'{\"encoderRevision\":2}'::jsonb WHERE is_active");
+                    sql.executeUpdate("UPDATE ml_models SET training_config=training_config-'encoderRevision' WHERE is_active");
+                }
+            } finally {
+                resume.countDown();
+            }
+            running.get(10,TimeUnit.SECONDS);
+        }
+        control.onInference=()->{};
+        var historical=completed(owner,job);
+        assertEquals("stale",historical.get("freshness").asString());
+        assertEquals(baseline.version,id(historical.get("evidence").get(0),"versionId"));
+        var persisted=jdbc.queryForMap("""
+                SELECT c.model_configuration_revision pinned,m.configuration_revision current_revision,
+                    c.approved_generation,c.model_identity->>'artifactSha256' artifact,c.model_identity->>'modelVersion' model_version
+                FROM conflict_checks c JOIN ml_models m ON m.id=c.model_id WHERE c.id=?
+                """,id(historical,"id"));
+        assertEquals(1L,persisted.get("pinned"));
+        assertEquals(3L,persisted.get("current_revision"));
+        assertEquals(1L,persisted.get("approved_generation"));
+        assertEquals(MODEL.artifactSha256(),persisted.get("artifact"));
+        assertEquals(MODEL.modelVersion(),persisted.get("model_version"));
+        var rejected=check(as(owner,review(candidate,tag(owner,candidate),key(),
+                Map.of("outcome","approve","conflictCheckId",id(historical,"id")))),409);
+        assertEquals("STALE_CONFLICT_CHECK",json(rejected).get("code").asString());
+
+        var newJob=start(owner,candidate,key());
+        run();
+        var current=completed(owner,newJob);
+        assertEquals("current",current.get("freshness").asString());
+        String revision=tag(owner,candidate);
+        try (var conn=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword());
+             var observe=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword());
+             var sql=conn.createStatement();
+             var pool=Executors.newSingleThreadExecutor()) {
+            conn.setAutoCommit(false);
+            sql.executeUpdate("UPDATE ml_models SET is_active=false WHERE is_active");
+            var review=pool.submit(()->mvc.perform(as(owner,review(candidate,revision,key(),
+                    Map.of("outcome","approve","conflictCheckId",id(current,"id"))))).andReturn().getResponse());
+            try {
+                long deadline=System.nanoTime()+TimeUnit.SECONDS.toNanos(5);
+                boolean blocked=false;
+                try (var monitor=observe.createStatement()) {
+                    while (System.nanoTime()<deadline && !blocked) {
+                        try (var rows=monitor.executeQuery("""
+                                SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE wait_event_type='Lock'
+                                    AND query LIKE 'SELECT apply_managed_adr_review%')
+                                """)) {
+                            rows.next();
+                            blocked=rows.getBoolean(1);
+                        }
+                        if (!blocked) TimeUnit.MILLISECONDS.sleep(25);
+                    }
+                }
+                assertTrue(blocked,"approval must wait for the in-flight model update");
+            } finally {
+                conn.commit();
+            }
+            var response=review.get(10,TimeUnit.SECONDS);
+            assertEquals(409,response.getStatus(),response.getContentAsString());
+            assertEquals("STALE_CONFLICT_CHECK",json(response).get("code").asString());
+        }
+    }
+
+    @Test void nonCooperativeExplanationsCannotDiscardClassificationOrOccupyOperationWorkers() throws Exception {
+        var owner=actor();
+        UUID project=create(owner);
+        var source=imported(owner,project);
+        var baseline=proposal(owner,project,source,"Indexed evidence");
+        approveFirst(owner,baseline);
+        assertEquals(1,indexing.enqueuePending());
+        run();
+        var blocked=new CountDownLatch(2);
+        var release=new CountDownLatch(1);
+        var released=new CountDownLatch(2);
+        control.onExplanation=()->{
+            blocked.countDown();
+            boolean stopped=false;
+            while (!stopped) {
+                try {
+                    release.await();
+                    stopped=true;
+                } catch (InterruptedException ignored) {
+                    // Simulate an adapter that ignores cancellation.
+                }
+            }
+            released.countDown();
+        };
+        UUID firstCheck=null;
+        try (var pool=Executors.newSingleThreadExecutor()) {
+            try {
+                for (int i=0; i<3; i++) {
+                    var candidate=proposal(owner,project,source,"Explanation attempt "+i);
+                    var job=start(owner,candidate,key());
+                    pool.submit(this::run).get(5,TimeUnit.SECONDS);
+                    var check=completed(owner,job);
+                    assertEquals("no_conflict",check.get("result").asString());
+                    assertEquals("failed",check.get("explanationStatus").asString());
+                    assertEquals(i<2?"OPERATION_TIMEOUT":"PROVIDER_RATE_LIMITED",check.get("explanationError").get("code").asString());
+                    assertEquals(baseline.version,id(check.get("evidence").get(0),"versionId"));
+                    assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM ml_predictions WHERE conflict_check_id=?",
+                            Integer.class,id(check,"id")));
+                    if (i==0) firstCheck=id(check,"id");
+                }
+                assertEquals(0,blocked.getCount());
+            } finally {
+                release.countDown();
+            }
+        }
+        assertTrue(released.await(5,TimeUnit.SECONDS));
+        assertEquals("failed",jdbc.queryForObject("SELECT explanation_status FROM conflict_checks WHERE id=?",String.class,firstCheck));
+
+        var next=proposal(owner,project,source,"Lease fence");
+        var fenced=start(owner,next,key());
+        control.onExplanation=()->jdbc.update("""
+                UPDATE outbox_events SET lease_until=created_at+interval '1 microsecond' WHERE ai_operation_id=?
+                """,fenced.id);
+        run();
+        control.onExplanation=()->{};
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM conflict_checks WHERE ai_operation_id=?",Integer.class,fenced.id));
+        assertTrue(operations.recoverExpired());
+        due(fenced);
+        run();
+        assertEquals("no_conflict",completed(owner,fenced).get("result").asString());
+        assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM conflict_checks WHERE ai_operation_id=?",Integer.class,fenced.id));
+    }
+
+    @Test void historicalChatRetryKeepsOriginalContextAndPairsLaterHistoryByQuestion() throws Exception {
+        var owner=actor();
+        var peer=actor();
+        UUID project=create(owner);
+        fixtureMember(project,peer);
+        Source source=imported(owner,project);
+        String session=session(owner,project);
+        askText(owner,session,source,"Introduction");
+        run();
+        control.answerTimeout=true;
+        var old=askText(owner,session,source,"Older failed question");
+        for (int i=0; i<3; i++) {
+            if (i>0) due(old);
+            run();
+        }
+        assertEquals("failed",operation(owner,old).get("status").asString());
+        control.answerTimeout=false;
+        var newer=askText(owner,session,source,"Newer question");
+        check(as(owner,post(old.path+"/retries").header("Idempotency-Key",key())),409);
+        run();
+        var inOrder=completed(owner,newer).get("items");
+        UUID oldQuestion=id(inOrder.get(2),"id");
+        UUID newerAnswer=id(inOrder.get(4),"id");
+        check(as(peer,post(old.path+"/retries").header("Idempotency-Key",key())),404);
+        var response=check(as(owner,post(old.path+"/retries").header("Idempotency-Key",key())),202);
+        var retried=new Submitted(response.getHeader("Location"),id(json(response),"id"));
+        run();
+        assertEquals("Older failed question",control.lastQuestion.text());
+        assertEquals(List.of("Introduction","Fixture answer for Introduction"),historyText());
+        var timeline=completed(owner,retried).get("items");
+        assertEquals(6,timeline.size());
+        assertEquals(newerAnswer,id(timeline.get(4),"id"));
+        assertEquals(oldQuestion,id(timeline.get(5),"replyToMessageId"));
+        assertEquals(6,timeline.get(5).get("sequence").asInt());
+        check(as(owner,post(old.path+"/retries").header("Idempotency-Key",key())),409);
+
+        askText(owner,session,source,"Follow-up");
+        run();
+        assertEquals(List.of("Introduction","Fixture answer for Introduction","Older failed question",
+                "Fixture answer for Older failed question","Newer question","Fixture answer for Newer question"),historyText());
+        assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM chat_messages WHERE reply_to_message_id=?",Integer.class,oldQuestion));
+    }
+
+    private List<String> historyText() {
+        return control.lastQuestion.history().stream().map(AiProviders.ConversationTurn::text).toList();
+    }
+
+    private Submitted askText(User owner,String session,Source source,String question) throws Exception {
+        var response=check(as(owner,body(post(session+"/messages").header("Idempotency-Key",key()),
+                Map.of("question",question,"sourceIds",List.of(source.id)))),202);
+        return new Submitted(response.getHeader("Location"),id(json(response),"id"));
     }
 
     private void due(Submitted job) {

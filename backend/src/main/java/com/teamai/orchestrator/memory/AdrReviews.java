@@ -59,11 +59,11 @@ class AdrReviews {
         conflicts.statement(project,proposal);
         if ("approve".equals(action.outcome) && action.conflictCheckId!=null) {
             var provider=inference.orElseThrow(()->new CoreException(503,"SERVICE_UNAVAILABLE","Compatible inference model is unavailable"));
-            UUID active=conflicts.activeModel(provider.model()).orElseThrow(()->MemoryAccess.conflict("STALE_CONFLICT_CHECK"));
+            var active=conflicts.activeModel(provider.model()).orElseThrow(()->MemoryAccess.conflict("STALE_CONFLICT_CHECK"));
             Boolean modelMatches=db.queryForObject("""
                     SELECT EXISTS(SELECT 1 FROM conflict_checks WHERE project_id=? AND proposed_decision_id=?
                         AND proposed_version_id=? AND id=? AND model_id=?)
-                    """,Boolean.class,project,proposal.decisionId(),proposal.versionId(),action.conflictCheckId,active);
+                    """,Boolean.class,project,proposal.decisionId(),proposal.versionId(),action.conflictCheckId,active.id());
             if (!Boolean.TRUE.equals(modelMatches)) {
                 boolean known=db.queryForObject("""
                         SELECT EXISTS(SELECT 1 FROM conflict_checks WHERE project_id=? AND proposed_decision_id=?

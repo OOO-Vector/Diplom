@@ -380,6 +380,7 @@ Table ml_training_examples {
 }
 
 Table ml_models {
+  configuration_revision bigint [not null, default: 1]
   id uuid [pk, not null]
   dataset_id uuid [not null]
   name varchar(100) [not null]
@@ -402,6 +403,7 @@ Table ml_models {
 }
 
 Table conflict_checks {
+  model_configuration_revision bigint
   id uuid [pk, not null]
   project_id uuid [not null]
   proposed_decision_id uuid [not null]

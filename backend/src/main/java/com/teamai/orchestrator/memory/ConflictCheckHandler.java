@@ -3,12 +3,9 @@ package com.teamai.orchestrator.memory;
 import com.teamai.orchestrator.ai.AiProviders;
 import com.teamai.orchestrator.core.application.CoreException;
 import com.teamai.orchestrator.operations.OperationHandler;
-import com.teamai.orchestrator.operations.OperationView;
 import org.springframework.stereotype.Component;
 
-import java.time.Duration;
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -20,12 +17,12 @@ class ConflictCheckHandler implements OperationHandler {
     private final KnowledgeTokens tokens;
     private final Optional<AiProviders.EmbeddingProvider> embeddings;
     private final Optional<AiProviders.ConflictInferenceProvider> inference;
-    private final Optional<AiProviders.ConflictExplanationProvider> explanations;
+    private final ConflictExplanations explanations;
 
     ConflictCheckHandler(ConflictRecords records,ContextEngine context,KnowledgeTokens tokens,
                          Optional<AiProviders.EmbeddingProvider> embeddings,
                          Optional<AiProviders.ConflictInferenceProvider> inference,
-                         Optional<AiProviders.ConflictExplanationProvider> explanations) {
+                         ConflictExplanations explanations) {
         this.records=records;
         this.context=context;
         this.tokens=tokens;
@@ -51,7 +48,7 @@ class ConflictCheckHandler implements OperationHandler {
         if (!"proposed".equals(proposed.status())) throw new ClassifiedFailure(FailureCode.CONFLICT_CONTEXT_CHANGED);
         var provider=inference.orElseThrow(()->new ClassifiedFailure(FailureCode.PROVIDER_UNAVAILABLE));
         var model=provider.model();
-        UUID modelId=records.activeModel(model).orElseThrow(()->new ClassifiedFailure(FailureCode.PROVIDER_UNAVAILABLE));
+        var binding=records.activeModel(model).orElseThrow(()->new ClassifiedFailure(FailureCode.PROVIDER_UNAVAILABLE));
         AiProviders.Budget budget=work.deadline()::remaining;
         try {
             var query=tokens.retrievalQuery(proposed.content().title()+"\n"+proposed.content().decision());
@@ -81,8 +78,8 @@ class ConflictCheckHandler implements OperationHandler {
                 throw new ClassifiedFailure(FailureCode.INDEX_NOT_READY);
             }
             String result=outcome;
-            var explanation=explain(proposed.content(),result,pack.passages(),budget);
-            return new Result(()->records.save(work.project(),input,work.id(),generation,modelId,model,result,explanation,evaluated),
+            var explanation=explanations.explain(proposed.content(),result,pack.passages(),work.deadline());
+            return new Result(()->records.save(work.project(),input,work.id(),generation,binding,model,result,explanation,evaluated),
                     null,null,evaluated.isEmpty()?null:"ml-inference",evaluated.isEmpty() || model.modelVersion().length()>100
                         ?null:model.modelVersion());
         } catch (ContextEngine.RetrievalFailure e) {
@@ -109,33 +106,4 @@ class ConflictCheckHandler implements OperationHandler {
 
     private static boolean unit(double value) { return Double.isFinite(value) && value>=0 && value<=1; }
 
-    private ConflictRecords.Explanation explain(AiProviders.DecisionStatement proposal,String outcome,
-                                                List<ContextEngine.Passage> passages,AiProviders.Budget budget) {
-        if (passages.isEmpty()) return new ConflictRecords.Explanation("not_applicable",null,null);
-        var provider=explanations.orElse(null);
-        if (provider==null) return explanationFailure(FailureCode.PROVIDER_UNAVAILABLE);
-        long allotted=Math.min(Duration.ofSeconds(10).toNanos(),budget.remaining().minusSeconds(1).toNanos());
-        var deadline=new Deadline(System.nanoTime()+Math.max(0,allotted));
-        AiProviders.Budget bounded=deadline::remaining;
-        try {
-            bounded.check();
-            var result=provider.explain(new AiProviders.ConflictEvidence(proposal.decision(),outcome,WorkflowEvidence.input(passages)),bounded);
-            bounded.check();
-            if (result==null || result.value()==null) throw WorkflowEvidence.invalid();
-            MemoryRequests.validateText(result.value().text(),12000);
-            WorkflowEvidence.selected(result.value().evidenceIds(),passages);
-            return new ConflictRecords.Explanation("available",result.value().text(),null);
-        } catch (AiProviders.Failure e) {
-            return explanationFailure(WorkflowEvidence.code(e.reason()));
-        } catch (RuntimeException e) {
-            return explanationFailure(FailureCode.INVALID_PROVIDER_RESPONSE);
-        }
-    }
-
-    private static ConflictRecords.Explanation explanationFailure(FailureCode code) {
-        boolean retryable=code==FailureCode.PROVIDER_UNAVAILABLE || code==FailureCode.OPERATION_TIMEOUT
-                || code==FailureCode.PROVIDER_RATE_LIMITED;
-        return new ConflictRecords.Explanation("failed",null,new OperationView.Error(code.name(),
-                "Conflict explanation could not be completed",retryable,UUID.randomUUID()));
-    }
 }

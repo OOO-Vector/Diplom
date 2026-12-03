@@ -64,3 +64,6 @@ databaseChangeLog:
 
   - include:
       file: db/changelog/changes/022-private-chat.sql
+
+  - include:
+      file: db/changelog/changes/023-conflict-model-revision.sql

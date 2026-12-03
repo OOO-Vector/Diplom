@@ -2375,7 +2375,7 @@ paths:
       tags: ["Operations"]
       operationId: "retryProjectOperation"
       summary: "Retry project operation"
-      description: "Create a new linked attempt for a retryable failed AI operation. Only the original active actor can retry. GitHub publication retries use the reconciliation resource. No request body. Replay returns the original acceptance even after settlement."
+      description: "Create a new linked attempt for a retryable failed AI operation. Only the original active actor can retry. GitHub publication retries use the reconciliation resource. A retried chat answer links to the original question even if newer messages exist. No request body. Replay returns the original acceptance even after settlement."
       security:
         - bearerAuth: []
       x-implementation-status: "IMPLEMENTED"

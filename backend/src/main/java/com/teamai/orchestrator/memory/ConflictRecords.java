@@ -63,26 +63,28 @@ class ConflictRecords {
                 """,Long.class,project);
     }
 
-    Optional<UUID> activeModel(AiProviders.ModelIdentity model) {
+    record ModelBinding(UUID id,long revision) {}
+
+    Optional<ModelBinding> activeModel(AiProviders.ModelIdentity model) {
         if (model==null || !AiProviders.EMBEDDING_MODEL.equals(model.embeddingModel())
                 || model.embeddingDimensions()!=AiProviders.EMBEDDING_DIMENSIONS || !"pair-6145-v1".equals(model.featureSchemaVersion())
                 || !("mlp".equals(model.algorithm()) || "logistic_regression".equals(model.algorithm()))) return Optional.empty();
         return db.query("""
-                SELECT id FROM ml_models m WHERE m.name=? AND m.version=? AND m.is_active
+                SELECT id,configuration_revision FROM ml_models m WHERE m.name=? AND m.version=? AND m.is_active
                     AND conflict_model_identity(m)=?::jsonb
-                """,(r,n)->uuid(r,"id"),model.modelName(),model.modelVersion(),json.writeValueAsString(model)).stream().findFirst();
+                """,(r,n)->new ModelBinding(uuid(r,"id"),r.getLong("configuration_revision")),model.modelName(),model.modelVersion(),json.writeValueAsString(model)).stream().findFirst();
     }
 
-    UUID save(UUID project,Conflict input,UUID operation,long generation,UUID modelId,AiProviders.ModelIdentity model,
+    UUID save(UUID project,Conflict input,UUID operation,long generation,ModelBinding binding,AiProviders.ModelIdentity model,
               String outcome,Explanation explanation,List<Pair> pairs) {
         UUID id=UUID.randomUUID();
         var error=explanation.error;
         db.update("""
                 INSERT INTO conflict_checks(id,project_id,proposed_decision_id,proposed_version_id,ai_operation_id,
-                    approved_generation,model_id,model_identity,result,explanation_status,explanation,
+                    approved_generation,model_id,model_configuration_revision,model_identity,result,explanation_status,explanation,
                     explanation_error_code,explanation_error_retryable,explanation_error_id)
-                VALUES (?,?,?,?,?,?,?,?::jsonb,?,?,?,?,?,?)
-                """,id,project,input.decisionId(),input.versionId(),operation,generation,modelId,json.writeValueAsString(model),
+                VALUES (?,?,?,?,?,?,?,?,?::jsonb,?,?,?,?,?,?)
+                """,id,project,input.decisionId(),input.versionId(),operation,generation,binding.id,binding.revision,json.writeValueAsString(model),
                 outcome,explanation.status,explanation.text,error==null?null:error.code(),
                 error==null?null:error.retryable(),error==null?null:error.correlationId());
         for (var pair : pairs) {
@@ -99,7 +101,7 @@ class ConflictRecords {
                     INSERT INTO ml_predictions(id,project_id,conflict_check_id,compared_decision_id,compared_version_id,
                         model_id,prediction,confidence_score,threshold)
                     VALUES (?,?,?,?,?,?,?,?,?)
-                    """,UUID.randomUUID(),project,id,decision.decisionId,decision.content.versionId(),modelId,
+                    """,UUID.randomUUID(),project,id,decision.decisionId,decision.content.versionId(),binding.id,
                     prediction.predictedClass(),prediction.score(),prediction.threshold());
         }
         return id;
