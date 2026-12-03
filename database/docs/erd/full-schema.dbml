@@ -1,6 +1,6 @@
-// Team AI Orchestrator — actual PostgreSQL schema
+// Team AI Orchestrator вЂ” actual PostgreSQL schema
 // Generated from columns.csv, constraints.csv, relationships.csv exported on 2026-11-15.
-// 33 tables through Liquibase 015. Historical export extended with migrations 013–015.
+// 33 tables through Liquibase 015. Historical export extended with migrations 013вЂ“015.
 // DBML focuses on the logical structure. CHECK constraints, triggers, partial/expression
 // indexes, DB views and PostgreSQL roles are documented separately in Data Dictionary.
 
@@ -126,6 +126,8 @@ Table architectural_decisions {
   created_by uuid [not null]
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
+  revision integer [not null, default: 1]
+  current_approved_version_id uuid
 
   indexes {
     (project_id, id) [unique]
@@ -143,8 +145,15 @@ Table decision_versions {
   consequences text
   created_by uuid [not null]
   created_at timestamptz [not null, default: `now()`]
+  project_id uuid [not null]
+  title varchar(250) [not null]
+  version_status varchar(24) [not null, default: 'proposed']
+  proposal_source_count integer [not null, default: 0]
+  reviewed_at timestamptz
+  reviewed_by uuid
 
   indexes {
+    (project_id, decision_id, id) [unique]
     (decision_id, version) [unique]
     (decision_id, id) [unique]
   }
@@ -174,6 +183,9 @@ Table knowledge_sources {
   content_hash varchar(128)
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, default: `now()`]
+  backlog_id uuid
+  task_id uuid
+  retired_at timestamptz
 
   indexes {
     (project_id, id) [unique]
@@ -188,9 +200,13 @@ Table knowledge_chunks {
   embedding vector
   embedding_model varchar(150)
   created_at timestamptz [not null, default: `now()`]
+  project_id uuid
+  source_version_id uuid
+  generation_id uuid
+  token_count integer
 
   indexes {
-    (source_id, chunk_index) [unique]
+    (project_id, source_id, source_version_id, id) [unique]
     (source_id, id) [unique]
   }
 }
@@ -544,6 +560,10 @@ TableGroup Shared_Project_Memory {
   decision_resolutions
   knowledge_sources
   knowledge_chunks
+  adr_version_reviews
+  knowledge_source_versions
+  knowledge_index_generations
+  adr_proposal_sources
 }
 
 TableGroup GitHub_Integration {
@@ -823,3 +843,85 @@ Ref: github_authorization_attempts.project_id > projects.id
 Ref: github_authorization_attempts.actor_id > users.id
 Ref: github_relationship_effects.(project_id, backlog_id) > backlogs.(project_id, id)
 Ref: backlogs.(project_id, publication_connection_id) > github_connections.(project_id, id)
+
+// ADR and versioned knowledge through migration 020.
+Table adr_version_reviews {
+  id uuid [pk, not null]
+  project_id uuid [not null]
+  decision_id uuid [not null]
+  decision_version_id uuid [not null]
+  reviewer_id uuid [not null]
+  conflict_check_id uuid
+  outcome varchar(24) [not null]
+  reason text
+  reviewed_at timestamptz [not null, default: `clock_timestamp()`]
+}
+
+Table knowledge_source_versions {
+  id uuid [pk, not null]
+  project_id uuid [not null]
+  source_id uuid [not null]
+  version integer [not null]
+  title varchar(250) [not null]
+  content text [not null]
+  content_sha256 bytea [not null]
+  created_by uuid
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+  decision_id uuid
+  decision_version_id uuid
+  task_revision integer
+  task_snapshot jsonb
+  active_generation_id uuid
+
+  indexes {
+    (source_id, version) [unique]
+    (project_id, source_id, id) [unique]
+  }
+}
+
+Table knowledge_index_generations {
+  id uuid [pk, not null]
+  project_id uuid [not null]
+  source_id uuid [not null]
+  source_version_id uuid [not null]
+  embedding_model varchar(200) [not null]
+  dimensions integer [not null]
+  chunk_count integer [not null]
+  created_at timestamptz [not null, default: `clock_timestamp()`]
+
+  indexes {
+    (project_id, source_id, source_version_id, id) [unique]
+  }
+}
+
+Table adr_proposal_sources {
+  project_id uuid [not null]
+  decision_id uuid [not null]
+  decision_version_id uuid [not null]
+  position integer [not null]
+  source_id uuid [not null]
+  source_version_id uuid [not null]
+  chunk_id uuid
+
+  indexes {
+    (decision_version_id, position) [pk]
+  }
+}
+
+Ref: decision_versions.(project_id, decision_id) > architectural_decisions.(project_id, id)
+Ref: architectural_decisions.(project_id, id, current_approved_version_id) > decision_versions.(project_id, decision_id, id)
+Ref: adr_version_reviews.(project_id, decision_id, decision_version_id) > decision_versions.(project_id, decision_id, id)
+Ref: knowledge_source_versions.(project_id, source_id) > knowledge_sources.(project_id, id)
+Ref: knowledge_source_versions.(project_id, decision_id, decision_version_id) > decision_versions.(project_id, decision_id, id)
+Ref: knowledge_source_versions.(project_id, source_id, id, active_generation_id) > knowledge_index_generations.(project_id, source_id, source_version_id, id)
+Ref: knowledge_chunks.(project_id, source_id, source_version_id, generation_id) > knowledge_index_generations.(project_id, source_id, source_version_id, id)
+Ref: adr_proposal_sources.(project_id, decision_id, decision_version_id) > decision_versions.(project_id, decision_id, id)
+Ref: adr_proposal_sources.(project_id, source_id, source_version_id) > knowledge_source_versions.(project_id, source_id, id)
+Ref: adr_proposal_sources.(project_id, source_id, source_version_id, chunk_id) > knowledge_chunks.(project_id, source_id, source_version_id, id)
+Ref: decision_versions.reviewed_by > users.id
+Ref: adr_version_reviews.reviewer_id > users.id
+Ref: adr_version_reviews.(project_id, decision_id, decision_version_id, conflict_check_id) > conflict_checks.(project_id, proposed_decision_id, proposed_version_id, id)
+Ref: knowledge_source_versions.created_by > users.id
+Ref: knowledge_sources.(project_id, backlog_id) > backlogs.(project_id, id)
+Ref: knowledge_index_generations.(project_id, source_id, source_version_id, id) > ai_operations.(project_id, source_id, source_version_id, id)
+Ref: ai_operations.(project_id, source_id, source_version_id) > knowledge_source_versions.(project_id, source_id, id)

@@ -6,7 +6,7 @@ The Team AI Orchestrator database uses PostgreSQL 16 with the pgvector extension
 
 The database supports project management, AI-assisted task decomposition, shared project memory, GitHub integration, AI conversations, conflict detection, machine learning, and analytics.
 
-The current changelog contains 39 application tables organized into seven logical modules (18 changesets).
+The current changelog contains 43 application tables organized into seven logical modules (20 changesets).
 The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh persistence tables in 013. DB-OPS adds three durable job tables in 014. DB-PLAN adds the generated backlog baseline in 015. DB-ANL adds review and task status history in 016. DB-GIT adds four GitHub integration tables in 017. Migration 018 preserves publication snapshots and no-effect release history.
 
 ## Technology Stack
@@ -23,14 +23,14 @@ The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh p
 |---|---:|
 | Core & Access | 5 |
 | Planning | 5 |
-| Shared Project Memory | 5 |
+| Shared Project Memory | 9 |
 | GitHub Integration | 7 |
 | AI & Chat | 4 |
 | Conflict Detection & ML | 6 |
 | Analytics & Events | 7 |
-| **Total** | **39** |
+| **Total** | **43** |
 
-The [current data dictionary supplement](docs/DB-OPS_Durable_Jobs.md) describes migration 014 and links the scheduler protocol to API-G01. The [DB-PLAN supplement](docs/DB-PLAN_Backlog_Revisions.md) describes migration 015. The [DB-ANL supplement](docs/DB-ANL_Planning_History.md) covers the append-only history and idempotent response snapshots introduced in 016. The historical Word dictionary, CSV exports and PNG diagrams remain snapshots. The [DB-GIT supplement](docs/DB-GIT_Remote_Effects.md) documents the 017 remote effects ledger. The living DBML reflects changes through 018.
+The [current data dictionary supplement](docs/DB-OPS_Durable_Jobs.md) describes migration 014 and links the scheduler protocol to API-G01. The [DB-PLAN supplement](docs/DB-PLAN_Backlog_Revisions.md) describes migration 015. The [DB-ANL supplement](docs/DB-ANL_Planning_History.md) covers the append-only history and idempotent response snapshots introduced in 016. The historical Word dictionary, CSV exports and PNG diagrams remain snapshots. The [DB-GIT supplement](docs/DB-GIT_Remote_Effects.md) documents the 017 remote effects ledger. The [ADR and Memory supplement](docs/DB-ADR_Memory_Versions.md) documents migrations 019–020. The living DBML reflects changes through 020.
 
 ## Database Initialization
 
