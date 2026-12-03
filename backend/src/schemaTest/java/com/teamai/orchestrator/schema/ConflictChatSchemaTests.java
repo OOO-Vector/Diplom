@@ -89,8 +89,8 @@ class ConflictChatSchemaTests {
     @Test void populatedUpgradeKeepsOldChecksMessagesAndChecksums() throws Exception {
         try (var conn=admin(database)) {
             assertEquals(history,checksum(conn,20));
-            assertEquals("24",scalar(conn,"SELECT count(*) FROM databasechangelog"));
-            assertEquals("44",scalar(conn,tableCount()));
+            assertEquals("25",scalar(conn,"SELECT count(*) FROM databasechangelog"));
+            assertEquals("48",scalar(conn,tableCount()));
             assertEquals("1",scalar(conn,"SELECT generation FROM approved_decision_generations WHERE project_id='"+PROJECT+"'"));
             assertEquals("1",scalar(conn,"SELECT sequence FROM chat_messages WHERE id='"+FIRST+"'"));
             assertEquals("2",scalar(conn,"SELECT sequence FROM chat_messages WHERE id='"+SECOND+"'"));
