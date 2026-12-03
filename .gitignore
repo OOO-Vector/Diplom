@@ -21,3 +21,11 @@
 # OS files
 .DS_Store
 Thumbs.db
+
+# Local ML research archive, caches and Python test output
+/ml/local/
+/ml/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.coverage
+/.keys/

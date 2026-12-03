@@ -50,22 +50,22 @@ class ConflictCheckHandler implements OperationHandler {
         var model=provider.model();
         var binding=records.activeModel(model).orElseThrow(()->new ClassifiedFailure(FailureCode.PROVIDER_UNAVAILABLE));
         AiProviders.Budget budget=work.deadline()::remaining;
+        AiProviders.TokenUsage usage=work.usage()::add;
         try {
+            provider.checkReady(budget);
             var query=tokens.retrievalQuery(proposed.content().title()+"\n"+proposed.content().decision());
             var pack=context.retrieve(new ContextEngine.ContextQuery(work.project(),work.actor(),ContextEngine.Purpose.CONFLICT,
-                    Set.of(),query,ContextEngine.RetrievalBudget.defaults()),budget);
+                    Set.of(),query,ContextEngine.RetrievalBudget.defaults()),budget,usage);
             if (generation!=records.approvedGeneration(work.project())) throw new ClassifiedFailure(FailureCode.CONFLICT_CONTEXT_CHANGED);
             var evaluated=new ArrayList<ConflictRecords.Pair>();
             String outcome="insufficient_context";
             if (!pack.passages().isEmpty()) {
                 budget.check();
-                var left=encode(provider,proposed.content(),budget);
                 for (var passage : pack.passages()) {
                     budget.check();
                     var approved=records.citedDecision(work.project(),passage);
-                    var right=encode(provider,approved.content(),budget);
-                    budget.check();
-                    var prediction=provider.predict(new AiProviders.InferenceInput(model,left.vector(),right.vector()),budget);
+                    var prediction=provider.predict(new AiProviders.DecisionPair(model,approved.content(),proposed.content()),
+                            budget,usage);
                     budget.check();
                     validatePrediction(model,prediction);
                     if (!evaluated.isEmpty() && evaluated.getFirst().prediction().threshold()!=prediction.threshold())
@@ -78,7 +78,7 @@ class ConflictCheckHandler implements OperationHandler {
                 throw new ClassifiedFailure(FailureCode.INDEX_NOT_READY);
             }
             String result=outcome;
-            var explanation=explanations.explain(proposed.content(),result,pack.passages(),work.deadline());
+            var explanation=explanations.explain(proposed.content(),result,pack.passages(),work.deadline(),usage);
             return new Result(()->records.save(work.project(),input,work.id(),generation,binding,model,result,explanation,evaluated),
                     null,null,evaluated.isEmpty()?null:"ml-inference",evaluated.isEmpty() || model.modelVersion().length()>100
                         ?null:model.modelVersion());
@@ -89,13 +89,6 @@ class ConflictCheckHandler implements OperationHandler {
         } catch (IllegalArgumentException e) {
             throw WorkflowEvidence.invalid();
         }
-    }
-
-    private static AiProviders.Embedding encode(AiProviders.ConflictInferenceProvider provider,
-                                               AiProviders.DecisionStatement statement,AiProviders.Budget budget) throws AiProviders.Failure {
-        var value=provider.encode(statement,budget);
-        if (value==null) throw WorkflowEvidence.invalid();
-        return value;
     }
 
     private static void validatePrediction(AiProviders.ModelIdentity model,AiProviders.Prediction prediction) {

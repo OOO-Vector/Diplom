@@ -2,6 +2,7 @@ package com.teamai.orchestrator.memory;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.teamai.orchestrator.ai.AiProviders;
+import com.teamai.orchestrator.ai.FrozenModel;
 import com.teamai.orchestrator.core.api.PageResponse;
 import com.teamai.orchestrator.core.application.ProjectService;
 import com.teamai.orchestrator.operations.OperationHandler.Conflict;
@@ -67,12 +68,15 @@ class ConflictRecords {
 
     Optional<ModelBinding> activeModel(AiProviders.ModelIdentity model) {
         if (model==null || !AiProviders.EMBEDDING_MODEL.equals(model.embeddingModel())
-                || model.embeddingDimensions()!=AiProviders.EMBEDDING_DIMENSIONS || !"pair-6145-v1".equals(model.featureSchemaVersion())
+                || model.embeddingDimensions()!=AiProviders.EMBEDDING_DIMENSIONS
+                || !(FrozenModel.IDENTITY.equals(model) || "pair-6145-v1".equals(model.featureSchemaVersion()))
                 || !("mlp".equals(model.algorithm()) || "logistic_regression".equals(model.algorithm()))) return Optional.empty();
         return db.query("""
                 SELECT id,configuration_revision FROM ml_models m WHERE m.name=? AND m.version=? AND m.is_active
                     AND conflict_model_identity(m)=?::jsonb
-                """,(r,n)->new ModelBinding(uuid(r,"id"),r.getLong("configuration_revision")),model.modelName(),model.modelVersion(),json.writeValueAsString(model)).stream().findFirst();
+                    AND (NOT ? OR (m.training_config->>'nliRevision'=? AND m.training_config->'threshold'=?::jsonb))
+                """,(r,n)->new ModelBinding(uuid(r,"id"),r.getLong("configuration_revision")),model.modelName(),model.modelVersion(),json.writeValueAsString(model),FrozenModel.IDENTITY.equals(model),FrozenModel.NLI_REVISION,
+                Double.toString(FrozenModel.THRESHOLD)).stream().findFirst();
     }
 
     UUID save(UUID project,Conflict input,UUID operation,long generation,ModelBinding binding,AiProviders.ModelIdentity model,

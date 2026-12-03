@@ -214,49 +214,51 @@ public class Operations {
             var found = (claim.github()?store.githubJob(claim.project(),claim.job()):store.ai(claim.project(),claim.job())).orElseThrow();
             if (!store.owns(claim)) return null;
             if (!authorized(found)) {
-                store.failure(claim, "OPERATION_ACCESS_REVOKED", false, store.budget(claim), 0);
+                store.failure(claim, "OPERATION_ACCESS_REVOKED", false, store.budget(claim), 0, null);
                 return null;
             }
             return found;
         });
         if (job == null) return;
         var handler = handlers.get(job.input().kind());
+        var usage = new Usage();
+        var work = new Work(job.id(), job.project(), job.actor(), job.input(), claim.generation(), deadline, usage);
         try {
-            var work = new Work(job.id(), job.project(), job.actor(), job.input(), claim.generation(), deadline);
             var result = slot.execute(() -> handler.execute(work), deadline);
+            var counts = usage.snapshot();
             transactions.executeWithoutResult(tx -> {
-                if (authorized(job)) store.succeed(claim, result);
-                else store.failure(claim, "OPERATION_ACCESS_REVOKED", false, store.budget(claim), 0);
+                if (authorized(job)) store.succeed(claim, result, counts.plus(result));
+                else store.failure(claim, "OPERATION_ACCESS_REVOKED", false, store.budget(claim), 0, counts);
             });
         } catch (TimeoutException e) {
-            fail(claim, job, "OPERATION_TIMEOUT", true);
+            fail(claim, job, "OPERATION_TIMEOUT", true, usage.snapshot());
         } catch (InterruptedException e) {
             // Shutdown/interruption does not have to reach the database. Lease recovery owns the
             // attempt if the supervisor did not reach settlement. Its late result is discarded.
             Thread.currentThread().interrupt();
         } catch (ExecutionException e) {
             if (e.getCause() instanceof ClassifiedFailure failure) {
-                fail(claim, job, failure.code().name(), failure.code().retryable());
+                fail(claim, job, failure.code().name(), failure.code().retryable(), usage.snapshot());
                 return;
             }
             boolean timeout = e.getCause() instanceof TimeoutException;
             boolean transientFailure = e.getCause() instanceof TransientFailure;
             String code = timeout ? "OPERATION_TIMEOUT" : transientFailure ? "PROVIDER_UNAVAILABLE" : "OPERATION_FAILED";
-            fail(claim, job, code, timeout || transientFailure);
+            fail(claim, job, code, timeout || transientFailure, usage.snapshot());
         } catch (ClassifiedFailure failure) {
             // The local result writer may also exhaust the operation deadline.
-            fail(claim,job,failure.code().name(),failure.code().retryable());
+            fail(claim,job,failure.code().name(),failure.code().retryable(),usage.snapshot());
         } catch (RuntimeException e) {
             // The result writer, job and outbox update already rolled back as one transaction.
-            fail(claim, job, "OPERATION_FAILED", false);
+            fail(claim, job, "OPERATION_FAILED", false, usage.snapshot());
         }
     }
 
-    private void fail(Claim claim, Job job, String code, boolean retryable) {
+    private void fail(Claim claim, Job job, String code, boolean retryable, Usage.Counts usage) {
         transactions.executeWithoutResult(tx -> {
             boolean allowed = authorized(job);
             store.failure(claim, allowed ? code : "OPERATION_ACCESS_REVOKED", allowed && retryable,
-                    store.budget(claim), OperationStore.retryDelay(claim.generation()));
+                    store.budget(claim), OperationStore.retryDelay(claim.generation()), usage);
         });
     }
 

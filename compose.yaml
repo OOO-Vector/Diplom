@@ -2,7 +2,7 @@
 services:
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: team-ai-postgres
+    container_name: ${POSTGRES_CONTAINER_NAME:-team-ai-postgres}
     restart: unless-stopped
 
     environment:
@@ -12,7 +12,7 @@ services:
       DB_APP_PASSWORD: ${DB_APP_PASSWORD}
 
     ports:
-      - "127.0.0.1:5433:5432"
+      - "127.0.0.1:${POSTGRES_HOST_PORT:-5433}:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -22,6 +22,70 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  ml-inference:
+    profiles: [ml]
+    build:
+      context: ./ml
+      target: runtime
+    image: team-ai-ml:exp15
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    environment:
+      ML_MAX_CONCURRENCY: ${ML_MAX_CONCURRENCY:-1}
+    volumes:
+      - "${ML_NLI_CACHE:-./ml/local/nli-cache}:/cache/huggingface:ro"
+    networks: [ml-private]
+    cpus: ${ML_CPU_LIMIT:-2.0}
+    mem_limit: ${ML_MEMORY_LIMIT:-3g}
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/ready', timeout=3).close()"]
+      start_period: 60s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    profiles: [ml]
+    image: eclipse-temurin:21-jre@sha256:6685f53f44eb3e4878625c6995e05384066e9d400df2eb18fcc7888740492ec7
+    user: "${BACKEND_RUN_AS:-10001:10001}"
+    command: ["java", "-jar", "/app/orchestrator.jar"]
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [default, ml-private]
+    ports:
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
+    volumes:
+      - type: bind
+        source: ${BACKEND_JAR:-./backend/build/libs/orchestrator-0.0.1-SNAPSHOT.jar}
+        target: /app/orchestrator.jar
+        read_only: true
+        bind:
+          create_host_path: false
+      - "${APP_KEY_DIRECTORY:-./.keys}:/app/keys:ro"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/team_ai_db
+      SPRING_LIQUIBASE_URL: jdbc:postgresql://postgres:5432/team_ai_db
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      APP_ALLOWED_ORIGINS: ${APP_ALLOWED_ORIGINS:-https://localhost:3000}
+      JWT_ISSUER: ${JWT_ISSUER:-team-ai-orchestrator}
+      JWT_AUDIENCE: ${JWT_AUDIENCE:-team-ai-api}
+      JWT_KEY_ID: ${JWT_KEY_ID:-local-ml-key}
+      JWT_PRIVATE_KEY: file:/app/keys/private.pem
+      JWT_PUBLIC_KEY: file:/app/keys/public.pem
+      TEAMAI_EMBEDDING_ENABLED: ${TEAMAI_EMBEDDING_ENABLED:-false}
+      TEAMAI_ML_ENABLED: ${TEAMAI_ML_ENABLED:-true}
+      TEAMAI_ML_URL: http://ml-inference:8000
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+
+networks:
+  ml-private:
+    internal: true
 
 volumes:
   postgres_data:

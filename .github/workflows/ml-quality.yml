@@ -1,0 +1,26 @@
+name: ML quality
+
+on:
+  pull_request:
+    branches: [develop]
+    paths: ['ml/**', 'docs/api/ml-inference.openapi.yaml', '.github/workflows/ml-quality.yml', 'compose.yaml']
+  push:
+    branches: [develop, main]
+    paths: ['ml/**', 'docs/api/ml-inference.openapi.yaml', '.github/workflows/ml-quality.yml', 'compose.yaml']
+
+permissions:
+  contents: read
+
+jobs:
+  frozen-onnx:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target test -t team-ai-ml-test:exp15 ml
+      - name: Artifact integrity, private contract and actual ONNX tests
+        run: |
+          docker run --rm --network none \
+            -e ML_OPENAPI_PATH=/contract/ml-inference.openapi.yaml \
+            -v "$PWD/docs/api/ml-inference.openapi.yaml:/contract/ml-inference.openapi.yaml:ro" \
+            team-ai-ml-test:exp15

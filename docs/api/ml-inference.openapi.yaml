@@ -1,15 +1,15 @@
 openapi: 3.0.3
 info:
   title: Team AI Orchestrator — Internal ML Inference
-  version: 0.1.0
-  description: Private Java-to-FastAPI contract. The service is bound to the private Compose network with no published port or ingress. The Java caller authorizes the project and selects evidence before sending vectors. No project data, raw texts or user credentials are sent.
+  version: 0.2.0
+  description: Private Java-to-FastAPI contract. The service is bound to the private Compose network with no published port or ingress. The Java caller authorizes and selects immutable evidence, then sends bounded technical decision texts, shared project context and their matching vectors. User credentials and project identifiers are excluded.
 servers:
 - url: http://ml-inference:8000
 paths:
   /health:
     get:
       operationId: getMlHealth
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements: [FR-ML-008, NFR-MNT-006]
       responses:
         '200':
@@ -26,7 +26,7 @@ paths:
   /ready:
     get:
       operationId: getMlReadiness
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements: [FR-ML-006, FR-ML-008, NFR-ML-008]
       responses:
         '200':
@@ -38,9 +38,9 @@ paths:
   /predict:
     post:
       operationId: predictDecisionConflict
-      x-implementation-status: PLANNED
+      x-implementation-status: IMPLEMENTED
       x-requirements: [FR-ML-002, FR-ML-006, FR-ML-008, FR-ML-009, FR-ML-011]
-      description: Predict one ordered pair with the requested loaded artifact. Compute A, B, abs(A-B), A*B and cosine similarity in that order (6145 features). Apply the artifact's training-fitted preprocessing. Reject zero-norm or non-finite vectors. No runtime training or fallback to another model. The JSON body limit is 128 KiB.
+      description: Predict one ordered pair with the frozen EXP-15 artifact. The 6145 base features feed the frozen 301-feature transform with PCA, bidirectional NLI and scope interactions. The ONNX graph averages AB and BA scores. Reject zero-norm or non-finite vectors. The UTF-8 JSON body limit is 256 KiB.
       requestBody:
         required: true
         content:
@@ -93,29 +93,34 @@ components:
     ModelIdentity:
       type: object
       additionalProperties: false
-      required: [modelName, modelVersion, algorithm, artifactSha256, featureSchemaVersion, embeddingModel, embeddingDimensions]
+      required: [modelName, modelVersion, algorithm, artifactSha256, bundleSha256, featureSchemaVersion, embeddingModel, embeddingDimensions]
       properties:
         modelName: {type: string, minLength: 1, maxLength: 120}
         modelVersion: {type: string, minLength: 1, maxLength: 120}
         algorithm: {type: string, enum: [mlp, logistic_regression]}
         artifactSha256: {type: string, pattern: '^[a-f0-9]{64}$'}
-        featureSchemaVersion: {type: string, enum: [pair-6145-v1]}
+        bundleSha256: {type: string, pattern: '^[a-f0-9]{64}$', description: SHA-256 of the byte-exact runtime manifest.}
+        featureSchemaVersion: {type: string, enum: [semantic-interaction-301-v1]}
         embeddingModel: {type: string, minLength: 1, maxLength: 120}
         embeddingDimensions: {type: integer, enum: [1536]}
       example:
-        modelName: adr-conflict-classifier
-        modelVersion: example-v1
+        modelName: Semantic Interaction MLP
+        modelVersion: 2cf3734af56d1ce76156
         algorithm: mlp
-        artifactSha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
-        featureSchemaVersion: pair-6145-v1
+        artifactSha256: 'ccb67bb7ed841df77e7021059a349fbb8fe373fca2f1c70b3ae403eaee7be59d'
+        bundleSha256: '94b0c1ae6b4d3105c496b8911156b5193ba39b367f3e20d85cd84059ce68a16a'
+        featureSchemaVersion: semantic-interaction-301-v1
         embeddingModel: text-embedding-3-small
         embeddingDimensions: 1536
     InferenceInput:
       type: object
       additionalProperties: false
-      required: [model, vectorA, vectorB]
+      required: [model, decisionA, decisionB, projectContext, vectorA, vectorB]
       properties:
         model: {$ref: '#/components/schemas/ModelIdentity'}
+        decisionA: {type: string, minLength: 1, maxLength: 12000, description: Existing approved decision body.}
+        decisionB: {type: string, minLength: 1, maxLength: 12000, description: Proposed decision body.}
+        projectContext: {type: string, minLength: 1, maxLength: 4096, description: Shared immutable ADR context used in both embedding inputs.}
         vectorA: {$ref: '#/components/schemas/EmbeddingVector'}
         vectorB: {$ref: '#/components/schemas/EmbeddingVector'}
     Prediction:

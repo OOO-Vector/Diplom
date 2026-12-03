@@ -43,10 +43,12 @@ class ChatAnswerHandler implements OperationHandler {
         var question=chats.question(work.project(),work.actor(),((Chat)work.input()).questionId());
         if (!chats.currentScope(work.project(),question.sourceIds())) throw new ClassifiedFailure(FailureCode.SOURCE_SCOPE_INVALID);
         AiProviders.Budget budget=work.deadline()::remaining;
+        AiProviders.TokenUsage usage=work.usage()::add;
         try {
             var provider=assistant.orElseThrow(()->new ClassifiedFailure(FailureCode.PROVIDER_UNAVAILABLE));
             var evidence=context.retrieve(new ContextEngine.ContextQuery(work.project(),work.actor(),ContextEngine.Purpose.ASSISTANT,
-                    question.sourceIds(),tokens.retrievalQuery(question.text()),ContextEngine.RetrievalBudget.defaults()),budget);
+                    question.sourceIds(),tokens.retrievalQuery(question.text()),ContextEngine.RetrievalBudget.defaults()),
+                    budget,usage);
             budget.check();
             if (evidence.evidenceStatus()!=ContextEngine.EvidenceStatus.AVAILABLE || evidence.missingVersions()>0) {
                 return new Result(()->chats.answer(work.project(),question,work.id(),INSUFFICIENT,"insufficient_context",List.of()),null,null,null,null);
@@ -54,6 +56,7 @@ class ChatAnswerHandler implements OperationHandler {
             var input=new AiProviders.Question(question.text(),chats.history(work.project(),question),
                     WorkflowEvidence.input(evidence.passages()),evidence.evidenceStatus().name(),evidence.missingVersions());
             var result=provider.answer(input,budget);
+            usage.record(result);
             budget.check();
             if (result==null || result.value()==null) throw WorkflowEvidence.invalid();
             var answer=result.value();
@@ -62,7 +65,7 @@ class ChatAnswerHandler implements OperationHandler {
             if (!answer.insufficientContext() && citations.isEmpty()) throw WorkflowEvidence.invalid();
             return new Result(()->chats.answer(work.project(),question,work.id(),answer.insufficientContext()?INSUFFICIENT:answer.text(),
                     answer.insufficientContext()?"insufficient_context":"grounded",answer.insufficientContext()?List.of():citations),
-                    result.inputTokens(),result.outputTokens(),result.provider(),result.model());
+                    null,null,result.provider(),result.model());
         } catch (ContextEngine.RetrievalFailure e) {
             throw new ClassifiedFailure(WorkflowEvidence.code(e.reason()));
         } catch (AiProviders.Failure e) {

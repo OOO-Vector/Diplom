@@ -317,7 +317,7 @@ class OperationStore {
             """, Boolean.class, c.event(), c.owner(), c.generation()));
     }
 
-    void succeed(Claim c, Result result) {
+    void succeed(Claim c, Result result, OperationHandler.Usage.Counts usage) {
         if (!settle(c, "processed", null, 0)) return;
         UUID id = java.util.Objects.requireNonNull(result.writer().persist());
         endAttempt(c.event(), c.generation(), "succeeded", null);
@@ -328,20 +328,31 @@ class OperationStore {
                 """,id,c.job());
             return;
         }
+        addUsage(c, usage);
         db.update("""
             UPDATE ai_operations SET status='completed',stage='complete',result_id=?,finished_at=clock_timestamp(),
               duration_ms=greatest(0,extract(epoch from (clock_timestamp()-started_at))*1000)::bigint,
-              input_tokens=?,output_tokens=?,provider=?,model_name=? WHERE id=?
-            """, id, result.inputTokens(), result.outputTokens(), result.provider(), result.model(), c.job());
+              provider=?,model_name=? WHERE id=?
+            """, id, result.provider(), result.model(), c.job());
     }
 
-    void failure(Claim c, String code, boolean transientFailure, int maxAttempts, int delay) {
+    void failure(Claim c, String code, boolean transientFailure, int maxAttempts, int delay,
+                 OperationHandler.Usage.Counts usage) {
         boolean retry = transientFailure && c.generation() < maxAttempts;
         String failure = transientFailure && !retry ? "RETRY_EXHAUSTED" : code;
         if (!settle(c, retry ? "pending" : "failed", failure, retry ? delay : 0)) return;
         endAttempt(c.event(), c.generation(), retry ? "retryable_failure" : "terminal_failure", code);
+        if (!c.github()) addUsage(c, usage);
         if (retry) db.update("UPDATE " + jobTable(c.github()) + " SET stage='retry_wait' WHERE id=?",c.job());
         else failJob(c.job(), failure, transientFailure,c.github());
+    }
+
+    private void addUsage(Claim c, OperationHandler.Usage.Counts usage) {
+        if (usage == null || usage.input() == null && usage.output() == null) return;
+        db.update("""
+            UPDATE ai_operations SET input_tokens=coalesce(input_tokens+?,input_tokens,?),
+              output_tokens=coalesce(output_tokens+?,output_tokens,?) WHERE id=?
+            """,usage.input(),usage.input(),usage.output(),usage.output(),c.job());
     }
 
     int budget(Claim c) {

@@ -157,3 +157,7 @@ Versioned source management, proposal versioning, citation resolution and durabl
 ## Conflict, ADR review and assistant
 
 Conflict orchestration and historical evidence, Owner review and private chat are implemented. PostgreSQL integration tests exercise reachable outcomes with test providers and explicit fallback states with no providers. Live embedding, assistant and explanation adapters and the exported ML service remain prerequisites for production activation.
+
+## EXP-15 conflict inference
+
+The optional private CPU service and Java embedding and inference adapters are implemented. The [ML deployment guide](../../ml/README.md) records archived metrics, local parity, and live activation prerequisites. Assistant and conflict explanation generation remain separate integrations.

@@ -101,6 +101,10 @@ public class ContextEngine {
     }
 
     public ContextPackage retrieve(ContextQuery query,AiProviders.Budget execution) {
+        return retrieve(query,execution,AiProviders.TokenUsage.IGNORE);
+    }
+
+    ContextPackage retrieve(ContextQuery query,AiProviders.Budget execution,AiProviders.TokenUsage usage) {
         if (tokens.count(query.query)>512) throw CoreException.invalid();
         var restriction=query.optionalSourceIds.stream().sorted().map(UUID::toString).collect(Collectors.joining(","));
         Object[] args={query.projectId,query.purpose==Purpose.CONFLICT,restriction,restriction,
@@ -112,7 +116,9 @@ public class ContextEngine {
         String vector;
         try {
             execution.check();
-            vector=IndexKnowledge.vector(embedding.embed(query.query,execution)).literal();
+            var result=embedding.embed(query.query,execution);
+            usage.record(result);
+            vector=IndexKnowledge.vector(result).literal();
             execution.check();
         } catch (ClassifiedFailure | IllegalArgumentException e) {
             throw new RetrievalFailure(FailureReason.INVALID_EMBEDDING);

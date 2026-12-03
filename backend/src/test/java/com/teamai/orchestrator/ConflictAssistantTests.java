@@ -57,17 +57,14 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         @Bean AiProviders.ConflictInferenceProvider workflowInference(Control c) {
             return new AiProviders.ConflictInferenceProvider() {
                 @Override public AiProviders.ModelIdentity model() { return MODEL; }
-                @Override public AiProviders.Embedding encode(AiProviders.DecisionStatement statement,AiProviders.Budget budget)
+                @Override public AiProviders.Prediction predict(AiProviders.DecisionPair input,AiProviders.Budget budget,
+                                                                 AiProviders.TokenUsage usage)
                         throws AiProviders.Failure {
                     budget.check();
-                    assertNotNull(statement.versionId());
-                    return vector();
-                }
-                @Override public AiProviders.Prediction predict(AiProviders.InferenceInput input,AiProviders.Budget budget)
-                        throws AiProviders.Failure {
-                    budget.check();
-                    assertEquals(1536,input.vectorA().length);
-                    assertEquals(1536,input.vectorB().length);
+                    assertNotNull(input.existing().versionId());
+                    assertNotNull(input.proposed().versionId());
+                    assertNotEquals(input.existing().versionId(),input.proposed().versionId());
+                    usage.record(7,null);
                     if (c.predictions.incrementAndGet()==c.failPair)
                         throw new AiProviders.Failure(AiProviders.Reason.UNAVAILABLE);
                     c.onInference.run();
@@ -214,6 +211,19 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         return json(check(as(actor,get(operation.path)),200));
     }
 
+    private void assertUsage(User owner,Submitted submitted,Integer input,Integer output) throws Exception {
+        var status=operation(owner,submitted);
+        assertTokenCount(input,status.get("inputTokens"));
+        assertTokenCount(output,status.get("outputTokens"));
+        assertEquals(input,jdbc.queryForObject("SELECT input_tokens FROM ai_operations WHERE id=?",Integer.class,submitted.id));
+        assertEquals(output,jdbc.queryForObject("SELECT output_tokens FROM ai_operations WHERE id=?",Integer.class,submitted.id));
+    }
+
+    private static void assertTokenCount(Integer expected,JsonNode actual) {
+        if (expected==null) assertTrue(actual==null || actual.isNull());
+        else assertEquals(expected,actual.asInt());
+    }
+
     private JsonNode completed(User actor,Submitted operation) throws Exception {
         var status=operation(actor,operation);
         assertEquals("completed",status.get("status").asString(),status::toString);
@@ -265,6 +275,7 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         var emptyCheck=completed(owner,empty);
         assertEquals("insufficient_context",emptyCheck.get("result").asString());
         assertEquals(0,control.predictions.get());
+        assertUsage(owner,empty,null,null);
         UUID checkId=id(emptyCheck,"id");
         check(as(owner,review(first,initialTag,key(),Map.of("outcome","approve","conflictCheckId",checkId))),422);
         var approval=Map.of("outcome","approve","conflictCheckId",checkId,"acknowledgeInsufficientContext",true);
@@ -288,6 +299,7 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         var evidence=completed(owner,conflicting);
         assertEquals("possible_conflict",evidence.get("result").asString());
         assertEquals("available",evidence.get("explanationStatus").asString());
+        assertUsage(owner,conflicting,11,2);
         var citation=evidence.get("evidence").get(0).get("citation");
         var linked=json(check(as(owner,get(citation.get("href").asString())),200));
         assertEquals(citation.get("excerpt"),linked.get("chunk").get("text"));
@@ -326,12 +338,14 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
             run();
         }
         assertEquals("failed",operation(member,job).get("status").asString());
+        assertUsage(member,job,3,null);
         check(as(owner,post(job.path+"/retries").header("Idempotency-Key",key())),404);
         var retryResponse=check(as(member,post(job.path+"/retries").header("Idempotency-Key",key())),202);
         var retry=new Submitted(retryResponse.getHeader("Location"),id(json(retryResponse),"id"));
         control.answerTimeout=false;
         run();
         var messages=completed(member,retry).get("items");
+        assertUsage(member,retry,5,2);
         assertEquals(2,messages.size());
         assertEquals(1,messages.get(0).get("sequence").asInt());
         assertEquals(2,messages.get(1).get("sequence").asInt());
@@ -343,6 +357,30 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         jdbc.update("DELETE FROM project_members WHERE project_id=? AND user_id=?",project,member.getId());
         check(as(member,get(privateChat)),404);
         check(as(member,get(retry.path)),404);
+    }
+
+    @Test void settledAutomaticRetryAccumulatesUsageOnceAndIdempotentReplayAddsNothing() throws Exception {
+        var owner=actor();
+        UUID project=create(owner);
+        var source=imported(owner,project);
+        approveFirst(owner,proposal(owner,project,source,"Approved for comparison"));
+        assertEquals(1,indexing.enqueuePending());
+        run();
+        var proposal=proposal(owner,project,source,"Usage on retry");
+        String key=key();
+        var submitted=start(owner,proposal,key);
+
+        control.failPair=1;
+        run();
+        assertUsage(owner,submitted,8,null);
+        assertEquals("retry_wait",operation(owner,submitted).get("stage").asString());
+
+        due(submitted);
+        run();
+        assertEquals("no_conflict",completed(owner,submitted).get("result").asString());
+        assertUsage(owner,submitted,19,2);
+        assertEquals(submitted,start(owner,proposal,key));
+        assertUsage(owner,submitted,19,2);
     }
 
     @Test void inferenceFailuresAreAtomicAndModelOrGenerationChangesInvalidateApproval() throws Exception {
@@ -366,6 +404,7 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         run();
         assertEquals("retry_wait",operation(owner,missing).get("stage").asString());
         assertEquals(1,control.predictions.get());
+        assertUsage(owner,missing,null,null);
         assertEquals(1,indexing.enqueuePending());
         // The retry is in backoff so the newly queued approved source can be indexed.
         run();
@@ -375,12 +414,14 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         run();
         assertEquals("retry_wait",operation(owner,missing).get("stage").asString());
         assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM conflict_checks WHERE ai_operation_id=?",Integer.class,missing.id));
+        assertUsage(owner,missing,15,null);
         control.failPair=0;
         control.invalidModel=true;
         due(missing);
         run();
         assertEquals("failed",operation(owner,missing).get("status").asString());
         assertEquals("INVALID_PROVIDER_RESPONSE",operation(owner,missing).get("error").get("code").asString());
+        assertUsage(owner,missing,23,null);
         control.invalidModel=false;
         control.badExplanationCitation=true;
         var partial=start(owner,candidate,key());
@@ -390,6 +431,7 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         assertEquals(2,kept.get("evidence").size());
         assertEquals("failed",kept.get("explanationStatus").asString());
         assertEquals("INVALID_PROVIDER_RESPONSE",kept.get("explanationError").get("code").asString());
+        assertUsage(owner,partial,18,2);
         control.badExplanationCitation=false;
         control.explanationUnavailable=true;
 
@@ -407,6 +449,7 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         assertEquals("stale",staleEvidence.get("freshness").asString());
         assertEquals("failed",staleEvidence.get("explanationStatus").asString());
         assertEquals("PROVIDER_UNAVAILABLE",staleEvidence.get("explanationError").get("code").asString());
+        assertUsage(owner,stale,15,null);
 
         assertEquals(1,indexing.enqueuePending());
         run();

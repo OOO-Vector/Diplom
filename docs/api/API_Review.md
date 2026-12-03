@@ -26,7 +26,7 @@ API-01 adds proposed REST contracts for project operations, Planning, GitHub, Me
 | Other operation polling | Owner and Member, subject to resource visibility | Read only |
 | AI operation retry | Original actor with current authorization, including session ownership where applicable | Reject |
 | Analytics | Owner and Member | Read |
-| ML liveness, readiness and inference | Java caller on private network | Java authorizes before request |
+| ML liveness, readiness and inference | Java caller on private network | Java authorizes before sending bounded ADR bodies, shared immutable ADR context and their vectors |
 
 For protected routes use the existing Bearer chain with active-user checks, project membership, then same-project aggregate and nested-resource lookup. Conceal missing projects, foreign nested IDs and another user's chat/operation as 404. Use 403 for a visible resource when the caller lacks its action role. Workers enforce the same checks before claims, writes and external side effects. Preserve auth Origin, CSRF, cookies, JWT validation and rate limits. Bearer-only resources derive no authority from cookies. Webhook needs a dedicated exact-route security chain and raw-byte limit before parsing.
 

@@ -1,5 +1,7 @@
 package com.teamai.orchestrator.ai;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
@@ -19,6 +21,18 @@ public final class AiProviders {
         default void check() throws Failure {
             if (Thread.currentThread().isInterrupted() || remaining().compareTo(Duration.ZERO) <= 0)
                 throw new Failure(Reason.TIMEOUT);
+        }
+    }
+
+    @FunctionalInterface
+    public interface TokenUsage {
+        TokenUsage IGNORE = (input, output) -> {};
+
+        /** Report each provider response once, with null for an unreported direction. */
+        void record(Integer input, Integer output);
+
+        default void record(Result<?> result) {
+            if (result != null) record(result.inputTokens(), result.outputTokens());
         }
     }
 
@@ -93,13 +107,21 @@ public final class AiProviders {
     /** The adapter supplies the frozen training-time ADR-to-vector transform. */
     public interface ConflictInferenceProvider {
         ModelIdentity model();
-        Embedding encode(DecisionStatement statement,Budget budget) throws Failure;
-        Prediction predict(InferenceInput input,Budget budget) throws Failure;
+        default void checkReady(Budget budget) throws Failure { budget.check(); }
+        Prediction predict(DecisionPair input,Budget budget,TokenUsage usage) throws Failure;
     }
     public record ModelIdentity(String modelName,String modelVersion,String algorithm,String artifactSha256,
-                                String featureSchemaVersion,String embeddingModel,int embeddingDimensions) {}
+                                String featureSchemaVersion,String embeddingModel,int embeddingDimensions,
+                                @JsonInclude(JsonInclude.Include.NON_NULL) String bundleSha256) {
+        public ModelIdentity(String modelName,String modelVersion,String algorithm,String artifactSha256,
+                             String featureSchemaVersion,String embeddingModel,int embeddingDimensions) {
+            this(modelName,modelVersion,algorithm,artifactSha256,featureSchemaVersion,embeddingModel,embeddingDimensions,null);
+        }
+    }
     public record DecisionStatement(UUID versionId,String title,String context,String decision,String rationale,String consequences) {}
-    public record InferenceInput(ModelIdentity model,float[] vectorA,float[] vectorB) {
+    public record DecisionPair(ModelIdentity model,DecisionStatement existing,DecisionStatement proposed) {}
+    public record InferenceInput(ModelIdentity model,String decisionA,String decisionB,String projectContext,
+                                 float[] vectorA,float[] vectorB) {
         public InferenceInput {
             Objects.requireNonNull(model);
             vectorA=new Embedding(vectorA).vector();

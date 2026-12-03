@@ -17,8 +17,8 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 
 | Area | Status |
 | --- | --- |
-| PostgreSQL schema (44 application tables after 023) | Implemented through migration 023 |
-| Liquibase schema migrations (23 changesets) | 001–012 baseline, 013 refresh persistence, 014 durable operations, 015 backlog revisions, 016 Planning history and 017–018 GitHub remote effects and snapshot recovery, 019–020 ADR and Memory versions, 021–022 conflict freshness and private chat, 023 model configuration revisions |
+| PostgreSQL schema (44 application tables after 024) | Implemented through migration 024 |
+| Liquibase schema migrations (24 changesets) | 001–012 baseline, 013 refresh persistence, 014 durable operations, 015 backlog revisions, 016 Planning history and 017–018 GitHub remote effects and snapshot recovery, 019–020 ADR and Memory versions, 021–022 conflict freshness and private chat, 023 model configuration revisions |
 | Database roles, permissions, constraints, and indexes | Implemented |
 | SQL integrity tests, audits, and query benchmarks | Executed and documented |
 | Clean Docker-volume database initialization | Verified |
@@ -162,7 +162,7 @@ Run from any directory with access to Docker:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('databasechangelog', 'databasechangeloglock');"
 ```
 
-The expected result after Liquibase has run through 023 is **44** application tables (27 in the historical 001–012 baseline).
+The expected result after Liquibase has run through 024 is **44** application tables (27 in the historical 001–012 baseline).
 
 To inspect the migration history:
 
@@ -170,7 +170,7 @@ To inspect the migration history:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT id, exectype FROM databasechangelog ORDER BY orderexecuted;"
 ```
 
-The expected current history contains **23** executed changesets (`001`–`023`).
+The expected current history contains **24** executed changesets (`001`–`024`).
 
 > **Data safety:** Do not use `docker compose down -v` on the development stack unless you intentionally want to delete its persisted PostgreSQL data.
 
@@ -304,3 +304,5 @@ For an **isolated** database-initialization check, the repository includes `comp
 See [Shared Project Memory and ADRs](docs/architecture/Memory_ADR_MVP.md) for source snapshots, proposal versioning, indexing and retrieval. The default runtime saves knowledge as pending until an embedding provider is configured.
 
 See [Conflict checks, ADR review and private assistant](docs/architecture/Conflict_Assistant_MVP.md) for provider prerequisites and operation semantics.
+
+The optional EXP-15 Compose profile serves frozen conflict inference on the private network. See the [ML deployment and verification guide](ml/README.md).
