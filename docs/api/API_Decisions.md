@@ -35,6 +35,10 @@ GitHub provider API capabilities were checked against [installation permissions]
 
 GIT-01 verifies the App version, response fields and permissions in a disposable installation, including admin vs collaborator, organization approvals, selected repository scoping, PKCE exchange and sub-issue/dependency support. GIT-02 covers expired, substituted or reused state, concurrent replacement, no secret leakage and preservation of old mappings. The protocol is based on GitHub's documented [user authorization flow](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app), [user and installation repository endpoints](https://docs.github.com/en/rest/apps/installations), and [installation token flow](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app). Live capability testing was not run.
 
+## Analytics delivery revision (DEC-14-R1)
+
+The existing REST snapshot remains the baseline. Authenticated SSE sends complete snapshots keyed by project revision, with full reset on reconnect. Review invalidation is projected from the same transactional producer history. The client always replaces its selected view. Asynchronous operations still use their own polling endpoint. See the [frontend handoff](../frontend/REAL_TIME_ANALYTICS_HANDOFF.md).
+
 ## Effective final review and measurement
 
 - One row per generated backlog points to at most one effective outcome. Approve an exact structure revision under the project and backlog locks. Persist the review event, effective outcome, approval metadata and transition together. Rejection is explicit and terminal on an editable draft or unfrozen approved backlog and requires a reason. Regenerate to review a rejected backlog again. An unreviewed backlog has no outcome.

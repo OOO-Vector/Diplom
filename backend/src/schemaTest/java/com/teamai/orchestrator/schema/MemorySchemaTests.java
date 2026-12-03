@@ -59,8 +59,8 @@ class MemorySchemaTests {
     @Test void populatedUpgradePreservesChecksumsAndCapturesOnlyKnownProvenance() throws Exception {
         try (var conn=admin(database)) {
             assertEquals(originalHistory,history18(conn));
-            assertEquals("24",scalar(conn,"SELECT count(*) FROM databasechangelog"));
-            assertEquals("44",scalar(conn,tableCount()));
+            assertEquals("25",scalar(conn,"SELECT count(*) FROM databasechangelog"));
+            assertEquals("48",scalar(conn,tableCount()));
             assertNull(scalar(conn,"SELECT current_approved_version_id FROM architectural_decisions WHERE id='"+DECISION+"'"));
             assertNull(scalar(conn,"SELECT reviewed_at FROM decision_versions WHERE id='"+FIRST+"'"));
             assertEquals("0",scalar(conn,"SELECT count(*) FROM adr_version_reviews"));
