@@ -64,6 +64,8 @@ docker compose --env-file ml/local/teamai-ml-smoke/compose.env --project-name te
 
 Without an authorized key the smoke reports the missing live verification explicitly. Local offline inference, registration and auth provide separate evidence.
 
+The [completed live EXP-15 smoke report](evaluation/LIVE_E2E_REPORT.md) records the operation IDs, PostgreSQL evidence, model identity and measured token usage.
+
 ## Request data and behavior
 
 The [private OpenAPI](../docs/api/ml-inference.openapi.yaml) defines `POST /predict`. The input includes `model`, `decisionA`, `decisionB`, `projectContext`, `vectorA`, and `vectorB`. A is the immutable currently approved version and B the immutable proposal. Send their decision-body texts. Shared context is the normalized context field of A followed, if distinct, by the context field of B, separated by a blank line. Each context contribution is capped at 2,000 Unicode code points. A repeated context is included once. No title, taxonomy, labels, IDs or synthetic applicability tags are added.
