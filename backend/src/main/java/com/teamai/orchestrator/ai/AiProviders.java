@@ -24,6 +24,18 @@ public final class AiProviders {
         }
     }
 
+    @FunctionalInterface
+    public interface TokenUsage {
+        TokenUsage IGNORE = (input, output) -> {};
+
+        /** Report each provider response once, with null for an unreported direction. */
+        void record(Integer input, Integer output);
+
+        default void record(Result<?> result) {
+            if (result != null) record(result.inputTokens(), result.outputTokens());
+        }
+    }
+
     public enum Reason { UNAVAILABLE, RATE_LIMITED, TIMEOUT, INVALID_RESPONSE, REJECTED }
 
     public static final class Failure extends Exception {
@@ -96,7 +108,7 @@ public final class AiProviders {
     public interface ConflictInferenceProvider {
         ModelIdentity model();
         default void checkReady(Budget budget) throws Failure { budget.check(); }
-        Prediction predict(DecisionPair input,Budget budget) throws Failure;
+        Prediction predict(DecisionPair input,Budget budget,TokenUsage usage) throws Failure;
     }
     public record ModelIdentity(String modelName,String modelVersion,String algorithm,String artifactSha256,
                                 String featureSchemaVersion,String embeddingModel,int embeddingDimensions,

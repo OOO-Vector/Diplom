@@ -5333,11 +5333,13 @@ components:
           format: "int64"
           minimum: 0
           nullable: true
+          description: "Reported input-token subtotal for the operation. For conflict checks and chat, includes available provider usage across settled attempts. Null when unreported."
         outputTokens:
           type: "integer"
           format: "int64"
           minimum: 0
           nullable: true
+          description: "Reported output-token subtotal for the operation. For conflict checks and chat, includes available provider usage across settled attempts. Null when unreported."
         provider:
           type: "string"
           minLength: 1

@@ -101,13 +101,19 @@ class FrozenAdaptersTests {
         AiProviders.BatchEmbeddingProvider embeddings=(items,b)->{
             texts.addAll(items);
             return new AiProviders.Result<>(List.of(new AiProviders.Embedding(vector(0)),new AiProviders.Embedding(vector(1))),
-                    "fixture",AiProviders.EMBEDDING_MODEL,null,null);
+                    "fixture",AiProviders.EMBEDDING_MODEL,29,null);
         };
         var adapter=new FrozenConflictInference(Optional.of(embeddings),json,address);
         var pair=new AiProviders.DecisionPair(FrozenModel.IDENTITY,statement("Current policy"," Approved "),
                 statement("Planned policy","\r\nProposed\u00a0"));
         adapter.checkReady(budget);
-        var prediction=adapter.predict(pair,budget);
+        var actualInput=new ArrayList<Integer>();
+        AiProviders.TokenUsage usage=(input,output)->{
+            actualInput.add(input);
+            assertNull(output);
+        };
+        var prediction=adapter.predict(pair,budget,usage);
+        assertEquals(List.of(29),actualInput);
         assertEquals("conflict",prediction.predictedClass());
         assertNull(auth.get());
         assertEquals("Approved",captured.get().get("decisionA").asString());
@@ -119,7 +125,8 @@ class FrozenAdaptersTests {
                 "Project context: Current policy\n\nPlanned policy\nDecision: Proposed"),texts);
         threshold.set(0.5);
         assertEquals(AiProviders.Reason.INVALID_RESPONSE,assertThrows(AiProviders.Failure.class,
-                ()->adapter.predict(pair,budget)).reason());
+                ()->adapter.predict(pair,budget,usage)).reason());
+        assertEquals(List.of(29,29),actualInput);
         expected.set(new AiProviders.ModelIdentity(FrozenModel.IDENTITY.modelName(),FrozenModel.IDENTITY.modelVersion(),"mlp",
                 FrozenModel.IDENTITY.artifactSha256(),"pair-6145-v1",AiProviders.EMBEDDING_MODEL,1536));
         assertEquals(AiProviders.Reason.INVALID_RESPONSE,assertThrows(AiProviders.Failure.class,

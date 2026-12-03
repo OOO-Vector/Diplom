@@ -45,7 +45,31 @@ public interface OperationHandler {
         }
     }
 
-    record Work(UUID id, UUID project, UUID actor, Input input, long attempt, Deadline deadline) {}
+    record Work(UUID id, UUID project, UUID actor, Input input, long attempt, Deadline deadline, Usage usage) {}
+
+    /** One execution attempt's provider-reported subtotals, including work before a classified failure. */
+    final class Usage {
+        private Integer input;
+        private Integer output;
+
+        public synchronized void add(Integer inputTokens, Integer outputTokens) {
+            input = sum(input, inputTokens);
+            output = sum(output, outputTokens);
+        }
+
+        synchronized Counts snapshot() { return new Counts(input, output); }
+
+        private static Integer sum(Integer current, Integer reported) {
+            if (reported == null || reported < 0) return current;
+            return current == null ? reported : Math.addExact(current, reported);
+        }
+
+        record Counts(Integer input, Integer output) {
+            Counts plus(Result result) {
+                return new Counts(sum(input,result.inputTokens()),sum(output,result.outputTokens()));
+            }
+        }
+    }
 
     /** Domain writes join the fenced settlement transaction. No remote calls or independent transactions. */
     @FunctionalInterface interface ResultWriter {

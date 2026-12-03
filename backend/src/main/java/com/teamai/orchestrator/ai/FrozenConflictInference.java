@@ -45,7 +45,7 @@ final class FrozenConflictInference implements AiProviders.ConflictInferenceProv
         requireIdentity(http.json(root.resolve("/ready"),null,null,budget,Duration.ofSeconds(3),8192));
     }
 
-    @Override public AiProviders.Prediction predict(AiProviders.DecisionPair input,AiProviders.Budget budget)
+    @Override public AiProviders.Prediction predict(AiProviders.DecisionPair input,AiProviders.Budget budget,AiProviders.TokenUsage usage)
             throws AiProviders.Failure {
         if (!model().equals(input.model())) throw new AiProviders.Failure(INVALID_RESPONSE);
         var pair=canonical(input.existing(),input.proposed());
@@ -53,6 +53,7 @@ final class FrozenConflictInference implements AiProviders.ConflictInferenceProv
         if (texts.stream().anyMatch(text->encoding.countTokensOrdinary(text)>EMBEDDING_INPUT_TOKENS))
             throw new AiProviders.Failure(REJECTED);
         var encoded=embeddings.orElseThrow(()->new AiProviders.Failure(AiProviders.Reason.UNAVAILABLE)).embedBatch(texts,budget);
+        usage.record(encoded);
         if (encoded==null || encoded.value()==null || encoded.value().size()!=2
                 || !AiProviders.EMBEDDING_MODEL.equals(encoded.model())
                 || encoded.value().get(0)==null || encoded.value().get(1)==null)

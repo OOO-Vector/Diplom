@@ -38,7 +38,7 @@ class ConflictExplanations {
     }
 
     ConflictRecords.Explanation explain(AiProviders.DecisionStatement proposal,String outcome,
-                                        List<ContextEngine.Passage> passages,Deadline operation) {
+                                        List<ContextEngine.Passage> passages,Deadline operation,AiProviders.TokenUsage usage) {
         if (passages.isEmpty()) return new ConflictRecords.Explanation("not_applicable",null,null);
         if (provider.isEmpty()) return failure(FailureCode.PROVIDER_UNAVAILABLE);
         // Keep time for the handler to hand the classification back to the fenced settlement.
@@ -54,6 +54,7 @@ class ConflictExplanations {
             });
             try {
                 var response=future.get(deadline.remaining().toNanos(),TimeUnit.NANOSECONDS);
+                usage.record(response);
                 bounded.check();
                 if (response==null || response.value()==null) throw WorkflowEvidence.invalid();
                 MemoryRequests.validateText(response.value().text(),12000);
