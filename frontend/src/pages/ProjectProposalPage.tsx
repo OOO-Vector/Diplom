@@ -1,7 +1,7 @@
-﻿import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { LoadingSpinner } from "../shared/ui/LoadingState";
-import { useAccount } from "../features/account/useAccount";
+import { isLocalDemo, useAccount } from "../features/account/useAccount";
 import {
   checkProposal,
   adrNumber,
@@ -14,6 +14,7 @@ import {
   type ProposalDraft,
 } from "../features/projects/model/projectDecisions";
 import { useWorkspace } from "../features/projects/model/workspaceContext";
+import { ServerProposalForm } from "./ServerProposalForm";
 import "./ProjectDecisionsPage.css";
 
 const initialSummary =
@@ -21,12 +22,20 @@ const initialSummary =
 
 export default function ProjectProposalPage() {
   const { archived } = useWorkspace();
-  const { projectId = "" } = useParams();
+  const { projectId = "", proposalId } = useParams();
   if (archived)
     return (
       <Navigate
         to={`/projects/${encodeURIComponent(projectId)}/decisions`}
         replace
+      />
+    );
+  if (!isLocalDemo())
+    return (
+      <ServerProposalForm
+        key={projectId + "/" + (proposalId ?? "")}
+        projectId={projectId}
+        decisionId={proposalId}
       />
     );
   return <ProposalForm />;

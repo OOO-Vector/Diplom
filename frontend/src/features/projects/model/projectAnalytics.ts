@@ -1,135 +1,195 @@
-﻿import { z } from "zod";
-import { workspaceKey } from "../../account/accountWorkspace";
-import type { Backlog, BacklogItem } from "./taskBacklog";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { authSession } from "../../account/authSession";
+import { ApiError } from "../../../shared/api/requestApi";
 
-const metricsSchema = z.object({
-  proposals: z.array(
+const count = z.number().int().nonnegative();
+const measurement = z.object({
+  value: z.number().nullable(),
+  measuredCount: count,
+  missingCount: count,
+});
+const outcome = z.object({ count, ratio: z.number().nullable() });
+const metrics = z.object({
+  completed: count,
+  failed: count,
+  meanDurationMs: measurement,
+  medianDurationMs: measurement,
+  inputTokens: measurement,
+  outputTokens: measurement,
+});
+const snapshot = z.object({
+  asOf: z.string(),
+  revision: count,
+  operations: z.array(metrics.extend({ type: z.string() })),
+  operationTotals: metrics.extend({
+    denominator: count,
+    successRate: z.number().nullable(),
+  }),
+  finalReviews: z.object({
+    denominator: count,
+    accepted: outcome,
+    modified: outcome,
+    rejected: outcome,
+    correctionsCount: measurement,
+    meanActiveReviewMs: measurement,
+  }),
+  daily: z.array(
     z.object({
-      items: z.array(z.string()),
-      durationMs: z.number().nonnegative(),
-      counts: z.object({
-        epic: z.number(),
-        story: z.number().default(0),
-        task: z.number(),
-        subtask: z.number(),
-      }),
-      outcome: z.enum(["pending", "accepted", "edited", "rejected"]),
+      day: z.string(),
+      completed: count,
+      failed: count,
+      accepted: count,
+      modified: count,
+      rejected: count,
     }),
   ),
-  dagChecks: z.number(),
-  dagCycles: z.number(),
-  answers: z.object({
-    count: z.number(),
-    totalMs: z.number(),
-    lastMs: z.number().nullable(),
-  }),
 });
-type Metrics = z.infer<typeof metricsSchema>;
-const key = (projectId: string) =>
-  workspaceKey(`team-ai.analytics:${projectId}`);
 
-export function readProjectAnalytics(projectId: string): Metrics {
+type LiveState = {
+  status: "loading" | "connecting" | "live" | "disconnected" | "unavailable";
+  data?: z.infer<typeof snapshot>;
+  error?: string;
+};
+
+async function readEvents(
+  body: ReadableStream<Uint8Array>,
+  onBytes: () => void,
+  onEvent: (event: string, id: string, data: string) => void,
+) {
+  const reader = body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  let event = "";
+  let id = "";
+  let data: string[] = [];
   try {
-    return metricsSchema.parse(
-      JSON.parse(localStorage.getItem(key(projectId)) ?? "null"),
-    );
-  } catch {
-    return {
-      proposals: [],
-      dagChecks: 0,
-      dagCycles: 0,
-      answers: { count: 0, totalMs: 0, lastMs: null },
+    for (;;) {
+      const chunk = await reader.read();
+      if (chunk.done) return;
+      onBytes();
+      buffer += chunk.value;
+      let end: number;
+      while ((end = buffer.indexOf("\n")) !== -1) {
+        const line = buffer.slice(0, end).replace(/\r$/, "");
+        buffer = buffer.slice(end + 1);
+        if (!line) {
+          if (data.length) onEvent(event, id, data.join("\n"));
+          event = "";
+          id = "";
+          data = [];
+          continue;
+        }
+        const colon = line.indexOf(":");
+        const field = colon < 0 ? line : line.slice(0, colon);
+        const value = colon < 0 ? "" : line.slice(colon + 1).replace(/^ /, "");
+        if (field === "event") event = value;
+        if (field === "id") id = value;
+        if (field === "data") data.push(value);
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+}
+
+export function useProjectAnalytics(
+  projectId: string,
+  from: string,
+  to: string,
+  retry: number,
+): LiveState {
+  const path = "/projects/" + encodeURIComponent(projectId) + "/analytics";
+  const query = "?" + new URLSearchParams({ from, to });
+  const key = path + query + "/" + retry;
+  const [view, setView] = useState<{ key: string; state: LiveState }>();
+  useEffect(() => {
+    const lifecycle = new AbortController();
+    let attempt: AbortController | undefined;
+    let timer: ReturnType<typeof setTimeout>;
+    let cursor: string | null = null;
+    let revision = -1n;
+    let data: LiveState["data"];
+    let failures = 0;
+    const publish = (status: LiveState["status"], error?: string) => {
+      if (!lifecycle.signal.aborted)
+        setView({ key, state: { status, data, error } });
     };
-  }
-}
 
-function updateMetrics(projectId: string, update: (metrics: Metrics) => void) {
-  const metrics = readProjectAnalytics(projectId);
-  update(metrics);
-  try {
-    localStorage.setItem(key(projectId), JSON.stringify(metrics));
-  } catch {
-    // An unavailable metrics store must not prevent the primary operation.
-  }
-}
-
-export function recordDecomposition(
-  projectId: string,
-  items: BacklogItem[],
-  durationMs: number,
-  hasCycle: boolean,
-) {
-  updateMetrics(projectId, (metrics) => {
-    const counts = { epic: 0, story: 0, task: 0, subtask: 0 };
-    for (const { kind } of items) counts[kind]++;
-    metrics.proposals.push({
-      items: items.map(({ id }) => id),
-      durationMs,
-      counts,
-      outcome: "pending",
-    });
-    metrics.dagChecks++;
-    if (hasCycle) metrics.dagCycles++;
-  });
-}
-
-export function recordBacklogReview(
-  projectId: string,
-  previous: Backlog,
-  next: Backlog,
-  hasCycle: boolean,
-) {
-  const items = new Map(next.items.map((item) => [item.id, item]));
-  const previousIds = new Set(previous.items.map(({ id }) => id));
-  const content = (item: BacklogItem) =>
-    JSON.stringify([
-      item.kind,
-      item.parentId,
-      item.title,
-      item.description,
-      item.priority,
-      item.acceptanceCriteria,
-      [...item.blockedBy].sort(),
-    ]);
-  const changed = new Set(
-    previous.items
-      .filter((item) => {
-        const current = items.get(item.id);
-        return !current || content(item) !== content(current);
-      })
-      .map(({ id }) => id),
-  );
-  const added = next.items.filter(({ id }) => !previousIds.has(id));
-  const revised = changed.size > 0 || added.length > 0;
-  const approved = !previous.confirmed && next.confirmed;
-  if (!revised && !approved) return;
-
-  updateMetrics(projectId, (metrics) => {
-    if (revised) {
-      metrics.dagChecks++;
-      if (hasCycle) metrics.dagCycles++;
+    async function connect() {
+      const controller = new AbortController();
+      attempt = controller;
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
+      const touch = () => {
+        clearTimeout(watchdog);
+        watchdog = setTimeout(() => controller.abort(), 6000);
+      };
+      let delay = 0;
+      try {
+        if (!data) {
+          data = await authSession.request(snapshot, {
+            url: path + query,
+            signal: controller.signal,
+          });
+          revision = BigInt(data.revision);
+          publish("connecting");
+        }
+        touch();
+        const response = await authSession.stream(
+          path + "/events" + query,
+          controller.signal,
+          cursor,
+        );
+        if (
+          !response.body ||
+          !response.headers.get("Content-Type")?.startsWith("text/event-stream")
+        )
+          throw new Error("Missing event stream");
+        await readEvents(response.body, touch, (event, id, payload) => {
+          if (!["snapshot", "update", "reset"].includes(event)) return;
+          const [project, number] = id.split(":");
+          if (project !== projectId || !number || !/^\d+$/.test(number)) return;
+          const incoming = BigInt(number);
+          if (event !== "reset" && incoming < revision) return;
+          data = snapshot.parse(JSON.parse(payload));
+          revision = incoming;
+          cursor = id;
+          failures = 0;
+          publish("live");
+        });
+      } catch (error) {
+        if (lifecycle.signal.aborted) return;
+        if (error instanceof ApiError) {
+          if ([401, 403, 404].includes(error.status ?? 0)) {
+            data = undefined;
+            publish("unavailable", error.message);
+            return;
+          }
+          if (error.status === 400 && cursor) {
+            cursor = null;
+            data = undefined;
+          }
+          delay = Math.max(0, (error.retryAt ?? 0) - Date.now());
+        }
+      } finally {
+        clearTimeout(watchdog);
+        controller.abort();
+      }
+      if (lifecycle.signal.aborted) return;
+      publish("disconnected");
+      timer = setTimeout(
+        connect,
+        Math.max(delay, Math.min(15000, 1000 * 2 ** Math.min(failures++, 4))),
+      );
     }
-    for (const proposal of metrics.proposals) {
-      if (proposal.outcome === "rejected") continue;
-      const proposalIds = new Set(proposal.items);
-      if (proposal.items.every((id) => !items.has(id)))
-        proposal.outcome = "rejected";
-      else if (
-        proposal.items.some((id) => changed.has(id)) ||
-        added.some(({ parentId }) => parentId && proposalIds.has(parentId))
-      )
-        proposal.outcome = "edited";
-      else if (approved && proposal.outcome === "pending")
-        proposal.outcome = "accepted";
-    }
-  });
-}
 
-export function recordAnswerDurations(projectId: string, durations: number[]) {
-  if (!durations.length) return;
-  updateMetrics(projectId, ({ answers }) => {
-    answers.count += durations.length;
-    answers.totalMs += durations.reduce((sum, duration) => sum + duration, 0);
-    answers.lastMs = durations.at(-1) ?? answers.lastMs;
-  });
+    void connect();
+    return () => {
+      lifecycle.abort();
+      attempt?.abort();
+      clearTimeout(timer);
+    };
+  }, [key, path, projectId, query]);
+
+  return view?.key === key ? view.state : ({ status: "loading" } as const);
 }

@@ -3,23 +3,34 @@ import { authSession } from "../../account/authSession";
 
 const metadata = z.object({
   id: z.string().uuid(),
-  originalFilename: z.string(),
+  originalFilename: z.string().nullable(),
+  title: z.string(),
+  version: z.number().int().positive(),
 });
-const list = z.object({ items: z.array(metadata) });
+const list = z.object({
+  items: z.array(metadata),
+  totalPages: z.number().int().nonnegative(),
+});
 
 const path = (projectId: string) =>
   `/projects/${encodeURIComponent(projectId)}/specifications`;
 
 export const specificationsApi = {
   async latest(projectId: string, signal: AbortSignal) {
-    const { items } = await authSession.request(list, {
-      url: path(projectId),
-      params: { page: 0, size: 1 },
-      signal,
-    });
-    return items.map(({ id, originalFilename }) => ({
+    const items: z.infer<typeof metadata>[] = [];
+    for (let page = 0, pages = 1; page < pages; page++) {
+      const response = await authSession.request(list, {
+        url: path(projectId),
+        params: { page, size: 100 },
+        signal,
+      });
+      pages = response.totalPages;
+      items.push(...response.items);
+    }
+    return items.map(({ id, originalFilename, title, version }) => ({
       id,
-      name: originalFilename,
+      name: originalFilename ?? title,
+      version,
     }));
   },
   async upload(projectId: string, file: File, signal: AbortSignal) {
@@ -30,17 +41,21 @@ export const specificationsApi = {
     const data = new FormData();
     data.append("file", file.slice(0, file.size, type), file.name);
     data.append("title", title);
-    const { id, originalFilename } = await authSession.request(metadata, {
+    const saved = await authSession.request(metadata, {
       url: path(projectId),
       method: "POST",
       data,
       signal,
     });
-    return { id, name: originalFilename };
+    return {
+      id: saved.id,
+      name: saved.originalFilename ?? saved.title,
+      version: saved.version,
+    };
   },
   async source(projectId: string, id: string, signal: AbortSignal) {
     const url = `${path(projectId)}/${encodeURIComponent(id)}`;
-    const { originalFilename } = await authSession.request(metadata, {
+    const { originalFilename, title } = await authSession.request(metadata, {
       url,
       signal,
     });
@@ -50,6 +65,6 @@ export const specificationsApi = {
       headers: { Accept: "text/plain" },
       signal,
     });
-    return { text, name: originalFilename };
+    return { text, name: originalFilename ?? title };
   },
 };

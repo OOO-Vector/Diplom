@@ -17,6 +17,7 @@ const ProjectSectionPage = lazy(() => import("../pages/ProjectSectionPage"));
 const ProjectSettingsPage = lazy(() => import("../pages/ProjectSettingsPage"));
 const ProjectTasksPage = lazy(() => import("../pages/ProjectTasksPage"));
 const ProjectChatPage = lazy(() => import("../pages/ProjectChatPage"));
+const ProjectMemoryPage = lazy(() => import("../pages/ProjectMemoryPage"));
 const ProjectAnalyticsPage = lazy(
   () => import("../pages/ProjectAnalyticsPage"),
 );
@@ -24,6 +25,11 @@ const ProjectDecisionsPage = lazy(
   () => import("../pages/ProjectDecisionsPage"),
 );
 const ProjectGitHubPage = lazy(() => import("../pages/ProjectGitHubPage"));
+const GitHubCallback = lazy(() =>
+  import("../pages/ServerGitHub").then(({ GitHubCallback }) => ({
+    default: GitHubCallback,
+  })),
+);
 const ProjectProposalPage = lazy(() => import("../pages/ProjectProposalPage"));
 const InboxPage = lazy(() => import("../pages/InboxPage"));
 const NotFoundPage = lazy(() => import("../pages/NotFoundPage"));
@@ -49,6 +55,7 @@ export const router = createBrowserRouter(
       errorElement: <RouteError />,
       children: [
         { index: true, element: <Navigate to="/projects" replace /> },
+        { path: "github/callback", element: <GitHubCallback /> },
         { path: "projects", element: <ProjectsPage /> },
         { path: "inbox", element: <InboxPage /> },
         profileRoute,
@@ -56,6 +63,7 @@ export const router = createBrowserRouter(
           path: "projects/:projectId",
           children: [
             { index: true, element: <Navigate to="tasks" replace /> },
+            { path: "memory", element: <ProjectMemoryPage /> },
             { path: "decisions/new", element: <ProjectProposalPage /> },
             {
               path: "decisions/:proposalId/revise",

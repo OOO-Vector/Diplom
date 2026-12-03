@@ -5,7 +5,12 @@ import { specificationsApi } from "./specificationsApi";
 const projectId = "38ea3155-4081-467e-9e86-98774f11cff3";
 const id = "ad1bebe9-9489-4755-acb5-9248d5e77cc9";
 const collection = `/projects/${projectId}/specifications`;
-const document = { id, originalFilename: "requirements.txt" };
+const document = {
+  id,
+  originalFilename: "requirements.txt",
+  title: "Requirements",
+  version: 1,
+};
 const signal = new AbortController().signal;
 
 afterEach(() => vi.restoreAllMocks());
@@ -22,6 +27,7 @@ describe("specificationsApi", () => {
     ).resolves.toEqual({
       id,
       name: document.originalFilename,
+      version: 1,
     });
 
     const config = request.mock.calls[0]![1];
@@ -37,17 +43,24 @@ describe("specificationsApi", () => {
     expect(data.get("title")).toBe(file.name);
   });
 
-  it("reads the latest version from the project collection", async () => {
+  it("reads versions across pages from the project collection", async () => {
     const request = vi.spyOn(authSession, "request").mockResolvedValue({
       items: [document],
+      totalPages: 2,
     });
 
     await expect(specificationsApi.latest(projectId, signal)).resolves.toEqual([
-      { id, name: document.originalFilename },
+      { id, name: document.originalFilename, version: 1 },
+      { id, name: document.originalFilename, version: 1 },
     ]);
     expect(request).toHaveBeenCalledWith(expect.anything(), {
       url: collection,
-      params: { page: 0, size: 1 },
+      params: { page: 0, size: 100 },
+      signal,
+    });
+    expect(request).toHaveBeenLastCalledWith(expect.anything(), {
+      url: collection,
+      params: { page: 1, size: 100 },
       signal,
     });
   });

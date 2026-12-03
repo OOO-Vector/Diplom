@@ -7,8 +7,7 @@ import {
 } from "./localAccount";
 
 export const isLocalDemo = () =>
-  (import.meta.env.DEV && import.meta.env.MODE === "local-demo") ||
-  import.meta.env.VITE_AUTH_MODE === "local-demo";
+  import.meta.env.DEV && import.meta.env.MODE === "local-demo";
 
 export function useSession() {
   const snapshot = useSyncExternalStore(

@@ -360,3 +360,19 @@
     margin-inline-end: 0;
   }
 }
+
+.project-chat__conversation:not([hidden]) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+.project-chat__conversation summary {
+  cursor: pointer;
+}
+
+.project-chat__conversation blockquote {
+  margin-inline: 1rem;
+  overflow-wrap: anywhere;
+}

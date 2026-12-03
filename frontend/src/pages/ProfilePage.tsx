@@ -1,5 +1,6 @@
 ﻿import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import {
   changePassword,
   deleteAccount,
@@ -7,6 +8,7 @@ import {
   signOut,
 } from "../features/account/localAccount";
 import { authSession } from "../features/account/authSession";
+import { userSchema } from "../features/account/authApi";
 import { isLocalDemo, useAccount } from "../features/account/useAccount";
 import "./AccountPage.css";
 
@@ -25,14 +27,28 @@ export default function ProfilePage() {
 
 function ServerProfilePage() {
   const account = useAccount();
+  const profile = useQuery({
+    queryKey: ["current-user", account?.id],
+    enabled: Boolean(account),
+    queryFn: ({ signal }) =>
+      authSession.request(userSchema, { url: "/users/me", signal }),
+  });
   if (!account) return null;
   return (
     <section className="account-profile" aria-labelledby="profile-title">
       <h1 id="profile-title">Account settings</h1>
       <div className="account-card">
         <h2>Profile</h2>
-        <p>{account.name}</p>
-        <p>{account.email}</p>
+        <p>{profile.data?.displayName ?? account.name}</p>
+        <p>{profile.data?.email ?? account.email}</p>
+        {profile.isError && (
+          <p role="alert">
+            {profile.error.message}{" "}
+            <button type="button" onClick={() => void profile.refetch()}>
+              Reload profile
+            </button>
+          </p>
+        )}
         <button
           className="account-button"
           type="button"

@@ -1,6 +1,6 @@
 # Frontend
 
-Team AI Orchestrator is a React and TypeScript SPA with project tasks, chat, decisions, analytics, settings, an inbox, and account screens. The SPA uses backend sessions and project access checks by default. Prototype feature data such as tasks and chat remains browser-backed. The GitHub settings screen can verify repository access through the GitHub API.
+Team AI Orchestrator is a React and TypeScript SPA with project tasks, chat, decisions, analytics, settings, an inbox, and account screens. The SPA uses backend sessions and project access checks by default. Planning drafts and backlog edits remain browser-backed. The GitHub settings screen can verify repository access through the GitHub API.
 
 ## Run locally
 
@@ -27,13 +27,13 @@ Copy `.env.example` to `.env.local` and set `API_PROXY_TLS_CERT=.cert/local.pem`
 
 In backend mode, Project tasks uploads specifications to the API and reads the latest version and its extracted text from PostgreSQL. Local demo specifications remain in browser storage. GitHub repository access verification via PAT is available only in the local demo. The backend-mode screen shows GitHub App availability.
 
-Task decomposition currently builds a local draft from headings and lines. The task editor supports Epic → optional Story → Task → Subtask. Backlog edits, revision checks, dependency checks and approval operate in browser storage until the Planning API is available. The chat uses simulated replies, Decisions uses local conflict heuristics, and Analytics reports browser activity.
+Task decomposition currently builds a local draft from headings and lines. The task editor supports Epic → optional Story → Task → Subtask. Backlog edits, revision checks, dependency checks and approval operate in browser storage until the Planning API is available. In backend mode, AI Assistant uses private chat sessions, polls operations and opens citations against exact source versions. Decisions reads server ADR versions and displays ML conflict checks. Analytics reads the server snapshot and subscribes to authenticated SSE updates. Use the backend mode for all three integrations. The browser-only demo retains the local Decisions preview.
 
 To try registration, login, refresh, logout and project administration without Spring Boot, run `npm run dev:mock` and open the loopback URL shown by Vite. Use test data in this mode. The mock uses in-memory accounts, mock tokens, project metadata and memberships, all cleared when the process stops. Its refresh cookie uses `Secure`, so use loopback during development and HTTPS for a deployed backend.
 
 The browser-only demo includes local password reset and profile editing. Its stores are separate from server-mode accounts. Backend mode has sign-in, sign-up, profile display and sign-out. Password recovery, profile edits and account deletion require backend endpoints.
 
-`API_PROXY_TARGET` is read by the dev server. `VITE_` variables are public. API access JWTs and GitHub access tokens stay in memory. Only the backend sets the production refresh cookie. Failed logout can leave the server session active and is reported in the sign-in screen. Session storage holds only a sign-out flag for preventing automatic sign-in in that tab.
+`API_PROXY_TARGET` is read by the dev server. `VITE_` variables are public. API access JWTs stay in memory. The backend manages GitHub credentials and sets the production refresh cookie. Session storage holds the sign-out flag and the non-secret metadata for a pending GitHub authorization.
 
 ## Checks
 
@@ -62,7 +62,9 @@ Use a certificate trusted by Chromium. The test registers a synthetic account an
 
 Use `npm run format` to apply Prettier. Prettier checks authored files and skips the npm lockfile and generated output. TypeScript runs in strict mode. ESLint checks React Hooks, import cycles and layer boundaries. Explicit `any` is an error. Use `unknown` and narrow or validate external data. An exceptional suppression must be scoped to the affected line and explain the upstream type limitation.
 
-`npm run build` creates `dist/`. In production, serve static assets from that directory, forward `/api` to the backend, and fall back to `index.html` for frontend paths to support direct navigation.
+`npm run build` creates `dist/`. In production, serve static assets over HTTPS, forward same-origin `/api` to the backend, and fall back to `index.html` for frontend paths. Keep analytics SSE responses unbuffered. Set the GitHub App's registered HTTPS redirect and backend `GITHUB_APP_REDIRECT_URI` to the deployed frontend's `/github/callback`.
+
+Set `E2E_BACKEND_URL` and `E2E_LIVE_AI=1` to run the assistant and analytics browser scenario on a disposable deployment with configured answer and embedding providers. It creates a project and a manual source, submits a Cyrillic question, checks the exact source citation, and asserts that a second tab updates through SSE.
 
 ## Source layout
 

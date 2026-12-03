@@ -23,11 +23,6 @@ import {
   saveSpecification,
 } from "../features/projects/model/projectDocuments";
 import {
-  recordBacklogReview,
-  recordDecomposition,
-} from "../features/projects/model/projectAnalytics";
-import {
-  cyclicItems,
   generateLocalDraft,
   graphProblems,
   publicationLocked,
@@ -39,6 +34,7 @@ import {
 import { TaskBacklogWorkspace } from "./TaskBacklogWorkspace";
 import { SpecificationUpload } from "./SpecificationUpload";
 import { DecompositionProgress } from "./DecompositionProgress";
+import { ServerPlanning } from "./ServerPlanning";
 import "./ProjectTasksPage.css";
 
 type TasksAction = "create" | "decompose";
@@ -82,6 +78,8 @@ export default function ProjectTasksPage({ action }: { action?: TasksAction }) {
         replace
       />
     );
+  if (!isLocalDemo())
+    return <ServerPlanning key={projectId} projectId={projectId} />;
   return <ProjectTasks action={action} />;
 }
 
@@ -260,7 +258,6 @@ function ProjectTasks({ action }: { action?: TasksAction }) {
           );
           return;
         }
-        recordDecomposition(projectId, items, generationMs, false);
         navigate(projectPath + "/tasks", {
           replace: true,
         });
@@ -272,7 +269,6 @@ function ProjectTasks({ action }: { action?: TasksAction }) {
       archived,
       backlog,
       navigate,
-      projectId,
       projectPath,
       saveBacklog,
       source.data,
@@ -449,16 +445,7 @@ function ProjectTasks({ action }: { action?: TasksAction }) {
         canApprove={isProjectOwner}
         archived={archived}
         saveError={storageError}
-        onChange={(next) => {
-          if (!saveBacklog(next)) return false;
-          recordBacklogReview(
-            projectId,
-            backlog,
-            next,
-            cyclicItems(next.items).size > 0,
-          );
-          return true;
-        }}
+        onChange={saveBacklog}
         openCreate={openCreate}
         onCloseCreate={() => {
           setOpenCreate(false);

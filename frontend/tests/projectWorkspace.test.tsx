@@ -1,4 +1,4 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import { AxiosError, AxiosHeaders } from "axios";
 import {
   cleanup,
@@ -61,7 +61,11 @@ it("filters the dashboard, preserves the selected module, and blocks archived wr
               ? active
               : url === "/projects/" + archive.id
                 ? archive
-                : undefined;
+                : url?.endsWith("/decisions") ||
+                    url?.endsWith("/specifications") ||
+                    url?.endsWith("/backlogs")
+                  ? { items: [], totalPages: 0 }
+                  : undefined;
     const response = {
       config,
       data,
@@ -96,12 +100,10 @@ it("filters the dashboard, preserves the selected module, and blocks archived wr
     });
     expect(within(list).queryByText("Alpha archive")).toBeNull();
     fireEvent.click(within(list).getByRole("link", { name: "Zulu active" }));
-    const create = await screen.findByRole("button", {
-      name: "Create a task manually",
-    });
-    expect(create).toHaveProperty("disabled", false);
-    fireEvent.click(create);
-    expect(await screen.findByRole("dialog")).toBeTruthy();
+    expect(await screen.findByLabelText("Project document")).toHaveProperty(
+      "disabled",
+      false,
+    );
     fireEvent.click(
       within(
         screen.getByRole("navigation", { name: "Project list" }),
@@ -113,17 +115,15 @@ it("filters the dashboard, preserves the selected module, and blocks archived wr
     expect(router.state.location.pathname).toBe(
       "/projects/" + archive.id + "/tasks",
     );
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(
-      await screen.findByRole("button", { name: "Create a task manually" }),
-    ).toHaveProperty("disabled", true);
+    await screen.findByRole("heading", { name: "Project tasks" });
+    expect(screen.queryByLabelText("Project document")).toBeNull();
     fireEvent.click(screen.getByRole("link", { name: "Decisions" }));
     expect(
-      await screen.findByRole("heading", { name: "Proposals and decisions" }),
+      await screen.findByRole("heading", {
+        name: "Decisions and ML conflict detection",
+      }),
     ).toBeTruthy();
-    expect(
-      screen.queryByRole("link", { name: "Create a proposal" }),
-    ).toBeNull();
+    expect(screen.queryByRole("link", { name: "New proposal" })).toBeNull();
   } finally {
     cleanup();
     await authSession.logout();

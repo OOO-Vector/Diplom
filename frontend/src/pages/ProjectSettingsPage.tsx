@@ -8,6 +8,7 @@ import {
 import { useWorkspace } from "../features/projects/model/workspaceContext";
 import { normalizeApiError, ApiError } from "../shared/api/requestApi";
 import { ApiFeedback } from "../shared/ui/ApiFeedback";
+import { isLocalDemo } from "../features/account/useAccount";
 import "./ProjectSettingsPage.css";
 import "./ProjectsPage.css";
 
@@ -22,7 +23,9 @@ export default function ProjectSettingsPage() {
       <h1 id="project-settings-title">Project settings</h1>
       <nav className="project-settings__links" aria-label="Settings options">
         <Link to="user">User settings</Link>
-        {isProjectOwner && <Link to="github">GitHub settings</Link>}
+        {(isProjectOwner || !isLocalDemo()) && (
+          <Link to="github">GitHub settings</Link>
+        )}
       </nav>
       {project && <ProjectAdministration key={project.id} project={project} />}
     </section>

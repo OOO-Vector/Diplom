@@ -1,4 +1,6 @@
-﻿import { useWorkspace } from "../features/projects/model/workspaceContext";
+import { isLocalDemo } from "../features/account/useAccount";
+import ServerProjectDecisions from "./ServerProjectDecisions";
+import { useWorkspace } from "../features/projects/model/workspaceContext";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
@@ -95,6 +97,12 @@ function RevisionDialog({
 
 export default function ProjectDecisionsPage() {
   const { projectId = "" } = useParams();
+  if (isLocalDemo()) return <LocalProjectDecisions />;
+  return <ServerProjectDecisions key={projectId} projectId={projectId} />;
+}
+
+function LocalProjectDecisions() {
+  const { projectId = "" } = useParams();
   const { archived, isProjectOwner } = useWorkspace();
   const [decisions, setDecisions] = useState<readonly ProjectDecision[]>(() =>
     readProjectDecisions(projectId),
@@ -107,11 +115,7 @@ export default function ProjectDecisionsPage() {
       ? decisions
       : decisions.filter(({ status }) => status === filter);
 
-  function review(
-    id: string,
-    status: ReviewStatus,
-    note?: string,
-  ) {
+  function review(id: string, status: ReviewStatus, note?: string) {
     if (archived || !isProjectOwner) return;
     try {
       setDecisions(reviewProjectProposal(projectId, id, status, note));

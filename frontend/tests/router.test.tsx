@@ -9,33 +9,22 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { RouterProvider } from "react-router-dom";
+import { createMemoryRouter, Outlet, RouterProvider } from "react-router-dom";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "../src/app/App";
+import ServerProjectDecisions from "../src/pages/ServerProjectDecisions";
 import { router } from "../src/app/router";
 import {
   hasUnreadNotifications,
   receiveNotification,
 } from "../src/features/notifications/model/unreadNotifications";
 import { submitProjectProposal } from "../src/features/projects/model/projectDecisions";
-import {
-  readProjectAnalytics,
-  recordBacklogReview,
-  recordDecomposition,
-} from "../src/features/projects/model/projectAnalytics";
-import {
-  createItem,
-  emptyBacklog,
-  readBacklog,
-} from "../src/features/projects/model/taskBacklog";
-import {
-  listProjectDocuments,
-  storeProjectDocuments,
-} from "../src/features/projects/model/projectDocuments";
+import { readBacklog } from "../src/features/projects/model/taskBacklog";
+import { authSession } from "../src/features/account/authSession";
 
 beforeEach(() => {
-  vi.stubEnv("VITE_AUTH_MODE", "local-demo");
+  vi.stubEnv("MODE", "local-demo");
   vi.stubGlobal("indexedDB", new IDBFactory());
   localStorage.setItem(
     "team-ai.accounts",
@@ -492,195 +481,290 @@ it("keeps published structure read-only while allowing status changes", async ()
   ).toBe("true");
 });
 
-it("sends a multiline message and an attachment in the selected chat", async () => {
-  await router.navigate("/projects/example/chat");
-  render(<App />);
-  expect(
-    await screen.findByText("Demo chat. Replies are generated locally."),
-  ).toBeTruthy();
-  const picker = screen.getByLabelText("Chat documents");
-  const openPicker = vi.spyOn(picker, "click");
-  fireEvent.click(screen.getByRole("button", { name: "Attach documents" }));
-  expect(openPicker).toHaveBeenCalledOnce();
-  fireEvent.change(picker, {
-    target: { files: [new File(["Specification"], "project.txt")] },
-  });
-  const message = screen.getByRole<HTMLTextAreaElement>("textbox", {
-    name: "Message",
-  });
-  fireEvent.change(message, { target: { value: "First line\nSecond line" } });
-  await waitFor(() =>
-    expect(
-      screen.getByRole<HTMLButtonElement>("button", { name: "Send message" })
-        .disabled,
-    ).toBe(false),
-  );
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-  expect(screen.getByRole("log").textContent).toContain(
-    "First line\nSecond line",
-  );
-  expect(screen.getByRole("log").textContent).toContain("project.txt");
-  expect(message.value).toBe("");
-  expect(
-    screen.getByRole("status", { name: "Generating response" }),
-  ).toBeTruthy();
-  act(() => vi.advanceTimersByTime(1200));
-  expect(screen.getByRole("timer").textContent).toBe("1.2 s");
-  expect(screen.getByRole("log").textContent).toContain("Demo response.");
-  fireEvent.click(screen.getByRole("button", { name: "Stop generation" }));
-  expect(screen.queryByRole("timer")).toBeNull();
-  const stopped = screen.getByRole("log").textContent;
-  act(() => vi.advanceTimersByTime(6000));
-  expect(screen.getByRole("log").textContent).toBe(stopped);
-  expect(screen.getByRole("button", { name: "Send message" })).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-  const edit = screen.getByRole<HTMLTextAreaElement>("textbox", {
-    name: "Edit message",
-  });
-  expect(edit.value).toBe("First line\nSecond line");
-  expect(
-    screen.getByRole("list", { name: "Pending attachments" }).textContent,
-  ).toContain("project.txt");
-  fireEvent.change(edit, { target: { value: "Revised message" } });
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-  const log = screen.getByRole("log");
-  expect(log.textContent).not.toContain("First line");
-  expect(log.textContent).toContain("Revised message");
-  expect(log.textContent).toContain("project.txt");
-  expect(screen.getByRole("timer").textContent).toBe("0.0 s");
-  act(() => vi.advanceTimersByTime(6000));
-  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(readProjectAnalytics("example").answers.count).toBe(1);
-  expect(screen.getByRole("timer").textContent).toBe("0.0 s");
-  expect(screen.getAllByText("Revised message")).toHaveLength(1);
-  expect(log.textContent).not.toContain("Demo response.");
-  fireEvent.click(screen.getByRole("button", { name: "New chat" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Chat name" }), {
-    target: { value: "Design discussion" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Create chat" }));
-  expect(
-    screen.getByRole("heading", { name: "Design discussion" }),
-  ).toBeTruthy();
-  const dialogueSearch = screen.getByRole("searchbox", {
-    name: "Search dialogues",
-  });
-  fireEvent.change(dialogueSearch, { target: { value: "Design" } });
-  expect(screen.queryByRole("button", { name: "New chat 1" })).toBeNull();
-  fireEvent.click(
-    screen.getByRole("button", { name: "Clear search dialogues" }),
-  );
-  expect(dialogueSearch).toHaveProperty("value", "");
-  expect(document.activeElement).toBe(dialogueSearch);
-  expect(
-    screen.getByText("Demo chat. Replies are generated locally."),
-  ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "New chat 1" }));
-  expect(screen.getByRole("log").textContent).toContain("project.txt");
+it("creates a server chat, sends a question and displays the saved response and citation", async () => {
+  const sessionId = "00000000-0000-4000-8000-000000000001";
+  const operationId = "00000000-0000-4000-8000-000000000002";
+  const questionId = "00000000-0000-4000-8000-000000000003";
+  const answerId = "00000000-0000-4000-8000-000000000004";
+  const session = { id: sessionId, title: "Architecture" };
+  let created = false;
+  let sent = false;
+  const api = vi
+    .spyOn(authSession, "request")
+    .mockImplementation(async (schema, config) => {
+      let payload: unknown;
+      if (config.url.endsWith("/chat-sessions")) {
+        if (config.method === "POST") {
+          expect(config.data).toEqual({ title: "Architecture" });
+          created = true;
+          payload = session;
+        } else
+          payload = {
+            items: created ? [session] : [],
+            totalPages: created ? 1 : 0,
+          };
+      } else if (config.url.endsWith("/messages")) {
+        if (config.method === "POST") {
+          expect(config.data).toEqual({
+            question: "What database is approved?",
+          });
+          expect(config.headers?.["Idempotency-Key"]).toBeTruthy();
+          sent = true;
+          payload = { id: operationId, status: "queued", stage: "queued" };
+        } else
+          payload = {
+            items: sent
+              ? [
+                  {
+                    id: questionId,
+                    sequence: 1,
+                    sender: "user",
+                    content: "What database is approved?",
+                    operationId,
+                    citations: [],
+                  },
+                  {
+                    id: answerId,
+                    sequence: 2,
+                    sender: "assistant",
+                    content: "PostgreSQL 16.",
+                    replyToMessageId: questionId,
+                    citations: [
+                      {
+                        sourceId: sessionId,
+                        sourceVersionId: operationId,
+                        chunkId: questionId,
+                        title: "Database ADR",
+                        excerpt: "Use PostgreSQL 16.",
+                      },
+                    ],
+                  },
+                ]
+              : [],
+            totalPages: sent ? 1 : 0,
+          };
+      } else if (config.url.includes("/operations/")) {
+        payload = { id: operationId, status: "completed", stage: "completed" };
+      } else if (config.url.includes("/knowledge-sources/")) {
+        expect(config.params).toEqual({ chunkId: questionId });
+        payload = {
+          version: { title: "Database ADR", version: 2 },
+          chunk: { text: "Use PostgreSQL 16." },
+        };
+      } else throw new Error(config.url);
+      return schema.parse(payload);
+    });
+  try {
+    await router.navigate("/projects/example/chat");
+    const { unmount } = render(<App />);
+    await screen.findByText("Create a chat to ask about this project.");
+    fireEvent.click(screen.getByRole("button", { name: "New chat" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Chat name" }), {
+      target: { value: "Architecture" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create chat" }));
+    await screen.findByText("Ask a question about this project.");
+    fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
+      target: { value: "What database is approved?" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send message" }));
+    expect(await screen.findByText("PostgreSQL 16.")).toBeTruthy();
+    const citation = screen.getByText("Database ADR");
+    (citation.parentElement as HTMLDetailsElement).open = true;
+    fireEvent(citation.parentElement!, new Event("toggle"));
+    expect(await screen.findByText("Source version 2")).toBeTruthy();
+    unmount();
+    render(<App />);
+    expect(await screen.findByText("PostgreSQL 16.")).toBeTruthy();
+  } finally {
+    api.mockRestore();
+  }
 });
 
-it("shares project documents and their context settings across chats", async () => {
-  const project = "docs-example";
-  const specification = new File(["Specifications"], "project.txt");
-  await storeProjectDocuments(project, null, [specification]);
-  await storeProjectDocuments(project, "1", [new File(["Notes"], "notes.txt")]);
-  await storeProjectDocuments(project, "2", [new File(["Plan"], "plan.txt")]);
-  await storeProjectDocuments("another-project", null, [
-    new File(["Private"], "private.txt"),
-  ]);
-  await router.navigate(`/projects/${project}/chat`);
-  render(<App />);
-
-  fireEvent.click(await screen.findByRole("button", { name: "Project docs" }));
-  const projectDoc = await screen.findByRole("button", {
-    name: "Use project.txt in replies",
-  });
-  expect(
-    screen.getByRole("button", { name: "Use notes.txt in replies" }),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Use plan.txt in replies" }),
-  ).toBeTruthy();
-  expect(
-    screen.queryByRole("button", { name: "Use private.txt in replies" }),
-  ).toBeNull();
-  fireEvent.click(projectDoc);
-  await waitFor(() =>
-    expect(projectDoc.getAttribute("aria-pressed")).toBe("false"),
-  );
-
-  const stored = await listProjectDocuments(project);
-  expect(stored.find(({ name }) => name === "project.txt")?.enabled).toBe(
-    false,
-  );
-  expect(
-    stored.find(({ name }) => name === "project.txt")?.bytes.byteLength,
-  ).toBe(14);
-  fireEvent.click(screen.getByRole("button", { name: "Project docs" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
-    target: { value: "Check my document scope" },
-  });
-  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-  act(() => vi.advanceTimersByTime(6000));
-  expect(screen.getByRole("log").textContent).toContain(
-    "2 documents selected for context",
-  );
-  fireEvent.click(screen.getByRole("button", { name: "New chat" }));
-  fireEvent.click(screen.getByRole("button", { name: "Create chat" }));
-  fireEvent.click(screen.getByRole("button", { name: "Project docs" }));
-  expect(
-    screen
-      .getByRole("button", { name: "Use project.txt in replies" })
-      .getAttribute("aria-pressed"),
-  ).toBe("false");
-  expect(
-    screen.getByRole("button", { name: "Use notes.txt in replies" }),
-  ).toBeTruthy();
-  expect(
-    screen.getByRole("button", { name: "Use plan.txt in replies" }),
-  ).toBeTruthy();
-  fireEvent.click(screen.getByRole("button", { name: "Project docs" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Message" }), {
-    target: { value: "Check the next chat" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-  act(() => vi.advanceTimersByTime(6000));
-  expect(screen.getByRole("log").textContent).toContain(
-    "2 documents selected for context",
-  );
-});
-
-it("renders recorded proposal outcomes and project timings in Analytics", async () => {
-  const project = "analytics-example";
-  const accepted = createItem("epic", null, "Accepted epic");
-  const edited = createItem("epic", null, "Edited epic");
-  const rejected = createItem("epic", null, "Rejected epic");
-  recordDecomposition(project, [accepted], 1000, false);
-  recordDecomposition(project, [edited], 2000, false);
-  recordDecomposition(project, [rejected], 6000, false);
-  const draft = { ...emptyBacklog, items: [accepted, edited, rejected] };
-  const revised = {
-    ...draft,
-    items: [accepted, { ...edited, title: "Updated" }],
+it("replaces analytics across an SSE update and reports a lost connection", async () => {
+  const count = { value: null, measuredCount: 0, missingCount: 0 };
+  const outcome = { count: 0, ratio: null };
+  const snapshot = {
+    asOf: "1970-01-01T00:00:00Z",
+    revision: 0,
+    operations: [],
+    daily: [],
+    operationTotals: {
+      denominator: 0,
+      completed: 0,
+      failed: 0,
+      successRate: null,
+      meanDurationMs: count,
+      medianDurationMs: count,
+      inputTokens: count,
+      outputTokens: count,
+    },
+    finalReviews: {
+      denominator: 0,
+      accepted: outcome,
+      modified: outcome,
+      rejected: outcome,
+      correctionsCount: count,
+      meanActiveReviewMs: count,
+    },
   };
-  recordBacklogReview(project, draft, revised, true);
-  recordBacklogReview(project, revised, { ...revised, confirmed: true }, false);
-  await router.navigate(`/projects/${project}/analytics`);
-  render(<App />);
-  expect(
-    await screen.findByRole("heading", { name: "Local demo analytics" }),
-  ).toBeTruthy();
-  expect(screen.getByRole("row", { name: "#001 #002 #003" })).toBeTruthy();
-  expect(screen.getByText("6.00")).toBeTruthy();
-  expect(screen.getByText("3.00")).toBeTruthy();
-  expect(
-    screen.getByText("DAG cycle checks").parentElement?.textContent,
-  ).toContain("Cycles found 1");
-  expect(
-    screen.getByText("Answer generation time, s").parentElement?.textContent,
-  ).toContain("N/A");
+  let stream!: ReadableStreamDefaultController<Uint8Array>;
+  const api = vi
+    .spyOn(authSession, "request")
+    .mockImplementation(async (schema) => schema.parse(snapshot));
+  const open = vi.spyOn(authSession, "stream").mockImplementation(
+    async () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            stream = controller;
+          },
+        }),
+        {
+          headers: { "Content-Type": "text/event-stream" },
+        },
+      ),
+  );
+  const emit = (event: string, value: typeof snapshot) =>
+    stream.enqueue(
+      new TextEncoder().encode(
+        "id: example:" +
+          value.revision +
+          "\r\nevent: " +
+          event +
+          "\r\ndata: " +
+          JSON.stringify(value) +
+          "\r\n\r\n",
+      ),
+    );
+  try {
+    await router.navigate("/projects/example/analytics");
+    render(<App />);
+    await screen.findByText("Connecting to live updates…");
+    await waitFor(() => expect(open).toHaveBeenCalled());
+    await act(async () => emit("snapshot", snapshot));
+    expect(await screen.findByText("● Live updates connected")).toBeTruthy();
+    await act(async () =>
+      emit("update", {
+        ...snapshot,
+        revision: 1,
+        operationTotals: {
+          ...snapshot.operationTotals,
+          denominator: 1,
+          completed: 1,
+        },
+      }),
+    );
+    expect(
+      await screen.findByRole("heading", { name: "AI operations (1)" }),
+    ).toBeTruthy();
+    await act(async () => stream.close());
+    expect(await screen.findByText(/Connection lost/)).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "AI operations (1)" }),
+    ).toBeTruthy();
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(2), {
+      timeout: 2500,
+    });
+    expect(open.mock.calls[1]?.[2]).toBe("example:1");
+    await act(async () => emit("reset", { ...snapshot, revision: 2 }));
+    expect(
+      await screen.findByRole("heading", { name: "AI operations (0)" }),
+    ).toBeTruthy();
+  } finally {
+    api.mockRestore();
+    open.mockRestore();
+  }
+});
+
+it("displays the current server conflict result and model evidence for an ADR version", async () => {
+  const decisionId = "00000000-0000-4000-8000-000000000001";
+  const versionId = "00000000-0000-4000-8000-000000000002";
+  const checkId = "00000000-0000-4000-8000-000000000003";
+  const api = vi
+    .spyOn(authSession, "request")
+    .mockImplementation(async (schema, config) => {
+      const items = config.url.endsWith("/reviews")
+        ? []
+        : config.url.endsWith("/conflict-checks")
+          ? [
+              {
+                id: checkId,
+                operationId: checkId,
+                checkedAt: "2026-12-03T10:00:00Z",
+                result: "possible_conflict",
+                freshness: "current",
+                explanationStatus: "completed",
+                explanation:
+                  "The proposals choose incompatible storage engines.",
+                evidence: [
+                  {
+                    versionId,
+                    predictedClass: "conflict",
+                    score: 0.913,
+                    threshold: 0.75,
+                    modelVersion: "1.0",
+                    featureSchemaVersion: "pair-6145-v1",
+                    citation: {
+                      sourceId: decisionId,
+                      sourceVersionId: versionId,
+                      chunkId: checkId,
+                      title: "Approved storage ADR",
+                      excerpt: "Use PostgreSQL.",
+                    },
+                  },
+                ],
+              },
+            ]
+          : config.url.endsWith("/versions")
+            ? [
+                {
+                  id: versionId,
+                  version: 2,
+                  status: "proposed",
+                  title: "Storage",
+                  context: "Application persistence",
+                  decision: "Use a document database",
+                  rationale: "Flexible schema",
+                },
+              ]
+            : [
+                {
+                  id: decisionId,
+                  title: "Storage",
+                  decisionKey: "ADR-0001",
+                  revision: 1,
+                  latestVersionId: versionId,
+                },
+              ];
+      return schema.parse({ items, totalPages: 1 });
+    });
+  const memoryRouter = createMemoryRouter([
+    {
+      element: <Outlet context={{ archived: false }} />,
+      children: [
+        {
+          index: true,
+          element: <ServerProjectDecisions projectId="example" />,
+        },
+      ],
+    },
+  ]);
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={memoryRouter} />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(/Possible conflict/)).toBeTruthy();
+    expect(
+      screen.getByText("The proposals choose incompatible storage engines."),
+    ).toBeTruthy();
+    expect(screen.getByText(/0\.913.*0\.75.*pair-6145-v1/)).toBeTruthy();
+    expect(screen.getByText("Approved storage ADR")).toBeTruthy();
+  } finally {
+    api.mockRestore();
+  }
 });
 
 it("opens Decisions with a collapsed sidebar and mutually exclusive filters", async () => {
