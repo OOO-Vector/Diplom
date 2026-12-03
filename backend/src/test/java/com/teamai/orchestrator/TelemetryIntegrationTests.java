@@ -2,20 +2,31 @@ package com.teamai.orchestrator;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
-import ch.qos.logback.core.read.ListAppender;
+import ch.qos.logback.core.AppenderBase;
 import com.teamai.orchestrator.infrastructure.telemetry.RequestTelemetry;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class TelemetryIntegrationTests extends ProjectApiTestSupport {
     private static final String SCRAPE_TOKEN = UUID.randomUUID().toString() + UUID.randomUUID();
+    private final HttpClient http = HttpClient.newHttpClient();
+    @LocalServerPort int port;
 
     @DynamicPropertySource
     static void enableMetrics(DynamicPropertyRegistry registry) {
@@ -24,39 +35,56 @@ class TelemetryIntegrationTests extends ProjectApiTestSupport {
         registry.add("management.endpoints.web.exposure.include", () -> "prometheus");
     }
 
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path))
+                .timeout(Duration.ofSeconds(10));
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
+        return http.send(request.GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+
     @Test
     void scrapeRequiresDedicatedCredentialAndContainsBoundedLabels() throws Exception {
         var user = actor();
-        mvc.perform(as(user, get("/api/v1/users/me"))).andExpect(result -> assertEquals(200, result.getResponse().getStatus()));
-        for (var request : java.util.List.of(get("/actuator/prometheus"),
-                as(user, get("/actuator/prometheus")),
-                get("/actuator/prometheus").header("Authorization", "Bearer " + SCRAPE_TOKEN, "Bearer other"))) {
-            assertEquals(403, mvc.perform(request).andReturn().getResponse().getStatus());
+        var bearer = "Bearer " + tokens.issue(user.getId());
+        assertEquals(200, send(request("/api/v1/users/me").header("Authorization", bearer)).statusCode());
+        var path = "/actuator/prometheus";
+        for (var supplied : java.util.List.of(request(path), request(path).header("Authorization", bearer),
+                request(path).headers("Authorization", "Bearer " + SCRAPE_TOKEN, "Authorization", "Bearer other"))) {
+            assertEquals(403, send(supplied).statusCode());
         }
-        var scrape = mvc.perform(get("/actuator/prometheus").header("Authorization", "Bearer " + SCRAPE_TOKEN))
-                .andReturn().getResponse();
-        assertEquals(200, scrape.getStatus());
-        assertTrue(scrape.getContentAsString().contains("jvm_memory_used_bytes"));
-        assertTrue(scrape.getContentAsString().contains("http_server_requests_seconds_count"));
-        assertTrue(scrape.getContentAsString().contains("teamai_analytics_sse_active"));
-        assertFalse(scrape.getContentAsString().contains(SCRAPE_TOKEN));
-        assertFalse(scrape.getContentAsString().contains(user.getId().toString()));
+        var scrape = send(request(path).header("Authorization", "Bearer " + SCRAPE_TOKEN));
+        assertEquals(200, scrape.statusCode());
+        assertTrue(scrape.body().contains("jvm_memory_used_bytes"));
+        assertTrue(scrape.body().contains("http_server_requests_seconds_count"));
+        assertTrue(scrape.body().contains("teamai_analytics_sse_active"));
+        assertFalse(scrape.body().contains(SCRAPE_TOKEN));
+        assertFalse(scrape.body().contains(user.getId().toString()));
     }
 
     @Test
     void rejectionAndRequestLogShareGeneratedCorrelationWithoutRequestSecrets() throws Exception {
         var logger = (Logger) LoggerFactory.getLogger(RequestTelemetry.class);
-        var sink = new ListAppender<ILoggingEvent>();
+        var events = new LinkedBlockingQueue<ILoggingEvent>();
+        var sink = new AppenderBase<ILoggingEvent>() {
+            @Override
+            protected void append(ILoggingEvent event) {
+                event.prepareForDeferredProcessing();
+                events.offer(event);
+            }
+        };
         sink.start();
         logger.addAppender(sink);
         try {
-            var response = mvc.perform(get("/api/v1/users/me").queryParam("secret", "private_query_marker")
+            var response = send(request("/api/v1/users/me?secret=private_query_marker")
                     .header("Authorization", "Bearer private_header_marker")
-                    .header("X-Correlation-ID", "untrusted_header_marker")).andReturn().getResponse();
-            assertEquals(401, response.getStatus());
-            var correlation = response.getHeader("X-Correlation-ID");
-            assertEquals(correlation, json.readTree(response.getContentAsString()).path("correlationId").asString());
-            var event = sink.list.getFirst();
+                    .header("X-Correlation-ID", "untrusted_header_marker"));
+            assertEquals(401, response.statusCode());
+            var correlation = response.headers().firstValue("X-Correlation-ID").orElseThrow();
+            assertEquals(correlation, json.readTree(response.body()).path("correlationId").asString());
+            var event = events.poll(5, TimeUnit.SECONDS);
+            assertNotNull(event);
             assertEquals(correlation, event.getMDCPropertyMap().get("correlationId"));
             var recorded = event.getFormattedMessage() + event.getKeyValuePairs() + event.getMDCPropertyMap();
             assertFalse(recorded.contains("private_query_marker"));

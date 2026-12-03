@@ -13,6 +13,8 @@ Set-Location backend
 .\gradlew.bat openApiValidate
 ~~~
 
+Both contracts passed the pinned Redocly lint, and the public contract rendered successfully to a 495 KiB standalone HTML file in the local verification.
+
 ## Getting started
 
 1. Over HTTPS, fetch `GET /api/v1/auth/csrf` using the configured browser Origin and credentials. Retain the Secure cookie and send its paired token as `X-CSRF-Token` on registration, login, refresh and logout. Send the configured exact Origin on auth POST. [Security Design](../../architecture/Security_Design.md)

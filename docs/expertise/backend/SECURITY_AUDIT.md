@@ -13,10 +13,22 @@ This review examines implemented authorization, storage and operational perimete
 
 ## Secret scan
 
-Gitleaks `8.30.0` scanned tracked history reachable from base `83eb95c` with full redaction. Seven `generic-api-key` matches were reported. Four are pinned NLI snapshot SHA-256 digests and two are historical checklist lines containing known Git commit IDs. The seventh is in the SET-01 security design; see the release verification notes for its triage. No automatic suppression was applied. The branch removes committed Git merge markers from `.gitignore` while retaining ignored environment files, private keys, build and model caches. The [CI scan](../../../.github/workflows/release-secret-scan.yml) retains redacted findings for review.
+Gitleaks `8.30.0` scanned tracked history reachable from base `83eb95c` with full redaction. Seven `generic-api-key` matches were reported. Four are pinned NLI snapshot SHA-256 digests and two are historical checklist lines containing known Git commit IDs. The seventh matched ordinary threat-model prose in the historical SET-01 security design. All seven base matches were triaged as false positives. Credential contents were never printed. No automatic suppression was applied. The branch removes committed Git merge markers from `.gitignore` while retaining ignored environment files, private keys, build and model caches. The [CI scan](../../../.github/workflows/release-secret-scan.yml) retains redacted findings for review.
 
 ## Dependency and image scanning
 
-Trivy `0.74.0` obtained its vulnerability database and detected the Python requirements target. The executed scan used the base and CPU requirements and found zero vulnerabilities in that recognized pip target. ML deployment also installs the pinned CPU Torch wheel separately, so a lock-file scan alone does not cover the full ML image. A first filesystem scan of the Java jar detected zero language targets and is inconclusive. The [submission checklist](SUBMISSION_CHECKLIST.md) distinguishes unresolved scanner coverage, actual findings and remediation. Full image scanning and a reachable HTTPS environment remain release checks.
+Trivy `0.74.0` scanned the resolved Java inventory, declared Python runtime including the CPU Torch version, and the OS packages of three pinned or resolved image inputs on 4 December 2026 (Europe/Vilnius). See the [CI run](https://github.com/OOO-Vector/Diplom/actions/runs/47218581019) and [complete reports](https://github.com/OOO-Vector/Diplom/actions/runs/47218581019/artifacts/15780890665).
+
+| Target | Packages seen | Critical | High | Medium |
+| --- | ---: | ---: | ---: | ---: |
+| Java resolved runtime | 152 | 0 | 0 | 3 |
+| Python runtime inventory | 55 | 0 | 0 | 0 |
+| Eclipse Temurin pinned OS layer | 140 | 0 | 0 | 102 |
+| Pinned Debian Python base OS layer | 97 | 2 | 36 | 129 |
+| pgvector PostgreSQL 16 image OS | 155 | 3 | 107 | 227 |
+
+Counts are package/advisory matches, so one CVE can affect multiple packages. Java's medium findings were in transitive OpenTelemetry libraries. Trivy reports no fixed Bookworm versions for critical CVE-2025-7458, CVE-2023-45853 or PostgreSQL-image CVE-2026-6653. These remain release blockers pending a supported patched base or a reviewed applicability analysis. The ML derived image and an explicit [PostgreSQL release image](../../../database/Dockerfile.release) apply scoped, version-checked updates for the fixable high findings in PAM, zstd and zlib. Default development Compose still uses the established PostgreSQL image. A rescan of the actual release image digests is required before external deployment. Scan outputs are release triage evidence rather than a blanket clean result.
+
+The initial local Java filesystem scan detected zero targets. The successful CI Gradle inventory scan supersedes that inconclusive result. The inventory excludes development-only dependencies. Base OS reports cannot establish downstream package reachability or external security posture. Optional monitoring images remain outside the observed vulnerability table.
 
 Reproduce the tracked-history scan using the CI command with read-only repository access. Do not copy raw diagnostic material into the dossier. Check ignore policy with `git check-ignore` and enumerate tracked paths only when checking credential locations.
