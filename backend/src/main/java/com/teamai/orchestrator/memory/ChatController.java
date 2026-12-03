@@ -2,6 +2,7 @@ package com.teamai.orchestrator.memory;
 
 import com.teamai.orchestrator.core.application.CoreException;
 import com.teamai.orchestrator.infrastructure.security.ApiProblems;
+import com.teamai.orchestrator.operations.AssistantRateLimit;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -72,7 +73,10 @@ class ChatController {
     @ExceptionHandler(CoreException.class)
     ResponseEntity<?> problem(CoreException error) {
         var response=response(error.status()).contentType(MediaType.APPLICATION_PROBLEM_JSON);
-        if (error.status()==429) response.header("Retry-After","1");
+        if (error.status()==429) {
+            long retryAfter=error instanceof AssistantRateLimit.Limited limited ? limited.retryAfterSeconds() : 1;
+            response.header("Retry-After",Long.toString(retryAfter));
+        }
         return response.body(problems.body(error.status(),error.code(),error.getMessage()));
     }
 

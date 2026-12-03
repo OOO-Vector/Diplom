@@ -1,0 +1,1 @@
+Decision explanation and comparison. Summarize the documented decision or compare the cited decisions by scope, rationale and applicability. State where evidence is incomplete. Do not classify a conflict, override EXP-15, or resolve or approve a decision.

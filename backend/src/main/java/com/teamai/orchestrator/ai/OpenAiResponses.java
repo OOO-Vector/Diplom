@@ -47,10 +47,21 @@ final class OpenAiResponses {
 
     record Template(String name,String prompt,JsonNode schema) {
         static Template load(String name) {
-            try (var prompt=resource(name+".txt"); var schema=resource(name+".json")) {
-                return new Template(name,new String(prompt.readAllBytes(),StandardCharsets.UTF_8),JSON.readTree(schema));
+            return load(name, null, name);
+        }
+
+        static Template load(String name,String policy,String schemaName) {
+            try (var schema=resource(schemaName+".json")) {
+                String instructions=policy==null ? prompt(name) : prompt(policy).stripTrailing()+"\n\n"+prompt(name);
+                return new Template(name,instructions,JSON.readTree(schema));
             } catch (IOException e) {
                 throw new IllegalStateException("Cannot load checked-in provider template",e);
+            }
+        }
+
+        private static String prompt(String name) throws IOException {
+            try (var text=resource(name+".txt")) {
+                return new String(text.readAllBytes(),StandardCharsets.UTF_8);
             }
         }
 

@@ -2375,7 +2375,7 @@ paths:
       tags: ["Operations"]
       operationId: "retryProjectOperation"
       summary: "Retry project operation"
-      description: "Create a new linked attempt for a retryable failed AI operation. Only the original active actor can retry. GitHub publication retries use the reconciliation resource. A retried chat answer links to the original question even if newer messages exist. No request body. Replay returns the original acceptance even after settlement."
+      description: "Create a new linked attempt for a retryable failed AI operation. Only the original active actor can retry. GitHub publication retries use the reconciliation resource. A retried chat answer links to the original question even if newer messages exist. New chat retries use the assistant request-rate quota. No request body. Replay returns the original acceptance even after settlement."
       security:
         - bearerAuth: []
       x-implementation-status: "IMPLEMENTED"
@@ -4417,7 +4417,7 @@ paths:
       tags: ["Chat"]
       operationId: "askChatQuestion"
       summary: "Ask chat question"
-      description: "Persist a question and enqueue its answer in one transaction. When sourceIds is present, restrict to those active project sources. At most one unfinished answer per session. Retry through the failed operation without inserting another question."
+      description: "Persist a question and enqueue its answer in one transaction. When sourceIds is present, restrict to those active project sources. At most one unfinished answer per session. The JSON body limit is 256 KiB and question is 1–4,000 Unicode code points with nonblank content. Only the private session owner with active project access can submit. Matching idempotent replays reuse the accepted operation and bypass the request-rate quota. New requests are limited per authenticated user, per project and globally. On 429, wait for the Retry-After interval. Retry through the failed operation without inserting another question."
       security:
         - bearerAuth: []
       x-implementation-status: "IMPLEMENTED"
@@ -6630,6 +6630,7 @@ components:
         answerStatus:
           type: "string"
           enum: ["grounded","insufficient_context"]
+          description: "An assistant answer is grounded with exact authorized citations or explicitly insufficient with no citations. Failed generation is reported by the operation."
         citations:
           type: "array"
           items: {"$ref":"#/components/schemas/SourceCitation"}
@@ -6663,7 +6664,9 @@ components:
           format: "int32"
           minimum: 0
     ChatQuestionInput:
-      example: {question: "Which database network does this project use?"}
+      example:
+        question: "Which database network does this project use?"
+        sourceIds: ["93e70d43-2966-4d15-b8e0-b7228c2f12c9"]
       type: "object"
       additionalProperties: false
       required: ["question"]

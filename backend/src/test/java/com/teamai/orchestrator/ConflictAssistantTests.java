@@ -812,6 +812,153 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM chat_messages WHERE reply_to_message_id=?",Integer.class,oldQuestion));
     }
 
+    @Test void chatRejectsMalformedRequestsAndLogsOnlyOperationalMetadataForUnicode() throws Exception {
+        var owner=actor();
+        var peer=actor();
+        UUID project=create(owner);
+        fixtureMember(project,peer);
+        Source source=imported(owner,project);
+        var session=session(owner,project);
+        var messages=session+"/messages";
+        for (String invalid : List.of("", " \u00a0 ", "🧪".repeat(4001))) {
+            check(as(owner,body(post(messages).header("Idempotency-Key",key()),Map.of("question",invalid))),400);
+        }
+        check(as(owner,post(messages).header("Idempotency-Key",key()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"question\":\"first\",\"question\":\"second\"}")),400);
+        check(as(owner,post(messages).header("Idempotency-Key",key()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"question\":")),400);
+        check(as(owner,post(messages).header("Idempotency-Key",key()).contentType(MediaType.APPLICATION_JSON)
+                .content(new byte[256*1024+1])),413);
+        var invalidId=project(project)+"/chat-sessions/not-a-uuid/messages";
+        check(as(owner,body(post(invalidId).header("Idempotency-Key",key()),Map.of("question","Question"))),400);
+        check(as(peer,body(post(messages).header("Idempotency-Key",key()),Map.of("question","Question"))),404);
+
+        var logger=(ch.qos.logback.classic.Logger)org.slf4j.LoggerFactory.getLogger(
+                "com.teamai.orchestrator.memory.ChatAnswerHandler");
+        var sink=new ch.qos.logback.core.read.ListAppender<ch.qos.logback.classic.spi.ILoggingEvent>();
+        sink.start();
+        logger.addAppender(sink);
+        try {
+            var question="Как лучше восстановить базу 🧪? PRIVATE_INPUT_FIXTURE";
+            var job=askText(owner,session,source,question);
+            run();
+            var history=completed(owner,job).get("items");
+            assertEquals(2,history.size());
+            assertEquals(question,history.get(0).get("content").asString());
+            assertEquals("Fixture answer for "+question,history.get(1).get("content").asString());
+            var line=sink.list.getFirst().getFormattedMessage();
+            assertFalse(line.contains("PRIVATE_INPUT_FIXTURE"));
+            assertFalse(line.contains("Verified requirements"));
+            assertFalse(line.contains(owner.getId().toString()));
+            var event=json.readTree(line);
+            assertEquals(job.id.toString(),event.path("operationId").asString());
+            assertEquals(event.path("operationId"),event.path("correlationId"));
+            assertEquals("assistant_guidance_v2",event.path("promptTemplate").asString());
+            assertEquals("grounded",event.path("outcome").asString());
+            assertEquals("fixture-v1",event.path("model").asString());
+            assertEquals(1,event.path("retrievalResultCount").asInt());
+            assertEquals(5,event.path("inputTokens").asInt());
+            assertEquals(2,event.path("outputTokens").asInt());
+        } finally {
+            logger.detachAppender(sink);
+            sink.stop();
+        }
+    }
+
+    @Test void assistantRateLimitDoesNotChargeReplayOrPersistRejectedQuestion() throws Exception {
+        var owner=actor();
+        var peer=actor();
+        UUID project=create(owner);
+        fixtureMember(project,peer);
+        var session=session(owner,project);
+        var replayKey=key();
+        var original=ask(owner,session,replayKey,null);
+        run();
+        for (int i=1;i<8;i++) {
+            ask(owner,session,key(),null);
+            run();
+        }
+        var limited=check(as(owner,body(post(session+"/messages").header("Idempotency-Key",key()),
+                Map.of("question","One more question"))),429);
+        assertEquals("RATE_LIMITED",json(limited).path("code").asString());
+        long seconds=Long.parseLong(limited.getHeader("Retry-After"));
+        assertTrue(seconds>=1 && seconds<=60);
+        assertEquals(original,ask(owner,session,replayKey,null));
+        assertEquals(16,json(check(as(owner,get(session+"/messages")),200)).get("items").size());
+        var other=ask(peer,session(peer,project),key(),null);
+        run();
+        completed(peer,other);
+    }
+
+    @Test void tenAuthenticatedClientsKeepPrivateAnswersAndOneSlowAttemptLeavesCapacity() throws Exception {
+        record Client(User actor,String session,Source source) {}
+        var clients=new java.util.ArrayList<Client>();
+        for (int group=0;group<2;group++) {
+            var owner=actor();
+            UUID project=create(owner);
+            var source=imported(owner,project);
+            clients.add(new Client(owner,session(owner,project),source));
+            for (int i=0;i<4;i++) {
+                var member=actor();
+                fixtureMember(project,member);
+                clients.add(new Client(member,session(member,project),source));
+            }
+        }
+        var gate=new CountDownLatch(1);
+        var slowEntered=new CountDownLatch(1);
+        var release=new CountDownLatch(1);
+        var attempts=new AtomicInteger();
+        control.onAnswer=()->{
+            if (attempts.getAndIncrement()!=0) return;
+            slowEntered.countDown();
+            try {
+                assertTrue(release.await(10,TimeUnit.SECONDS));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                throw new IllegalStateException("Fixture attempt interrupted");
+            }
+        };
+        long started=System.nanoTime();
+        try (var pool=Executors.newVirtualThreadPerTaskExecutor()) {
+            var submissions=new java.util.ArrayList<java.util.concurrent.Future<Submitted>>();
+            for (int i=0;i<clients.size();i++) {
+                var client=clients.get(i);
+                String question="Fixture private question "+i;
+                submissions.add(pool.submit(()->{
+                    assertTrue(gate.await(5,TimeUnit.SECONDS));
+                    return askText(client.actor(),client.session(),client.source(),question);
+                }));
+            }
+            gate.countDown();
+            var jobs=new java.util.ArrayList<Submitted>();
+            for (var submission : submissions) jobs.add(submission.get(20,TimeUnit.SECONDS));
+            long acceptance=TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started);
+            assertEquals("queued",operation(clients.getFirst().actor(),jobs.getFirst()).path("status").asString());
+            var slow=pool.submit(()->{ run(); return true; });
+            try {
+                assertTrue(slowEntered.await(5,TimeUnit.SECONDS));
+                assertTrue(pool.submit(()->operations.dispatchOne(UUID.randomUUID())).get(5,TimeUnit.SECONDS));
+                assertFalse(slow.isDone());
+            } finally {
+                release.countDown();
+            }
+            assertTrue(slow.get(10,TimeUnit.SECONDS));
+            for (int i=2;i<clients.size();i++) run();
+            for (int i=0;i<clients.size();i++) {
+                var client=clients.get(i);
+                var history=completed(client.actor(),jobs.get(i)).path("items");
+                assertEquals(2,history.size());
+                assertEquals("Fixture answer for Fixture private question "+i,history.get(1).path("content").asString());
+            }
+            check(as(clients.get(1).actor(),get(jobs.getFirst().path())),404);
+            System.out.printf("assistant_fixture_smoke users=%d accepted=%d complete=%d failed=0 limited=0 "
+                            +"allAcceptedMs=%d allObservedMs=%d%n",clients.size(),jobs.size(),attempts.get(),
+                    acceptance,TimeUnit.NANOSECONDS.toMillis(System.nanoTime()-started));
+        } finally {
+            release.countDown();
+        }
+    }
+
     private List<String> historyText() {
         return control.lastQuestion.history().stream().map(AiProviders.ConversationTurn::text).toList();
     }

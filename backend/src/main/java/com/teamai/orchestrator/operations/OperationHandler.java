@@ -70,14 +70,14 @@ public interface OperationHandler {
             output = sum(output, outputTokens);
         }
 
-        synchronized Counts snapshot() { return new Counts(input, output, provider, model); }
+        public synchronized Counts snapshot() { return new Counts(input, output, provider, model); }
 
         private static Integer sum(Integer current, Integer reported) {
             if (reported == null || reported < 0) return current;
             return current == null ? reported : Math.addExact(current, reported);
         }
 
-        record Counts(Integer input, Integer output, String provider, String model) {
+        public record Counts(Integer input, Integer output, String provider, String model) {
             Counts plus(Result result) {
                 return new Counts(sum(input,result.inputTokens()),sum(output,result.outputTokens()),
                         provider==null?result.provider():provider,model==null?result.model():model);
@@ -129,7 +129,7 @@ public interface OperationHandler {
             super("Operation handler failed");
             this.code = Objects.requireNonNull(code);
         }
-        FailureCode code() { return code; }
+        public FailureCode code() { return code; }
     }
 
     Kind kind();

@@ -41,10 +41,11 @@ public class Operations {
     private final int lease;
     private final int deadlineMillis;
     private final OperationExecution execution;
+    private final AssistantRateLimit assistantRate;
 
     Operations(OperationStore store, ProjectAccess access, List<OperationHandler> configured,
                GitHubPublicationRecovery publicationRecovery,
-               PlatformTransactionManager manager, OperationExecution execution,
+               PlatformTransactionManager manager, OperationExecution execution, AssistantRateLimit assistantRate,
                @Value("${teamai.operations.project-limit:8}") int projectLimit,
                @Value("${teamai.operations.global-limit:100}") int globalLimit,
                @Value("${teamai.operations.max-attempts:3}") int attempts,
@@ -59,6 +60,7 @@ public class Operations {
         this.lease = lease;
         this.deadlineMillis = deadlineMillis;
         this.execution = execution;
+        this.assistantRate = assistantRate;
         if (deadlineMillis < 1 || deadlineMillis + 500L > lease * 1000L)
             throw new IllegalArgumentException("Execution deadline must end at least 500 ms before the lease");
         if (projectLimit < 1 || globalLimit < projectLimit || attempts < 1 || attempts > 100 || lease < 1 || lease > 3600)
@@ -146,6 +148,7 @@ public class Operations {
             var stored = store.reservation(project, actor, input.kind(), targetType, target, key).orElseThrow();
             return replay(project, stored, digest);
         }
+        if (input.kind() == Kind.context_chat) assistantRate.admit(actor, project);
         store.enqueue(id, project, actor, input, retryOf, attempts);
         return accepted(store.ai(project, id).orElseThrow());
     }
