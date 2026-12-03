@@ -12,6 +12,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
+@org.springframework.test.context.TestPropertySource(properties="teamai.analytics.processor-enabled=false")
 public abstract class PostgresTestSupport {
     static final KeyPair KEYS;
     static final Path PRIVATE_KEY, PUBLIC_KEY;
@@ -65,6 +66,8 @@ public abstract class PostgresTestSupport {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        // Test contexts share one disposable database. Only the test that owns a job dispatches it.
+        registry.add("teamai.operations.worker-enabled", () -> "false");
         registry.add("spring.datasource.url", DATABASE::getJdbcUrl);
         registry.add("spring.datasource.username", () -> "team_ai_app");
         registry.add("spring.datasource.password", () -> APP_PASSWORD);

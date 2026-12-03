@@ -17,14 +17,20 @@ class AnalyticsSchemaTests {
             String project=UUID.randomUUID().toString(), operation=UUID.randomUUID().toString();
             String original;
             try (var c=admin(db)) {
+                c.setAutoCommit(false);
                 String owner=createUser(c);
                 original=checksums(c);
-                sql(c,"INSERT INTO projects(id,name,created_by) VALUES ('"+project+"','Analytics fixture','"+owner+"')");
+                sql(c,"""
+                    INSERT INTO projects(id,name,created_by,status,created_at,updated_at)
+                    VALUES ('%1$s','Analytics fixture','%2$s','active',now(),now());
+                    INSERT INTO project_members(project_id,user_id,role,joined_at) VALUES ('%1$s','%2$s','owner',now());
+                    """.formatted(project,owner));
                 sql(c,"""
                     INSERT INTO ai_operations(id,project_id,initiated_by,operation_type,status,created_at,started_at,finished_at,input_tokens)
                     VALUES ('%s','%s','%s','context_chat','completed',TIMESTAMPTZ '2022-01-01',TIMESTAMPTZ '2022-01-01',
                       TIMESTAMPTZ '2022-01-02',21)
                     """.formatted(operation,project,owner));
+                c.commit();
             }
             migrate(db,null);
             migrate(db,null);

@@ -43,7 +43,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 @SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(AnalyticsIntegrationTests.Fixture.class)
-@TestPropertySource(properties={"teamai.operations.worker-enabled=false"})
+@TestPropertySource(properties="teamai.analytics.processor-enabled=true",inheritProperties=false)
 @DirtiesContext(classMode=DirtiesContext.ClassMode.AFTER_CLASS)
 class AnalyticsIntegrationTests extends ProjectApiTestSupport {
     @LocalServerPort int port;
