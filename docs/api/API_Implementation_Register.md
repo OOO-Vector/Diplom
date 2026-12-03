@@ -14,7 +14,7 @@ API-G01 database persistence is available through migration 014 for DB-OPS (#32)
 | Operations | 2 | 0 | 0 | 0 |
 | Planning | 10 | 1 | 0 | 0 |
 | GitHub | 10 | 0 | 0 | 0 |
-| Memory | 0 | 0 | 14 | 0 |
+| Memory | 11 | 1 | 2 | 0 |
 | Conflict | 0 | 0 | 3 | 0 |
 | Chat | 0 | 3 | 2 | 0 |
 | Analytics | 0 | 0 | 1 | 0 |
@@ -58,18 +58,18 @@ GitHub exposes ten operations backed by Liquibase 017 and the durable jobs worke
 | listGitHubIssueMappings | GET {project}/github/issue-mappings | IMPLEMENTED | API-G03 | FR-GIT-005, FR-GIT-006 |
 | startGitHubReconciliation | POST {project}/github/reconciliations | IMPLEMENTED | API-G01, API-G03 | FR-GIT-006, FR-GIT-007, FR-GIT-008, FR-GIT-009, FR-GIT-010, FR-GIT-011 |
 | receiveGitHubWebhook | POST /api/v1/webhooks/github | IMPLEMENTED | API-G03 | FR-GIT-007, NFR-SEC-012 |
-| listKnowledgeSources | GET {project}/knowledge-sources | REQUIRES_SCHEMA_CHANGES | API-G05 | FR-MEM-001, FR-MEM-002, FR-MEM-012, FR-MEM-013 |
-| createKnowledgeSource | POST {project}/knowledge-sources | REQUIRES_SCHEMA_CHANGES | API-G01, API-G05 | FR-MEM-001, FR-MEM-002, FR-MEM-003, FR-MEM-004, FR-MEM-005, FR-MEM-012, FR-MEM-013 |
-| getKnowledgeSource | GET {project}/knowledge-sources/{sourceId} | REQUIRES_SCHEMA_CHANGES | API-G05 | FR-MEM-001, FR-MEM-002, FR-MEM-012, FR-MEM-013 |
-| listKnowledgeSourceVersions | GET {project}/knowledge-sources/{sourceId}/versions | REQUIRES_SCHEMA_CHANGES | API-G05 | FR-MEM-012, FR-MEM-013 |
-| getKnowledgeSourceVersion | GET {project}/knowledge-sources/{sourceId}/versions/{sourceVersionId} | REQUIRES_SCHEMA_CHANGES | API-G05 | FR-MEM-012, FR-MEM-013 |
-| indexKnowledgeSourceVersion | POST {project}/knowledge-sources/{sourceId}/versions/{sourceVersionId}/indexing-operations | REQUIRES_SCHEMA_CHANGES | API-G01, API-G05 | FR-MEM-003, FR-MEM-004, FR-MEM-005, FR-MEM-006, FR-MEM-012, FR-MEM-013, FR-MEM-014, FR-MEM-015 |
-| createDecision | POST {project}/decisions | REQUIRES_SCHEMA_CHANGES | API-G04, API-G05 | FR-MEM-007, FR-MEM-008 |
-| listDecisions | GET {project}/decisions | REQUIRES_SCHEMA_CHANGES | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
-| getDecision | GET {project}/decisions/{decisionId} | REQUIRES_SCHEMA_CHANGES | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
-| createDecisionVersion | POST {project}/decisions/{decisionId}/versions | REQUIRES_SCHEMA_CHANGES | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
-| listDecisionVersions | GET {project}/decisions/{decisionId}/versions | REQUIRES_SCHEMA_CHANGES | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
-| getDecisionVersion | GET {project}/decisions/{decisionId}/versions/{versionId} | REQUIRES_SCHEMA_CHANGES | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
+| listKnowledgeSources | GET {project}/knowledge-sources | IMPLEMENTED | API-G05 | FR-MEM-001, FR-MEM-002, FR-MEM-012, FR-MEM-013 |
+| createKnowledgeSource | POST {project}/knowledge-sources | IMPLEMENTED | API-G01, API-G05 | FR-MEM-001, FR-MEM-002, FR-MEM-003, FR-MEM-004, FR-MEM-005, FR-MEM-012, FR-MEM-013 |
+| getKnowledgeSource | GET {project}/knowledge-sources/{sourceId} | IMPLEMENTED | API-G05 | FR-MEM-001, FR-MEM-002, FR-MEM-012, FR-MEM-013 |
+| listKnowledgeSourceVersions | GET {project}/knowledge-sources/{sourceId}/versions | IMPLEMENTED | API-G05 | FR-MEM-012, FR-MEM-013 |
+| getKnowledgeSourceVersion | GET {project}/knowledge-sources/{sourceId}/versions/{sourceVersionId} | IMPLEMENTED | API-G05 | FR-MEM-012, FR-MEM-013 |
+| indexKnowledgeSourceVersion | POST {project}/knowledge-sources/{sourceId}/versions/{sourceVersionId}/indexing-operations | PLANNED | API-G01, API-G05 | FR-MEM-003, FR-MEM-004, FR-MEM-005, FR-MEM-006, FR-MEM-012, FR-MEM-013, FR-MEM-014, FR-MEM-015 |
+| createDecision | POST {project}/decisions | IMPLEMENTED | API-G04, API-G05 | FR-MEM-007, FR-MEM-008 |
+| listDecisions | GET {project}/decisions | IMPLEMENTED | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
+| getDecision | GET {project}/decisions/{decisionId} | IMPLEMENTED | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
+| createDecisionVersion | POST {project}/decisions/{decisionId}/versions | IMPLEMENTED | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
+| listDecisionVersions | GET {project}/decisions/{decisionId}/versions | IMPLEMENTED | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
+| getDecisionVersion | GET {project}/decisions/{decisionId}/versions/{versionId} | IMPLEMENTED | API-G04, API-G05 | FR-MEM-007, FR-MEM-008, FR-MEM-009, FR-MEM-010 |
 | reviewDecisionVersion | POST {project}/decisions/{decisionId}/versions/{versionId}/reviews | REQUIRES_SCHEMA_CHANGES | API-G04, API-G05, API-G06 | FR-MEM-009, FR-MEM-010, FR-CON-007, FR-CON-008, FR-CON-009, FR-CON-010, FR-CON-011 |
 | listDecisionReviews | GET {project}/decisions/{decisionId}/versions/{versionId}/reviews | REQUIRES_SCHEMA_CHANGES | API-G04, API-G06 | FR-MEM-009, FR-CON-007, FR-CON-008, FR-CON-009 |
 | startConflictCheck | POST {project}/decisions/{decisionId}/versions/{versionId}/conflict-checks | REQUIRES_SCHEMA_CHANGES | API-G01, API-G04, API-G05, API-G06 | FR-CON-001, FR-CON-002, FR-CON-003, FR-CON-004, FR-CON-005, FR-CON-006, FR-CON-010, FR-CON-011 |
@@ -86,3 +86,5 @@ GitHub exposes ten operations backed by Liquibase 017 and the durable jobs worke
 | predictDecisionConflict | POST /predict (internal) | PLANNED | — | FR-ML-002, FR-ML-006, FR-ML-008, FR-ML-009, FR-ML-011 |
 
 See [permissions and requirements beyond REST](API_Review.md), [schema gaps](API_Database_Mapping.md) and [resolved or pending decisions](API_Decisions.md).
+
+[Memory and ADR MVP](../architecture/Memory_ADR_MVP.md) implements source and proposal management. Indexing and the internal Context Engine run with an embedding provider. Hitting the explicit indexing route in the default deployment returns the documented 503. Review routes await MEM-02B and fresh conflict evidence.

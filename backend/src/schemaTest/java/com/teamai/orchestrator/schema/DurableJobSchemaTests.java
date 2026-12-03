@@ -140,8 +140,8 @@ class DurableJobSchemaTests {
             assertEquals(baselineHistory, fullHistory(c));
             assertEquals(legacyRows, legacyRows(c));
             assertEquals("1", count(c, "refresh_sessions", "id", legacySession));
-            assertEquals("18", scalar(c, "SELECT count(*) FROM databasechangelog"));
-            assertEquals("39", scalar(c, tableCount()));
+            assertEquals("20", scalar(c, "SELECT count(*) FROM databasechangelog"));
+            assertEquals("43", scalar(c, tableCount()));
             assertEquals("014-durable-jobs", scalar(c, "SELECT id FROM databasechangelog WHERE orderexecuted=14"));
             assertEquals("1", scalar(c, """
                 SELECT count(*) FROM outbox_events WHERE event_type='legacy.fixture'

@@ -54,12 +54,14 @@ class BacklogGraphTests {
 
     @Test void embeddingBoundaryRequiresFiniteCoordinatesAndBudgetStopsOnExpiry() throws Exception {
         var vector = new float[AiProviders.EMBEDDING_DIMENSIONS];
+        assertThrows(IllegalArgumentException.class,() -> new AiProviders.Embedding(vector));
+        vector[0]=1;
         var embedding = new AiProviders.Embedding(vector);
         vector[0] = Float.NaN;
         assertThrows(IllegalArgumentException.class,() -> new AiProviders.Embedding(vector));
         assertThrows(IllegalArgumentException.class,() -> new AiProviders.Embedding(new float[1]));
         float[] result = embedding.vector();
-        assertEquals(0f,result[0]);
+        assertEquals(1f,result[0]);
         result[1] = 4;
         assertEquals(0f,embedding.vector()[1]);
         AiProviders.Budget remaining = () -> Duration.ofSeconds(1);

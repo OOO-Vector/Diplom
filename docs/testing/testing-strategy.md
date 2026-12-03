@@ -194,3 +194,7 @@ Before tagging the final MVP release (`1.0.0`), the QA Coordinator and Team Lead
 3. Verified JaCoCo core backend line coverage $\ge 70.0\%$ (plus frontend and ML coverage reports attached).
 4. Zero open `S1` or `S2` defects.
 5. Usability study (`US-15`) and ML holdout evaluation (`NFR-ML-001`-`011`) completed and honestly documented with actual sample sizes and metrics.
+
+## Memory and ADR verification
+
+Run the backend quality pipeline with Docker. MemorySchemaTests upgrades populated 018 fixtures and exercises database invariants. MemoryIntegrationTests uses real PostgreSQL and pgvector and test-only embedding and decomposition providers. MemoryUnavailableTests checks the default provider-free behavior. KnowledgeTokensTests covers tokenizer bounds and reproducibility. Test provider results verify deterministic behavior and persistence contracts. Live provider evaluation remains separate.

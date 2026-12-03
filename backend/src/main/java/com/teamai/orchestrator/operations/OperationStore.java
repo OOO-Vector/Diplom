@@ -146,7 +146,15 @@ class OperationStore {
             """, project, actor, kind.name(), targetType, target, key, digest, path(project,id), id, kind.github()?null:id, kind.github()?id:null) == 1;
     }
 
-    void lockCapacity() { db.execute("SELECT pg_advisory_xact_lock(480142301)"); }
+    private static final long CAPACITY_LOCK=480142301;
+
+    void lockCapacity() { db.query("SELECT pg_advisory_xact_lock(?)",rs->{},CAPACITY_LOCK); }
+
+    boolean tryLockSystemIndexAdmission(UUID project) {
+        if (db.query("SELECT id FROM projects WHERE id=? FOR UPDATE SKIP LOCKED",(r,n)->uuid(r,"id"),project).isEmpty())
+            return false;
+        return Boolean.TRUE.equals(db.queryForObject("SELECT pg_try_advisory_xact_lock(?)",Boolean.class,CAPACITY_LOCK));
+    }
 
     long unfinished(UUID project) {
         return db.queryForObject("""
@@ -208,6 +216,13 @@ class OperationStore {
                 AND publication_job_id IS NOT DISTINCT FROM cast(? AS uuid)
                 AND operation_type='github_reconciliation' AND status IN ('queued','running'))
             """,Boolean.class,project,reconciliation.connectionId(),reconciliation.publicationId()));
+    }
+
+    boolean indexPreviouslyQueued(UUID project,Indexing input) {
+        return Boolean.TRUE.equals(db.queryForObject("""
+            SELECT EXISTS(SELECT 1 FROM ai_operations WHERE project_id=? AND source_version_id=?
+                AND operation_type='context_indexing' AND stage IS NOT NULL)
+            """,Boolean.class,project,input.versionId()));
     }
 
     boolean alreadyActive(UUID project, Input input) {

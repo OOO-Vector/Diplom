@@ -131,7 +131,7 @@ class BacklogSchemaTests {
             assertNull(scalar(c,"SELECT approved_by FROM backlogs WHERE id='"+legacy+"'"));
             assertEquals("approved:2:1",scalar(c,"SELECT status||':'||revision||':'||structure_revision FROM backlogs WHERE id='"+existingManagedBacklog+"'"));
             assertEquals("0",scalar(c,"SELECT count(*) FROM v_effective_backlog_reviews WHERE backlog_id='"+existingManagedBacklog+"'"));
-            assertEquals("18",scalar(c,"SELECT count(*) FROM databasechangelog"));
+            assertEquals("20",scalar(c,"SELECT count(*) FROM databasechangelog"));
         }
     }
 

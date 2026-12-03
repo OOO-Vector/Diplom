@@ -53,11 +53,28 @@ public final class AiProviders {
         Result<Embedding> embed(String text, Budget budget) throws Failure;
     }
 
+    /** Returns one embedding per input in the input order, with aggregate usage. */
+    @FunctionalInterface
+    public interface BatchEmbeddingProvider extends EmbeddingProvider {
+        Result<List<Embedding>> embedBatch(List<String> texts,Budget budget) throws Failure;
+
+        @Override default Result<Embedding> embed(String text,Budget budget) throws Failure {
+            var batch=embedBatch(List.of(text),budget);
+            if (batch==null || batch.value()==null || batch.value().size()!=1 || batch.value().getFirst()==null)
+                throw new Failure(Reason.INVALID_RESPONSE);
+            return new Result<>(batch.value().getFirst(),batch.provider(),batch.model(),batch.inputTokens(),batch.outputTokens());
+        }
+    }
+
     public record Embedding(float[] vector) {
         public Embedding {
             if (vector == null || vector.length != EMBEDDING_DIMENSIONS) throw new IllegalArgumentException("Invalid embedding size");
-            for (float value : vector)
+            boolean nonzero=false;
+            for (float value : vector) {
                 if (!Float.isFinite(value)) throw new IllegalArgumentException("Invalid embedding coordinate");
+                nonzero |= value!=0;
+            }
+            if (!nonzero) throw new IllegalArgumentException("Embedding has zero norm");
             vector = vector.clone();
         }
         @Override public float[] vector() { return vector.clone(); }
