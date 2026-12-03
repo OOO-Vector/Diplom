@@ -60,7 +60,12 @@ services:
     ports:
       - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
     volumes:
-      - "./backend/build/libs/orchestrator-0.0.1-SNAPSHOT.jar:/app/orchestrator.jar:ro"
+      - type: bind
+        source: ${BACKEND_JAR:-./backend/build/libs/orchestrator-0.0.1-SNAPSHOT.jar}
+        target: /app/orchestrator.jar
+        read_only: true
+        bind:
+          create_host_path: false
       - "${APP_KEY_DIRECTORY:-./.keys}:/app/keys:ro"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/team_ai_db

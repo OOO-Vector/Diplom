@@ -29,13 +29,54 @@ Configure PostgreSQL passwords and the application's RSA signing keys before sta
 
 Registration runs from the deployment operator account. It checks all fields at `/ready` from inside the service, then uses the existing database administration path to register the dataset and activate the exact model. It is idempotent and preserves historical rows. The dataset digest identifies the frozen dataset manifest, which stores the individual split hashes. The registered `trained_at` is the last recorded TensorBoard training event for EXP-15, `2026-12-03T17:06:45.096182Z`, rather than the packaging time. Registration refuses mismatched model or dataset metadata. The runtime application role retains read-only registry privileges.
 
+## Windows PowerShell deployment smoke
+
+Run from the repository root with PowerShell 7.4+, Docker Desktop using Linux containers, Docker Compose v2, JDK 21 and Python 3 on PATH. The script creates an isolated project named `teamai-ml-smoke`, bound only to localhost ports 18082 (Java) and 15434 (PostgreSQL). Use `-Project teamai-ml-smoke-<suffix> -BackendPort <port> -PostgresPort <port>` for another isolated project if either port is in use. Local DB credentials, signing files and a separate copy of the backend jar are stored under ignored `ml/local/<project>/`. Gradle can rebuild its own output without changing the bind-mounted jar. The workspace's normal Compose services and volumes are separate.
+
+```powershell
+# First run downloads the exact pinned Hugging Face snapshot into ml/local/nli-cache.
+pwsh -NoProfile -File ml/smoke-compose.ps1
+
+# Reuse an existing, complete snapshot. The runtime verifies all seven files.
+pwsh -NoProfile -File ml/smoke-compose.ps1 -UseCachedNli
+```
+
+The smoke builds the jar and CPU image, starts Compose with readiness bounded at 180 seconds, runs a separate Docker container with `--network none` and the read-only cache, verifies the exact ready and active model identities, and runs registration twice to check that the revision stays unchanged. It then verifies registration, CSRF/Origin login and bearer authentication using a disposable owner. The smoke explicitly carries the matching Secure CSRF cookie over the local loopback connection. This is a test transport for the isolated deployment. Real browser use requires HTTPS at the ingress and an exact allowed HTTPS Origin.
+
+To authorize the real embedding path, obtain a key scoped to the intended OpenAI project, then enter it interactively in the same PowerShell session. Avoid shell transcripts, debug dumps and `docker compose config` output while credentials are loaded.
+
+```powershell
+$env:OPENAI_API_KEY = Read-Host 'Authorized OpenAI key' -MaskInput
+try {
+    pwsh -NoProfile -File ml/smoke-compose.ps1 -UseCachedNli -RunLive
+} finally {
+    Remove-Item Env:OPENAI_API_KEY
+}
+```
+
+The live smoke sends only its disposable demo text. It creates a project and indexes one manual source with real embeddings. It checks the first ADR against an empty approved set, approves it through the Owner API with explicit insufficient-context acknowledgment, and waits for that exact approved version to become indexed. It then submits a second ADR and verifies a settled classification, one citation to the approved version, the frozen model identity and threshold, and the reported input tokens. It accepts either measured classification and prints identifiers and token counts for the evidence record. Operation and indexing polls are each capped at 100 seconds. Stop on provider errors and keep the returned operation ID or correlation ID. Repeated live runs make new provider calls.
+
+Stop the isolated services after use. This retains the database volume, cache and evidence.
+
+```powershell
+docker compose --env-file ml/local/teamai-ml-smoke/compose.env --project-name teamai-ml-smoke --profile ml stop
+```
+
+Without an authorized key the smoke reports the missing live verification explicitly. Local offline inference, registration and auth provide separate evidence.
+
 ## Request data and behavior
 
 The [private OpenAPI](../docs/api/ml-inference.openapi.yaml) defines `POST /predict`. The input includes `model`, `decisionA`, `decisionB`, `projectContext`, `vectorA`, and `vectorB`. A is the immutable currently approved version and B the immutable proposal. Send their decision-body texts. Shared context is the normalized context field of A followed, if distinct, by the context field of B, separated by a blank line. Each context contribution is capped at 2,000 Unicode code points. A repeated context is included once. No title, taxonomy, labels, IDs or synthetic applicability tags are added.
 
-Java normalizes line endings and uses the frozen Python whitespace rules. It sends both strings in an ordered OpenAI embedding batch using `Project context: {context}\nDecision: {body}`, then sends the same text fields and vectors to the private ML endpoint. Over-budget canonical inputs are rejected. The synthetic training context often contained authored scope clauses. Real ADR context can omit them, so the existing frozen scope extraction handles that case as exported. The private service receives bounded technical text and vectors with a 256 KiB body limit. It receives no user credentials, UUIDs, database credentials or OpenAI key. Access logging is disabled. Bearer credentials go only to the OpenAI API. ML HTTP requests use operation deadlines; native CPU work retains a slot until it exits even if a request is cancelled.
+Java normalizes line endings and uses the frozen Python whitespace rules. It sends both strings in an ordered OpenAI embedding batch using `Project context: {context}\nDecision: {body}`, then sends the same text fields and vectors to the private ML endpoint. Over-budget canonical inputs are rejected. The synthetic training context often contained authored scope clauses. Real ADR context can omit them, and content beyond the context cap is excluded. The frozen NLI tokenizer also truncates its inputs at 512 tokens. Cases where an omitted qualifier defines applicability can therefore behave differently from the synthetic examples. The exported scope extraction and threshold are unchanged. The private service receives bounded technical text and vectors with a 256 KiB body limit. It receives no user credentials, UUIDs, database credentials or OpenAI key. Access logging is disabled. Bearer credentials go only to the OpenAI API. ML HTTP requests use operation deadlines; native CPU work retains a slot until it exits even if a request is cancelled.
 
 Check `/ready` inside the container with `docker compose --profile ml exec -T ml-inference python -c "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:8000/ready').read().decode())"`. For an example request using controlled vectors and the real service, run the Java benchmark below. An unavailable or incompatible service fails the check. The application preserves finished classifications if an optional explanation fails. Existing approvals still enforce the model revision and approved-set generation.
+
+## Operation usage for analytics
+
+`inputTokens` and `outputTokens` are independently nullable reported subtotals. Conflict checks include the retrieval embedding, each pair's aggregate embedding batch once, and any reported explanation usage, including a returned explanation rejected during validation. Chat also includes its retrieval embedding and reported answer usage. The local ONNX/NLI classifier contributes no billed token report. A directly reported zero is meaningful. A missing measurement remains null when there are no reports for that direction, and a subtotal can be incomplete when only some calls reported usage. The existing provider/model fields identify the result producer, so ANL-01 should avoid attributing the entire subtotal to that model.
+
+The worker updates the subtotal in the same fenced settlement transaction as the attempt. Automatic retries add the reports from each settled attempt to the same operation. An explicit API retry creates a new operation with its own subtotal. Idempotent request replay adds no usage. A worker crash, lost lease or provider response that never arrives can leave the subtotal incomplete. These fields are observed usage, and do not provide billing reconciliation.
 
 ## Verification and performance
 
