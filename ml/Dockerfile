@@ -12,7 +12,7 @@ FROM base AS test
 COPY requirements-test.lock .
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-test.lock && python -m pip check
 COPY tests ./tests/
-CMD ["python", "-m", "pytest", "--cov=app", "--cov=runtime", "--cov-report=term-missing", "--cov-fail-under=70"]
+CMD ["python", "-m", "pytest", "--cov=app", "--cov=runtime", "--cov=model_identity", "--cov=preprocessing", "--cov-report=term-missing", "--cov-fail-under=70"]
 
 FROM base AS runtime
 COPY requirements-torch.lock .

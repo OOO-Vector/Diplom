@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="title description">
+<title id="title">Frozen dataset split and class balance</title>
+<desc id="description">Rows from the release manifest. Challenge is a separate sensitivity set.</desc>
+<rect width="760" height="330" fill="#f7fafc"/>
+<g font-family="system-ui, sans-serif" font-size="15" fill="#20354b">
+<text x="24" y="34" font-size="22" font-weight="700">Frozen dataset split and class balance</text>
+<text x="24" y="59" >Rows from the release manifest. Challenge is a separate sensitivity set.</text>
+<text x="135" y="91" >Class 0 (blue) and class 1 (teal). Count labels show exact values.</text>
+<text x="24" y="128" >Train</text>
+<rect x="130" y="110" width="224.00" height="22" fill="#1a4a77"/>
+<rect x="354" y="110" width="224.00" height="22" fill="#007570"/>
+<text x="589" y="127" >3,530 + 3,530</text>
+<text x="24" y="175" >Validation</text>
+<rect x="130" y="157" width="47.27" height="22" fill="#1a4a77"/>
+<rect x="177.275" y="157" width="47.27" height="22" fill="#007570"/>
+<text x="235" y="174" >745 + 745</text>
+<text x="24" y="222" >Test</text>
+<rect x="130" y="204" width="47.27" height="22" fill="#1a4a77"/>
+<rect x="177.275" y="204" width="47.27" height="22" fill="#007570"/>
+<text x="235" y="221" >745 + 745</text>
+<text x="24" y="269" >Challenge</text>
+<rect x="130" y="251" width="0.76" height="22" fill="#1a4a77"/>
+<rect x="130.761" y="251" width="0.76" height="22" fill="#007570"/>
+<text x="143" y="268" >12 + 12</text>
+</g>
+</svg>

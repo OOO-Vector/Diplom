@@ -1,0 +1,106 @@
+{
+  "figures/test_confusion_matrix.png": {
+    "member": "evaluation/test_confusion_matrix.png",
+    "sha256": "125e61bf165a78a96601ea4e2128a50c46db2f0897927b100ead2eb48c38007b"
+  },
+  "figures/test_roc_curve.png": {
+    "member": "evaluation/test_roc_curve.png",
+    "sha256": "3fc0cdf64201254ffc64377525d3a6c7306a7a93c2a36cd03b3d797b68e5cd3c"
+  },
+  "figures/test_pr_curve.png": {
+    "member": "evaluation/test_pr_curve.png",
+    "sha256": "35df9ed894fcfc8dd0134a4e15c468d3d3210729c3aa843d7dc07fb3b911c1f8"
+  },
+  "figures/challenge_confusion_matrix.png": {
+    "member": "evaluation/challenge_confusion_matrix.png",
+    "sha256": "d6837644d4d99b967262ca38d0976655cfbd1eae3ea074fa927478fb076f4f62"
+  },
+  "figures/challenge_roc_curve.png": {
+    "member": "evaluation/challenge_roc_curve.png",
+    "sha256": "77bb957fc5cdd5ede07561ee4c0ca5909691c89bd4a4601c9196146b9038d217"
+  },
+  "figures/challenge_pr_curve.png": {
+    "member": "evaluation/challenge_pr_curve.png",
+    "sha256": "879b7b083c05c70e37f31d0e288c565abfbae6093122087865cc49a20cc19baa"
+  },
+  "figures/feature_importance.png": {
+    "member": "explainability/feature_importance.png",
+    "sha256": "5ef80856eabff711d0dbd3f771f3e443de3f6a73231cf369b8526cdd9188e60b"
+  },
+  "figures/shap_summary.png": {
+    "member": "explainability/shap_summary.png",
+    "sha256": "2dc8ad63926d2448a10665a5bbae47c3d390b84fdcb1299afa12c73ec8fcd3ea"
+  },
+  "figures/inference_throughput.png": {
+    "member": "benchmark/inference_throughput.png",
+    "sha256": "24e5ff92f3bf485252765f12b1787b18fb716031cf9b0cf7a9bb20763216effd"
+  },
+  "figures/threshold_analysis.png": {
+    "member": "research/EXP-14/threshold_analysis.png",
+    "sha256": "738bb025bb70f7dd44af7e54d7b8172df98c9f795322c7d221be6e52cba7f34a"
+  },
+  "evidence/dataset_audit.json": {
+    "member": "research/EXP-09-11/dataset_audit.json",
+    "sha256": "2ffd2259b28df60c1e27ff936bdfa819ecdd7a6104cb78f26ac96d58a4fd0923"
+  },
+  "evidence/architecture_comparison.csv": {
+    "member": "research/EXP-09-11/architecture_comparison.csv",
+    "sha256": "1e75670117788973ce7bea5f81986456a2414e048de721dd68cbe312ad98536d"
+  },
+  "evidence/hyperparameter_search.csv": {
+    "member": "research/EXP-09-11/hyperparameter_search.csv",
+    "sha256": "bf5ff6cca8b7e87bfab3ef7c7a51cf28b1ea0c5120c0a650c369ad8e175c254e"
+  },
+  "evidence/grouped_feature_importance.csv": {
+    "member": "explainability/grouped_feature_importance.csv",
+    "sha256": "5d3f460f5b537162dbfd7a09a093c7aa976b1093f7db5fedd58c70b2b3a47a02"
+  },
+  "evidence/shap_importance.csv": {
+    "member": "explainability/shap_importance.csv",
+    "sha256": "fdf50e9d71ffd0db273aa23559a833e527159ced069ba75c8de346b91da3645c"
+  },
+  "evidence/inference_benchmark.csv": {
+    "member": "benchmark/inference_benchmark.csv",
+    "sha256": "629a2a54123453d1bd3993bba579248ef6fc6576148ca4a9d4279b0be613414b"
+  },
+  "evidence/speedup.csv": {
+    "member": "benchmark/speedup.csv",
+    "sha256": "31ccc318a476d037c79edd1b5db658eeaf3923f00b5b6fe8523c821b5826c019"
+  },
+  "evidence/environment.json": {
+    "member": "benchmark/environment.json",
+    "sha256": "1968eefa0b2b9a0410af070fa4e70af31d7e2920a26baa03999acdbe8942f8b1"
+  },
+  "evidence/history.csv": {
+    "member": "model/training_checkpoint/history.csv",
+    "sha256": "6debcea2a923ee1251d0d94ba3fe35af55902096e5c7c41c618e5063104d5c97"
+  },
+  "evidence/events.out.tfevents.1796317595.10b65a8dd1f7.5866.37": {
+    "member": "model/training_checkpoint/tensorboard/events.out.tfevents.1796317595.10b65a8dd1f7.5866.37",
+    "sha256": "a737a78f28ee4fd4556afcd6f40fd255d00a569d2380aa828becd27adad9deb7"
+  },
+  "evidence/exp-12a-results.csv": {
+    "member": "research/EXP-12A/results.csv",
+    "sha256": "6493d332bb875ddccd92e7cccff8cd2e6f3c45c465d873ee100ca7626e1bac7a"
+  },
+  "evidence/exp-12b-results.csv": {
+    "member": "research/EXP-12B/results.csv",
+    "sha256": "ede28f89bfee35873e2bfe1efe787b65517b8393a8923f5e296769955bf9fad2"
+  },
+  "evidence/exp-13-ensemble-results.csv": {
+    "member": "research/EXP-13/ensemble_results.csv",
+    "sha256": "c45343b03b56062f47a0321f0d65e9db25f40bf3271b6a4533f19e8d3bb47d33"
+  },
+  "evidence/exp-14-threshold.json": {
+    "member": "research/EXP-14/best_threshold.json",
+    "sha256": "fbb034e8738eedd665e1d50547fdda3fecb8ccb424d23838d7291e773a0b28de"
+  },
+  "evidence/exp-15-results.csv": {
+    "member": "research/EXP-15/results.csv",
+    "sha256": "f69c2b1e69a47bfff44e87043537d352f955d093015a31e0bf28c429d7038143"
+  },
+  "evidence/exp-15-individual-models.csv": {
+    "member": "research/EXP-15/individual_models.csv",
+    "sha256": "1fe2fcb3e6853f8626040abceaeb6c063fb98154321beae43c75784afbae4348"
+  }
+}

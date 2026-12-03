@@ -20,7 +20,31 @@ jobs:
       - run: docker build --target test -t team-ai-ml-test:exp15 ml
       - name: Artifact integrity, private contract and actual ONNX tests
         run: |
+          mkdir -p ml-coverage
           docker run --rm --network none \
             -e ML_OPENAPI_PATH=/contract/ml-inference.openapi.yaml \
             -v "$PWD/docs/api/ml-inference.openapi.yaml:/contract/ml-inference.openapi.yaml:ro" \
-            team-ai-ml-test:exp15
+            -v "$PWD/ml-coverage:/reports" \
+            team-ai-ml-test:exp15 python -m pytest \
+            --cov=app --cov=runtime --cov=model_identity --cov=preprocessing \
+            --cov-report=term-missing --cov-report=xml:/reports/coverage.xml \
+            --cov-report=html:/reports/html --cov-fail-under=70
+      - name: Record reviewed submission revision
+        env:
+          REVIEWED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          repo="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          {
+            printf '# Verified ML submission revision\n\n'
+            printf 'Reviewed source revision: `%s`.\n\n' "$REVIEWED_SHA"
+            printf 'CI checkout revision: `%s`.\n\n' "$GITHUB_SHA"
+            printf '[Submission checklist](%s/blob/%s/docs/expertise/ml/SUBMISSION_CHECKLIST.md)\n\n' "$repo" "$REVIEWED_SHA"
+            printf '[CI run and coverage artifact](%s/actions/runs/%s#artifacts)\n\n' "$repo" "$GITHUB_RUN_ID"
+            printf '[Coverage XML](coverage.xml) · [Coverage HTML](html/index.html)\n'
+          } > ml-coverage/SUBMISSION_CHECKLIST.md
+      - name: Upload ML coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-coverage
+          path: ml-coverage/

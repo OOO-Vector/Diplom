@@ -6,3 +6,6 @@ backend/gradlew text eol=lf
 ml/model/** -text
 ml/preprocessing/** -text
 ml/artifact-manifest.json text eol=lf
+
+# Academic archive excerpts retain byte-exact checksums.
+docs/expertise/ml/evidence/** -text whitespace=cr-at-eol
