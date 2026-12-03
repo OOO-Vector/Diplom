@@ -8,6 +8,7 @@ import com.teamai.orchestrator.core.domain.User;
 import com.teamai.orchestrator.memory.ContextEngine;
 import com.teamai.orchestrator.memory.ContextEngine.*;
 import com.teamai.orchestrator.memory.Knowledge;
+import com.teamai.orchestrator.memory.SystemKnowledgeIndexing;
 import com.teamai.orchestrator.operations.Operations;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -50,6 +51,7 @@ class MemoryIntegrationTests extends ProjectApiTestSupport {
     @Autowired Operations operations;
     @Autowired ContextEngine contextEngine;
     @Autowired Knowledge knowledge;
+    @Autowired SystemKnowledgeIndexing systemIndexing;
     @Autowired FixtureProvider embeddings;
 
     @TestConfiguration(proxyBeanMethods=false)
@@ -57,12 +59,25 @@ class MemoryIntegrationTests extends ProjectApiTestSupport {
         @Bean FixtureProvider embeddingFixture() { return new FixtureProvider(); }
     }
 
-    static class FixtureProvider implements AiProviders.EmbeddingProvider {
+    static class FixtureProvider implements AiProviders.BatchEmbeddingProvider {
         final AtomicInteger calls=new AtomicInteger();
         volatile int failAt;
+        final java.util.List<Integer> batches=new java.util.concurrent.CopyOnWriteArrayList<>();
+        volatile int truncateBatch;
+        volatile int timeoutBatch;
         volatile boolean incompatible;
         volatile Runnable beforeResult=()->{};
 
+        @Override public AiProviders.Result<List<AiProviders.Embedding>> embedBatch(List<String> texts,AiProviders.Budget budget)
+                throws AiProviders.Failure {
+            batches.add(texts.size());
+            if (batches.size()==timeoutBatch) throw new AiProviders.Failure(AiProviders.Reason.TIMEOUT);
+            var vectors=new java.util.ArrayList<AiProviders.Embedding>();
+            for (String text : texts) vectors.add(embed(text,budget).value());
+            if (batches.size()==truncateBatch) vectors.removeLast();
+            return new AiProviders.Result<>(vectors,"fixture",incompatible?"different-model":AiProviders.EMBEDDING_MODEL,
+                    3*texts.size(),null);
+        }
         @Override public AiProviders.Result<AiProviders.Embedding> embed(String text,AiProviders.Budget budget) throws AiProviders.Failure {
             budget.check();
             if (calls.incrementAndGet()==failAt) throw new AiProviders.Failure(AiProviders.Reason.UNAVAILABLE);
@@ -76,6 +91,9 @@ class MemoryIntegrationTests extends ProjectApiTestSupport {
 
     @BeforeEach void reset() {
         embeddings.calls.set(0);
+        embeddings.batches.clear();
+        embeddings.truncateBatch=0;
+        embeddings.timeoutBatch=0;
         embeddings.failAt=0;
         embeddings.incompatible=false;
         embeddings.beforeResult=()->{};
@@ -174,6 +192,11 @@ class MemoryIntegrationTests extends ProjectApiTestSupport {
         var sources=json(check(as(owner,get(sourcePath(project)).param("sourceType","specification")),200)).get("items");
         UUID specSource=uuid(sources.get(0),"id"), specVersion=uuid(sources.get(0).get("latestVersion"),"id");
         assertEquals(spec.get("id"),sources.get(0).get("latestVersion").get("provenance").get("specificationId"));
+        assertEquals(1,systemIndexing.enqueuePending());
+        assertEquals(0,systemIndexing.enqueuePending());
+        run();
+        assertEquals("indexed",json(check(as(owner,get(sourcePath(project)+"/"+specSource)),200))
+                .get("latestVersion").get("indexStatus").asString());
         var accepted=check(as(owner,post(project(project)+"/specifications/"+uuid(spec,"id")+"/decompositions")
                 .header("Idempotency-Key","memory-decomposition")),202);
         run();
@@ -192,6 +215,13 @@ class MemoryIntegrationTests extends ProjectApiTestSupport {
         var newTask=json(check(as(owner,get(taskPath)),200)).get("latestVersion");
         assertEquals(2,newTask.get("version").asInt());
         assertEquals(2,newTask.get("provenance").get("taskRevision").asInt());
+        assertEquals(1,systemIndexing.enqueuePending());
+        for (int i=0; i<5; i++) {
+            run();
+            systemIndexing.enqueuePending();
+        }
+        var taskPassage=retrieve(owner,project,Purpose.TASK,Set.of(taskSource)).passages().getFirst();
+        assertEquals(uuid(newTask,"id"),taskPassage.sourceVersionId());
         var originalTask=json(check(as(owner,get(taskPath+"/versions/"+oldTaskVersion)),200));
         assertTrue(originalTask.get("text").asString().startsWith("sub"));
 
@@ -202,6 +232,10 @@ class MemoryIntegrationTests extends ProjectApiTestSupport {
         run();
         assertEquals(2,json(check(as(owner,get(document.path+"/versions")),200)).get("items").size());
         assertEquals("Venus manual context",json(check(as(owner,get(document.path+"/versions/"+document.version)),200)).get("text").asString());
+        var stale=assertThrows(CoreException.class,()->asActor(member,()->knowledge.appendManual(project,document.id,
+                document.version,new Knowledge.Document("Stale","Stale text"))));
+        assertEquals(412,stale.status());
+        assertEquals(2,json(check(as(owner,get(document.path+"/versions")),200)).get("items").size());
         var proposal=proposal("First proposal",specSource,specVersion);
         var created=check(as(member,body(post(project(project)+"/decisions").header("Idempotency-Key","memory-proposal-start"),proposal)),201);
         UUID decision=uuid(json(created),"decisionId");
@@ -280,6 +314,149 @@ class MemoryIntegrationTests extends ProjectApiTestSupport {
         embeddings.incompatible=true;
         assertEquals(FailureReason.INVALID_EMBEDDING,assertThrows(RetrievalFailure.class,
                 ()->retrieve(owner,project,Purpose.PROJECT,Set.of())).reason());
+    }
+
+    @Test void systemIndexSurvivesCapacityAndConcurrentPollsAndSkipsArchivedProjects() throws Exception {
+        var owner=actor();
+        UUID project=create(owner);
+        UUID spec=UUID.randomUUID();
+        try (var conn=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword());
+             var insert=conn.prepareStatement("""
+                 INSERT INTO specifications(id,project_id,uploaded_by,title,content,version)
+                 VALUES (?,?,?,'Deferred','Tokyo system snapshot',1)
+                 """)) {
+            insert.setObject(1,spec);
+            insert.setObject(2,project);
+            insert.setObject(3,owner.getId());
+            insert.executeUpdate();
+        }
+        var source=json(check(as(owner,get(sourcePath(project)).param("sourceType","specification")),200)).get("items").get(0);
+        UUID version=uuid(source.get("latestVersion"),"id");
+        for (int i=0; i<8; i++) manual(owner,project,"Fill queue "+i,"memory-fill-queue-"+i);
+        assertEquals(0,systemIndexing.enqueuePending());
+        run();
+        try (var conn=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword());
+             var lock=conn.prepareStatement("SELECT id FROM projects WHERE id=? FOR UPDATE")) {
+            conn.setAutoCommit(false);
+            lock.setObject(1,project);
+            lock.executeQuery().close();
+            assertEquals(0,systemIndexing.enqueuePending());
+            conn.rollback();
+        }
+        var go=new CountDownLatch(1);
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->{ go.await(); return systemIndexing.enqueuePending(); });
+            var b=pool.submit(()->{ go.await(); return systemIndexing.enqueuePending(); });
+            go.countDown();
+            assertEquals(1,a.get(15,TimeUnit.SECONDS)+b.get(15,TimeUnit.SECONDS));
+        }
+        assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM ai_operations WHERE source_version_id=?",Integer.class,version));
+        for (int i=0; i<7; i++) run();
+        embeddings.failAt=embeddings.calls.get()+1;
+        run();
+        UUID job=jdbc.queryForObject("SELECT id FROM ai_operations WHERE source_version_id=?",UUID.class,version);
+        assertEquals("retry_wait",json(check(as(owner,get(project(project)+"/operations/"+job)),200)).get("stage").asString());
+        assertEquals(0,systemIndexing.enqueuePending());
+        jdbc.update("UPDATE outbox_events SET next_attempt_at=clock_timestamp() WHERE ai_operation_id=?",job);
+        run();
+        assertEquals("indexed",json(check(as(owner,get(sourcePath(project)+"/"+uuid(source,"id"))),200))
+                .get("latestVersion").get("indexStatus").asString());
+        assertEquals(0,systemIndexing.enqueuePending());
+
+        var decision=check(as(owner,body(post(project(project)+"/decisions").header("Idempotency-Key","memory-archive-adr"),
+                proposal("Archived proposal",uuid(source,"id"),version))),201);
+        var proposal=json(decision);
+        seedApproval(uuid(proposal,"decisionId"),uuid(proposal,"id"));
+        check(as(owner,post(project(project)+"/archive")),200);
+        assertEquals(0,systemIndexing.enqueuePending());
+    }
+
+    @Test void conflictRequiresCompleteApprovedEvidenceAndAssistantPrioritizesApprovedPassages() throws Exception {
+        var owner=actor();
+        UUID project=create(owner);
+        var manual=manual(owner,project,"Tokyo reference","memory-assistant-manual");
+        run();
+        var first=json(check(as(owner,body(post(project(project)+"/decisions").header("Idempotency-Key","memory-first-approved"),
+                proposal("Venus design",manual.id,manual.version))),201));
+        seedApproval(uuid(first,"decisionId"),uuid(first,"id"));
+        assertEquals(1,systemIndexing.enqueuePending());
+        run();
+        var second=json(check(as(owner,body(post(project(project)+"/decisions").header("Idempotency-Key","memory-second-approved"),
+                proposal("Venus pending design",manual.id,manual.version))),201));
+        seedApproval(uuid(second,"decisionId"),uuid(second,"id"));
+
+        var strict=assertThrows(RetrievalFailure.class,()->retrieve(owner,project,Purpose.CONFLICT,Set.of()));
+        assertEquals(FailureReason.INDEX_NOT_READY,strict.reason());
+        assertEquals(1,strict.missingVersions());
+        var general=retrieve(owner,project,Purpose.PROJECT,Set.of());
+        assertEquals(manual.id,general.passages().getFirst().sourceId());
+        var assistant=retrieve(owner,project,Purpose.ASSISTANT,Set.of());
+        assertEquals(EvidenceStatus.INSUFFICIENT_CONTEXT,assistant.evidenceStatus());
+        var approved=assistant.passages().getFirst();
+        assertNotEquals(manual.id,approved.sourceId());
+        assertEquals(0,retrieve(owner,project,Purpose.CONFLICT,Set.of(approved.sourceId())).missingVersions());
+    }
+
+    @Test void pendingAndFailedSourcesLeaveExplicitPartialEvidenceWithoutBlockingGeneralRetrieval() throws Exception {
+        var owner=actor();
+        UUID project=create(owner);
+        var ready=manual(owner,project,"Tokyo reference","memory-partial-ready");
+        run();
+        var pending=manual(owner,project,"Venus pending","memory-partial-pending");
+        var general=retrieve(owner,project,Purpose.PROJECT,Set.of());
+        assertEquals(EvidenceStatus.AVAILABLE,general.evidenceStatus());
+        assertEquals(1,general.missingVersions());
+        assertEquals(ready.id,general.passages().getFirst().sourceId());
+        var tightBudget=contextEngine.retrieve(query(owner,project,Purpose.PROJECT,Set.of(),new RetrievalBudget(1,500,1)),
+                ()->Duration.ofSeconds(5));
+        assertEquals(general,tightBudget);
+        var assistant=retrieve(owner,project,Purpose.ASSISTANT,Set.of());
+        assertEquals(EvidenceStatus.INSUFFICIENT_CONTEXT,assistant.evidenceStatus());
+        assertEquals(1,assistant.missingVersions());
+        assertEquals(general.passages(),assistant.passages());
+        assertEquals(0,retrieve(owner,project,Purpose.PROJECT,Set.of(ready.id)).missingVersions());
+
+        embeddings.incompatible=true;
+        run();
+        embeddings.incompatible=false;
+        assertEquals("failed",json(check(as(owner,get(pending.operation)),200)).get("status").asString());
+        assertEquals(general,retrieve(owner,project,Purpose.PROJECT,Set.of()));
+        var failure=assertThrows(RetrievalFailure.class,()->retrieve(owner,project,Purpose.PROJECT,Set.of(pending.id)));
+        assertEquals(FailureReason.INDEX_NOT_READY,failure.reason());
+        assertEquals(1,failure.missingVersions());
+    }
+
+    @Test void largeDocumentUsesBoundedBatchesAndInvalidBatchCannotReplaceCitations() throws Exception {
+        var owner=actor();
+        UUID project=create(owner);
+        var doc=manual(owner,project," Tokyo".repeat(33_333),"memory-large-batch");
+        run();
+        var completed=json(check(as(owner,get(doc.operation)),200));
+        assertEquals("completed",completed.get("status").asString());
+        assertTrue(completed.get("durationMs").asLong()<90_000);
+        assertEquals(List.of(32,32,20),embeddings.batches);
+        var original=retrieve(owner,project,Purpose.PROJECT,Set.of(doc.id));
+        var citation=original.passages().getFirst();
+        assertEquals(84,jdbc.queryForObject("SELECT count(*) FROM knowledge_chunks WHERE source_version_id=?",Integer.class,doc.version));
+
+        var reindex=check(as(owner,requestIndex(doc,"memory-invalid-batch")),202);
+        embeddings.batches.clear();
+        embeddings.truncateBatch=2;
+        run();
+        embeddings.truncateBatch=0;
+        assertEquals("failed",json(check(as(owner,get(reindex.getHeader("Location"))),200)).get("status").asString());
+        assertEquals(original,retrieve(owner,project,Purpose.PROJECT,Set.of(doc.id)));
+        var historical=json(check(as(owner,get(doc.path+"/versions/"+doc.version).param("chunkId",citation.chunkId().toString())),200));
+        assertEquals(citation.excerpt(),historical.get("chunk").get("text").asString());
+
+        var timed=check(as(owner,requestIndex(doc,"memory-timed-batches")),202);
+        embeddings.batches.clear();
+        embeddings.timeoutBatch=2;
+        run();
+        var waiting=json(check(as(owner,get(timed.getHeader("Location"))),200));
+        assertEquals("retry_wait",waiting.get("stage").asString());
+        assertEquals(List.of(32,32),embeddings.batches);
+        assertEquals(original,retrieve(owner,project,Purpose.PROJECT,Set.of(doc.id)));
     }
 
     @Test void failedReindexKeepsPreviousGenerationAndFencingRejectsLateWrite() throws Exception {
@@ -371,7 +548,8 @@ class MemoryIntegrationTests extends ProjectApiTestSupport {
         var adr=json(check(as(owner,get(sourcePath(project)).param("sourceType","decision")),200)).get("items").get(0);
         UUID adrId=uuid(adr,"id"), adrVersion=uuid(adr.get("latestVersion"),"id");
         var source=new Source(adrId,adrVersion,sourcePath(project)+"/"+adrId,null);
-        check(as(member,requestIndex(source,"memory-approved-index")),202);
+        assertEquals(1,systemIndexing.enqueuePending());
+        assertEquals(0,systemIndexing.enqueuePending());
         run();
         assertEquals(adrId,retrieve(member,project,Purpose.CONFLICT,Set.of()).passages().getFirst().sourceId());
 
@@ -393,7 +571,7 @@ class MemoryIntegrationTests extends ProjectApiTestSupport {
                 ()->retrieve(member,project,Purpose.CONFLICT,Set.of())).reason());
         var latest=json(check(as(owner,get(source.path)),200)).get("latestVersion");
         var replacement=new Source(adrId,uuid(latest,"id"),source.path,null);
-        check(as(owner,requestIndex(replacement,"memory-new-approved-index")),202);
+        assertEquals(1,systemIndexing.enqueuePending());
         run();
         assertEquals(replacement.version,retrieve(owner,project,Purpose.CONFLICT,Set.of()).passages().getFirst().sourceVersionId());
         check(as(member,get(source.path+"/versions/"+adrVersion)),200);

@@ -4,6 +4,7 @@ import com.teamai.orchestrator.core.api.PageResponse;
 import com.teamai.orchestrator.core.application.ProjectService;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -51,6 +52,35 @@ class KnowledgeStore {
     record Stored(Version version,String text) {}
     record Indexed(String text,int tokens,AiVector vector) {}
     record AiVector(String literal) {}
+
+    record PendingIndex(UUID project,UUID owner,UUID source,UUID version) {}
+
+    @Transactional(readOnly=true,timeout=5)
+    List<PendingIndex> pendingSystemIndexes(int projectLimit,int limit) {
+        return db.query("""
+            WITH unfinished AS (
+                SELECT project_id,count(*) AS jobs FROM (
+                    SELECT project_id FROM ai_operations WHERE stage IS NOT NULL AND status IN ('queued','running')
+                    UNION ALL
+                    SELECT project_id FROM github_jobs WHERE status IN ('queued','running')
+                ) jobs GROUP BY project_id
+            ), next_per_project AS (
+                SELECT DISTINCT ON (v.project_id) v.project_id,m.user_id owner_id,v.source_id,v.id,v.created_at
+                FROM knowledge_source_versions v JOIN knowledge_sources s ON s.id=v.source_id AND s.project_id=v.project_id
+                JOIN projects p ON p.id=v.project_id AND p.status='active'
+                JOIN project_members m ON m.project_id=v.project_id AND m.role='owner'
+                JOIN users u ON u.id=m.user_id AND u.is_active
+                LEFT JOIN unfinished jobs ON jobs.project_id=v.project_id
+                WHERE v.active_generation_id IS NULL AND s.source_type IN ('specification','task','decision')
+                    AND coalesce(jobs.jobs,0) < ? AND %s
+                    AND NOT EXISTS (SELECT 1 FROM ai_operations a WHERE a.source_version_id=v.id AND a.project_id=v.project_id
+                        AND a.operation_type='context_indexing' AND a.stage IS NOT NULL)
+                ORDER BY v.project_id,v.created_at,v.id
+            )
+            SELECT * FROM next_per_project ORDER BY created_at,id LIMIT ?
+            """.formatted(ELIGIBLE),(r,n)->new PendingIndex(uuid(r,"project_id"),uuid(r,"owner_id"),
+                uuid(r,"source_id"),uuid(r,"id")),projectLimit,limit);
+    }
 
     PageResponse<Source> sources(UUID project,String type,int page,int size) {
         long offset=ProjectService.page(page,size).getOffset();
@@ -116,14 +146,22 @@ class KnowledgeStore {
                 INSERT INTO knowledge_index_generations(id,project_id,source_id,source_version_id,embedding_model,dimensions,chunk_count)
                 VALUES (?,?,?,?,'text-embedding-3-small',1536,?)
                 """,operation,project,source,version,chunks.size());
-        for (int position=0; position<chunks.size(); position++) {
+        db.batchUpdate("""
+                INSERT INTO knowledge_chunks(id,project_id,source_id,source_version_id,generation_id,chunk_index,
+                    content,token_count,embedding,embedding_model)
+                VALUES (?,?,?,?,?,?,?,?,?::vector,'text-embedding-3-small')
+                """,java.util.stream.IntStream.range(0,chunks.size()).boxed().toList(),32,(statement,position)->{
             var chunk=chunks.get(position);
-            db.update("""
-                    INSERT INTO knowledge_chunks(id,project_id,source_id,source_version_id,generation_id,chunk_index,
-                        content,token_count,embedding,embedding_model)
-                    VALUES (?,?,?,?,?,?,?,?,?::vector,'text-embedding-3-small')
-                    """,UUID.randomUUID(),project,source,version,operation,position,chunk.text,chunk.tokens,chunk.vector.literal);
-        }
+            statement.setObject(1,UUID.randomUUID());
+            statement.setObject(2,project);
+            statement.setObject(3,source);
+            statement.setObject(4,version);
+            statement.setObject(5,operation);
+            statement.setInt(6,position);
+            statement.setString(7,chunk.text);
+            statement.setInt(8,chunk.tokens);
+            statement.setString(9,chunk.vector.literal);
+        });
         db.update("UPDATE knowledge_source_versions SET active_generation_id=? WHERE project_id=? AND source_id=? AND id=?",
                 operation,project,source,version);
         return version;

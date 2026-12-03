@@ -20,16 +20,17 @@ import static com.teamai.orchestrator.memory.KnowledgeStore.uuid;
 
 @Service
 public class ContextEngine {
+    private static final int MAX_SCOPE_VERSIONS=10_000;
     private static final String SCOPED = """
             WITH eligible AS MATERIALIZED (
-                SELECT s.id source_id,v.id version_id,v.active_generation_id
+                SELECT s.id source_id,v.id version_id,v.active_generation_id,s.source_type
                 FROM knowledge_sources s JOIN knowledge_source_versions v ON v.project_id=s.project_id AND v.source_id=s.id
                 WHERE s.project_id=? AND (NOT ? OR s.source_type='decision')
                   AND (?='' OR s.id=ANY(string_to_array(?,',')::uuid[]))
                   AND %s
                 LIMIT ?
             ), candidates AS MATERIALIZED (
-                SELECT c.id,c.source_id,c.source_version_id,c.chunk_index,c.content,c.token_count,c.embedding
+                SELECT c.id,c.source_id,c.source_version_id,c.chunk_index,c.content,c.token_count,c.embedding,e.source_type
                 FROM eligible e JOIN knowledge_index_generations g ON g.id=e.active_generation_id
                 JOIN knowledge_chunks c ON c.generation_id=g.id AND c.source_id=e.source_id AND c.source_version_id=e.version_id
                 WHERE g.embedding_model='text-embedding-3-small' AND g.dimensions=1536
@@ -44,13 +45,20 @@ public class ContextEngine {
 
     public static final class RetrievalFailure extends RuntimeException {
         private final FailureReason reason;
+        private final Integer missingVersions;
 
         RetrievalFailure(FailureReason reason) {
+            this(reason,null);
+        }
+
+        RetrievalFailure(FailureReason reason,Integer missingVersions) {
             super("Context retrieval could not be completed");
             this.reason=reason;
+            this.missingVersions=missingVersions;
         }
 
         public FailureReason reason() { return reason; }
+        public Integer missingVersions() { return missingVersions; }
     }
 
     public record RetrievalBudget(int topK,int maxContextTokens,int maxCandidates) {
@@ -74,7 +82,8 @@ public class ContextEngine {
 
     public record Passage(UUID sourceId,UUID sourceVersionId,UUID chunkId,String excerpt,
                           int tokenCount,double cosineDistance) {}
-    public record ContextPackage(List<Passage> passages,EvidenceStatus evidenceStatus,String embeddingModel,int embeddingDimensions) {}
+    public record ContextPackage(List<Passage> passages,EvidenceStatus evidenceStatus,int missingVersions,
+                                 String embeddingModel,int embeddingDimensions) {}
     private record Scope(int versions,int missing,int candidates) {}
 
     private final JdbcTemplate db;
@@ -95,11 +104,11 @@ public class ContextEngine {
         if (tokens.count(query.query)>512) throw CoreException.invalid();
         var restriction=query.optionalSourceIds.stream().sorted().map(UUID::toString).collect(Collectors.joining(","));
         Object[] args={query.projectId,query.purpose==Purpose.CONFLICT,restriction,restriction,
-                query.budget.maxCandidates+1,query.budget.maxCandidates+1};
+                MAX_SCOPE_VERSIONS+1,query.budget.maxCandidates+1};
         var initial=read.execute(status->scope(query,args));
-        if (initial.versions==0) return result(List.of(),EvidenceStatus.EMPTY);
+        if (initial.versions==0) return result(List.of(),EvidenceStatus.EMPTY,0);
         var embedding=provider.orElseThrow(()->new RetrievalFailure(FailureReason.UNAVAILABLE));
-        requireReady(initial);
+        requireReady(query.purpose,initial);
         String vector;
         try {
             execution.check();
@@ -131,27 +140,29 @@ public class ContextEngine {
                            AND g.embedding_model='text-embedding-3-small' AND g.dimensions=1536)) missing_count,
                        (SELECT count(*) FROM candidates) candidate_count
                 """,(r,n)->new Scope(r.getInt(1),r.getInt(2),r.getInt(3)),args);
-        if (scope.versions>query.budget.maxCandidates || scope.candidates>query.budget.maxCandidates)
+        if (scope.versions>MAX_SCOPE_VERSIONS || scope.candidates>query.budget.maxCandidates)
             throw new RetrievalFailure(FailureReason.CANDIDATE_BUDGET_EXCEEDED);
         return scope;
     }
 
-    private static void requireReady(Scope scope) {
-        if (scope.missing>0 || scope.versions>0 && scope.candidates==0)
-            throw new RetrievalFailure(FailureReason.INDEX_NOT_READY);
+    private static void requireReady(Purpose purpose,Scope scope) {
+        if (scope.candidates==0 || purpose==Purpose.CONFLICT && scope.missing>0)
+            throw new RetrievalFailure(FailureReason.INDEX_NOT_READY,scope.missing);
     }
 
     private ContextPackage rank(ContextQuery query,Object[] args,String vector) {
         var current=scope(query,args);
-        if (current.versions==0) return result(List.of(),EvidenceStatus.EMPTY);
-        requireReady(current);
-        var ranking=java.util.Arrays.copyOf(args,args.length+2);
+        if (current.versions==0) return result(List.of(),EvidenceStatus.EMPTY,0);
+        requireReady(query.purpose,current);
+        var ranking=java.util.Arrays.copyOf(args,args.length+3);
         ranking[args.length]=vector;
-        ranking[args.length+1]=query.budget.topK;
+        ranking[args.length+1]=query.purpose==Purpose.ASSISTANT;
+        ranking[args.length+2]=query.budget.topK;
         var rows=db.query(SCOPED+"""
                 SELECT id,source_id,source_version_id,content,token_count,embedding <=> ?::vector AS distance
                 FROM candidates
-                ORDER BY distance,source_id,source_version_id,chunk_index,id LIMIT ?
+                ORDER BY CASE WHEN ? AND source_type='decision' THEN 0 ELSE 1 END,
+                         distance,source_id,source_version_id,chunk_index,id LIMIT ?
                 """,(r,n)->new Passage(uuid(r,"source_id"),uuid(r,"source_version_id"),uuid(r,"id"),
                 r.getString("content"),r.getInt("token_count"),r.getDouble("distance")),ranking);
         var passages=new ArrayList<Passage>();
@@ -163,10 +174,11 @@ public class ContextEngine {
                 remaining-=row.tokenCount;
             }
         }
-        return result(List.copyOf(passages),passages.isEmpty()?EvidenceStatus.INSUFFICIENT_CONTEXT:EvidenceStatus.AVAILABLE);
+        boolean insufficient=passages.isEmpty() || query.purpose==Purpose.ASSISTANT && current.missing>0;
+        return result(List.copyOf(passages),insufficient?EvidenceStatus.INSUFFICIENT_CONTEXT:EvidenceStatus.AVAILABLE,current.missing);
     }
 
-    private static ContextPackage result(List<Passage> hits,EvidenceStatus state) {
-        return new ContextPackage(hits,state,AiProviders.EMBEDDING_MODEL,AiProviders.EMBEDDING_DIMENSIONS);
+    private static ContextPackage result(List<Passage> hits,EvidenceStatus state,int missingVersions) {
+        return new ContextPackage(hits,state,missingVersions,AiProviders.EMBEDDING_MODEL,AiProviders.EMBEDDING_DIMENSIONS);
     }
 }

@@ -93,6 +93,17 @@ public class Operations {
         return submit(project, actor, input, "input", target, key, requestDigest, null);
     }
 
+    /** System polling uses the current active owner for the existing project operation policy. */
+    @Transactional(isolation = Isolation.READ_COMMITTED, timeout = 5)
+    public boolean enqueueSystemIndex(UUID project,UUID owner,Indexing input) {
+        if (!handlers.containsKey(input.kind()) || !store.tryLockSystemIndexAdmission(project)
+                || ProjectAccess.archived(access.owner(project,owner).project())
+                || !store.authorizedForWork(project,owner) || store.indexPreviouslyQueued(project,input)) return false;
+        String key="system-index-"+input.versionId();
+        submit(project,owner,input,"input",input.versionId(),key,digest(key),null);
+        return true;
+    }
+
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OperationView retry(UUID project, UUID original, String key) {
         UUID actor = access.actor();
@@ -221,6 +232,9 @@ public class Operations {
             boolean transientFailure = e.getCause() instanceof TransientFailure;
             String code = timeout ? "OPERATION_TIMEOUT" : transientFailure ? "PROVIDER_UNAVAILABLE" : "OPERATION_FAILED";
             fail(claim, job, code, timeout || transientFailure);
+        } catch (ClassifiedFailure failure) {
+            // The local result writer may also exhaust the operation deadline.
+            fail(claim,job,failure.code().name(),failure.code().retryable());
         } catch (RuntimeException e) {
             // The result writer, job and outbox update already rolled back as one transaction.
             fail(claim, job, "OPERATION_FAILED", false);
