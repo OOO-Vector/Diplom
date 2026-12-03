@@ -1,0 +1,140 @@
+{
+  "data_status": "synthetic candidate; not final training evidence",
+  "expanded_existing_card_families": 112,
+  "human_review": "pending",
+  "new_authored_families": 84,
+  "new_families_sha256": "842a1101b5dd6d7c74bcd03d3864e2e84f75412a863049050c689564d0314d66",
+  "notes": [
+    "v2 rows preserved exactly as field values; CSV order changes",
+    "all new annotations generated from authored policy cards; independent human review pending",
+    "Test/Challenge are held out from embeddings and model evaluation in EXP-06"
+  ],
+  "provenance_sha256": "575ce632468c1db151712441b23a6f08bca4e13911bb66e7cc72b8756300d864",
+  "scope_variants_per_card": 40,
+  "seed": 47033,
+  "source_files": {
+    "audit_similarity.py": "a680293b971dfd334afa51b5509039debe9c117f8a7780968df860659a4d42d7",
+    "embedding_contract.json": "0903c4e939160bfede659cc99915f0e1532f484cfb273519c147c466300daa90",
+    "embedding_reference.py": "cc124ae9d69f2ba3f2e05470ce17e2751a18dcfe4de5ee672f7a1b72c2319a8a",
+    "generate_dataset.py": "2759c2bc9fe8ba1417c1f6a02b21c10cc59cf2a1e6d83bab3c85b13ca52822da",
+    "scenarios_v2.txt": "e40265208eca4eeeaecfa94e1f57d2d0e985b2e7f651ced31d08a89eb089bb6b",
+    "scenarios_v3.txt": "10ce0bd055c56cdbeb68f4f473cd0b356bd5cd9c1eafd8ad68daed24b01afe56",
+    "source_v2.zip": "c4c3dcb2def20d63b908b10004fe88673819d8b68a5e57060cacbbe278846700",
+    "test_embedding_reference.py": "27799571efe1bf4d2303baff940da086e8882e5a41bc800a819b312d5aff43bd",
+    "validate_dataset.py": "fcdf4846ff62db3aadd96665063f13b8a8abd45f940d8956ed28f0a8425d00d3"
+  },
+  "source_v2_archive_sha256": "c4c3dcb2def20d63b908b10004fe88673819d8b68a5e57060cacbbe278846700",
+  "splits": {
+    "challenge": {
+      "categories": {
+        "API": 2,
+        "Architecture": 4,
+        "Business Logic": 4,
+        "Database": 4,
+        "Infrastructure": 4,
+        "Security": 4,
+        "Technology": 2
+      },
+      "groups": 12,
+      "labels": {
+        "0": 12,
+        "1": 12
+      },
+      "rows": 24,
+      "sha256": "397e02daa4e8d3bb744600cc27fc99d645ff8413d732d609a15952abb5c8de8a",
+      "sources": {
+        "llm_synthetic_challenge_v2": 24
+      }
+    },
+    "test": {
+      "categories": {
+        "API": 204,
+        "Architecture": 164,
+        "Business Logic": 254,
+        "Database": 254,
+        "Infrastructure": 204,
+        "Security": 204,
+        "Technology": 206
+      },
+      "groups": 36,
+      "labels": {
+        "0": 745,
+        "1": 745
+      },
+      "rows": 1490,
+      "sha256": "d4baaaef01e4140a576f371fea78802bcd8b7f4f04ff4f0532e971528a92486d",
+      "sources": {
+        "llm_synthetic": 202,
+        "llm_synthetic_v2": 128,
+        "synthetic_v3_disjoint_scope": 232,
+        "synthetic_v3_overlapping_scope": 435,
+        "synthetic_v3_same_scope": 435,
+        "synthetic_v3_same_scope_counterfactual": 58
+      }
+    },
+    "train": {
+      "categories": {
+        "API": 1018,
+        "Architecture": 1016,
+        "Business Logic": 976,
+        "Database": 976,
+        "Infrastructure": 1024,
+        "Security": 1026,
+        "Technology": 1024
+      },
+      "groups": 166,
+      "labels": {
+        "0": 3530,
+        "1": 3530
+      },
+      "rows": 7060,
+      "sha256": "412e4813aaeb43f2e539f1a590c3d70be495cf8ce4c49a85c37dda6c19798bf8",
+      "sources": {
+        "github_adr_adaptation:https://github.com/KevinSGarrett/ProjectPipeline/blob/main/adr/ADR-0007_use_postgresql_as_canonical_state_with_transactional_inbox_and_outbox_records.md": 31,
+        "github_adr_adaptation:https://github.com/alphagov/govuk-infrastructure/blob/main/docs/architecture/decisions/0001-record-architecture-decisions.md": 32,
+        "github_adr_adaptation:https://github.com/aws-solutions-library-samples/global-capacity-orchestrator-on-aws/blob/main/docs/adr/0003-dedicated-inference-response-streaming-path.md": 32,
+        "llm_synthetic": 801,
+        "llm_synthetic_v2": 640,
+        "manual_specification": 4,
+        "synthetic_v3_disjoint_scope": 1104,
+        "synthetic_v3_overlapping_scope": 2070,
+        "synthetic_v3_same_scope": 2070,
+        "synthetic_v3_same_scope_counterfactual": 276
+      }
+    },
+    "validation": {
+      "categories": {
+        "API": 212,
+        "Architecture": 254,
+        "Business Logic": 204,
+        "Database": 204,
+        "Infrastructure": 204,
+        "Security": 206,
+        "Technology": 206
+      },
+      "groups": 36,
+      "labels": {
+        "0": 745,
+        "1": 745
+      },
+      "rows": 1490,
+      "sha256": "099188b4b5288d0280dfbca3ffb0316a98987418315913eab1264703e79989ab",
+      "sources": {
+        "llm_synthetic": 202,
+        "llm_synthetic_v2": 128,
+        "synthetic_v3_disjoint_scope": 232,
+        "synthetic_v3_overlapping_scope": 435,
+        "synthetic_v3_same_scope": 435,
+        "synthetic_v3_same_scope_counterfactual": 58
+      }
+    }
+  },
+  "v2_split_hashes": {
+    "challenge": "743068c26e399acd188078ffbc00f33c14ae1514001dc4c0e5f797db21e03cec",
+    "test": "79e10b307e8e694bfa58614d1a68169245cfa37ef6e27bdf7ff500281786c15f",
+    "train": "f354a42e52f80eb986af79d6739a0b2c187f4ac3d630a9f0d59d066457b63053",
+    "validation": "a7bf47aa392834b6cb53391838777252d81c70a11dd2ae33bfae96e010bee9a4"
+  },
+  "validation_v2_sha256": "a7bf47aa392834b6cb53391838777252d81c70a11dd2ae33bfae96e010bee9a4",
+  "version": "3.0.0-candidate"
+}

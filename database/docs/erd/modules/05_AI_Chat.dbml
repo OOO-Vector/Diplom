@@ -1,6 +1,6 @@
 // Team AI Orchestrator | 05 AI Chat
 // Generated from actual PostgreSQL schema export, 2026-11-15.
-// 4 tables, 3 internal FK constraints, 7 external FK constraints.
+// Historical export extended through migration 014. See the full schema for cross-module keys.
 // Module view shows only internal FK lines, to keep diagram readable.
 // All external FK relationships are preserved in the complete full-schema.dbml.
 // DBML does not fully encode CHECK, trigger, RLS, and PostgreSQL-specific index expressions.
@@ -24,8 +24,24 @@ Table ai_operations {
   started_at timestamptz
   finished_at timestamptz
   error_message text
+  specification_id uuid
+  question_message_id uuid
+  decision_id uuid
+  decision_version_id uuid
+  source_id uuid
+  source_version_id uuid
+  result_id uuid
+  stage varchar(80)
+  retry_of uuid
+  error_code varchar(80)
+  error_retryable boolean
+  error_correlation_id uuid
+  chat_session_id uuid
 
   indexes {
+    (project_id, question_message_id, id) [unique]
+    (project_id, decision_id, decision_version_id, id) [unique]
+    (project_id, initiated_by, operation_type, id) [unique]
     (project_id, id) [unique]
   }
 }
@@ -52,8 +68,15 @@ Table chat_messages {
   sender varchar(20) [not null]
   content text [not null]
   created_at timestamptz [not null, default: `now()`]
+  sequence integer [not null]
+  reply_to_message_id uuid
+  answer_status varchar(24)
+  source_ids "uuid[]"
 
   indexes {
+    (session_id, sequence) [unique]
+    (project_id, session_id, id) [unique]
+    (project_id, id, author_id) [unique]
     (project_id, id) [unique]
   }
 }
@@ -64,6 +87,7 @@ Table chat_message_sources {
   source_id uuid [not null]
   chunk_id uuid [not null]
   citation_order integer [not null]
+  source_version_id uuid
 
   indexes {
     (message_id, chunk_id) [pk]
@@ -83,3 +107,13 @@ Ref: chat_messages.(project_id, session_id) > chat_sessions.(project_id, id) // 
 // chat_messages.(author_id) -> users.(id) [fk_chat_messages_author]
 // chat_sessions.(created_by) -> users.(id) [fk_chat_sessions_creator]
 // chat_sessions.(project_id) -> projects.(id) [fk_chat_sessions_project]
+
+
+Ref: ai_operations.(project_id, question_message_id) > chat_messages.(project_id, id)
+Ref: ai_operations.(project_id, initiated_by, operation_type, retry_of) > ai_operations.(project_id, initiated_by, operation_type, id)
+
+// Managed chat bindings through 022.
+Ref: ai_operations.(project_id, question_message_id, initiated_by) > chat_messages.(project_id, id, author_id)
+Ref: ai_operations.(project_id, chat_session_id, question_message_id) > chat_messages.(project_id, session_id, id)
+Ref: chat_messages.(project_id, session_id, reply_to_message_id) > chat_messages.(project_id, session_id, id)
+Ref: chat_messages.(project_id, reply_to_message_id, ai_operation_id) > ai_operations.(project_id, question_message_id, id)

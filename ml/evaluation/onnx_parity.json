@@ -1,0 +1,20 @@
+{
+  "validation": {
+    "samples": 1490,
+    "max_difference": 2.384185791015625e-07,
+    "classification_agreement": 1.0,
+    "symmetry_max_difference": 0.0
+  },
+  "test": {
+    "samples": 1490,
+    "max_difference": 1.4901161193847656e-07,
+    "classification_agreement": 1.0,
+    "symmetry_max_difference": 0.0
+  },
+  "challenge": {
+    "samples": 24,
+    "max_difference": 1.043081283569336e-07,
+    "classification_agreement": 1.0,
+    "symmetry_max_difference": 0.0
+  }
+}

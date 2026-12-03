@@ -23,6 +23,16 @@
 .DS_Store
 Thumbs.db
 
+<<<<<<< HEAD
 node_modules/
 dist/
 .vercel/
+=======
+# Local ML research archive, caches and Python test output
+/ml/local/
+/ml/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.coverage
+/.keys/
+>>>>>>> origin/develop

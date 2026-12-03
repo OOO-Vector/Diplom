@@ -1,6 +1,6 @@
 // Team AI Orchestrator | 01 Core Access
 // Generated from actual PostgreSQL schema export, 2026-11-15.
-// 3 tables, 3 internal FK constraints, 0 external FK constraints.
+// Historical export extended through migration 014. See the full schema for cross-module keys.
 // Module view shows only internal FK lines, to keep diagram readable.
 // All external FK relationships are preserved in the complete full-schema.dbml.
 // DBML does not fully encode CHECK, trigger, RLS, and PostgreSQL-specific index expressions.
@@ -45,3 +45,35 @@ Ref: project_members.user_id > users.id // fk_project_members_user
 Ref: projects.created_by > users.id // fk_projects_created_by
 
 // External foreign keys (visible on full diagram):
+
+Table refresh_token_families {
+  id uuid [pk, not null]
+  user_id uuid [not null]
+  issued_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  revoked_at timestamptz
+
+  indexes {
+    (id, issued_at, expires_at) [unique]
+  }
+}
+
+Table refresh_sessions {
+  id uuid [pk, not null]
+  family_id uuid [not null]
+  family_issued_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  token_hash bytea [not null, unique]
+  issued_at timestamptz [not null]
+  consumed_at timestamptz
+  revoked_at timestamptz
+  replacement_id uuid [unique]
+
+  indexes {
+    (family_id, id) [unique]
+  }
+}
+
+Ref: refresh_token_families.user_id > users.id
+Ref: refresh_sessions.(family_id, family_issued_at, expires_at) > refresh_token_families.(id, issued_at, expires_at)
+Ref: refresh_sessions.(family_id, replacement_id) > refresh_sessions.(family_id, id)

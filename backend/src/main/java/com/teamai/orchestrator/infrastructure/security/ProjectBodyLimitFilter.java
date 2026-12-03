@@ -15,8 +15,15 @@ final class ProjectBodyLimitFilter extends OncePerRequestFilter {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         // Specification multipart parsing has servlet file/request bounds; extraction retains its own file bound.
         if (request.getMethod().equals("POST") && path.matches("/api/v1/projects/[^/]+/specifications")) return true;
+        // Planning reads strict UTF-8 directly with its own 256 KiB streaming bound.
+        if (planningWrite(path) || path.matches("/api/v1/projects/[^/]+/github/(?:authorizations|connection|publications|reconciliations)")) return true;
+        if (request.getMethod().equals("POST") && path.matches(
+                "/api/v1/projects/[^/]+/(?:knowledge-sources(?:/[^/]+/versions/[^/]+/indexing-operations)?|decisions(?:/[^/]+/versions(?:/[^/]+/(?:reviews|conflict-checks))?)?|chat-sessions(?:/[^/]+/messages)?)")) return true;
         return !(path.equals("/api/v1/projects") || path.startsWith("/api/v1/projects/"))
                 || !Set.of("POST", "PATCH", "DELETE").contains(request.getMethod());
+    }
+    private static boolean planningWrite(String path) {
+        return path.matches("/api/v1/projects/[^/]+/backlogs/[^/]+/(?:tasks(?:/[^/]+(?:/status)?)?|dependencies|reviews|validation)");
     }
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
         byte[] body = request.getInputStream().readNBytes(32 * 1024 + 1);

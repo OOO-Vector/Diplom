@@ -1,6 +1,6 @@
 # Automated testing: implemented status and coverage evidence
 
-> This status supplement is authoritative for what the current `FE` branch actually runs. The broader scenarios in `testing-strategy.md` are targets unless they are listed below as implemented and wired into CI.
+> This status supplement covers implemented frontend and backend verification. The broader scenarios in `testing-strategy.md` are targets unless they are listed below as implemented and wired into CI.
 
 ## Checks implemented and executed in CI
 
@@ -13,6 +13,14 @@
 | Database integrity | SQL integrity scripts are invoked as part of the backend schema test suite | Logs/reports are included in the backend artifact when generated. |
 
 Both workflows upload generated reports and test evidence as run-specific GitHub Actions artifacts for 14 days, including frontend coverage/JUnit/Playwright output and backend JaCoCo/JUnit/contract/SQL-integrity output. Upload is configured to run even when verification fails, so available failure reports are retained.
+
+## Planning backend verification
+
+`PlanningIntegrationTests` uses real PostgreSQL 16 with pgvector for the registration-to-review HTTP workflow, graph/approval concurrency, scoped authorization, frozen structure, rollback and error contract tests. Its decomposition provider is test-only. `PlanningNoProviderTests` verifies that the default runtime rejects new AI jobs with 503. `BacklogSchemaTests` covers the populated upgrade through change 016, preserved checksums and append-only application grants. Run the existing full pipeline from `backend/` with `./gradlew clean check bootJar`.
+
+## GitHub backend verification
+
+`GitHubIntegrationTests` combines PostgreSQL Testcontainers with a controlled HTTP server for OAuth/PKCE, repository verification, publication, relationship reconciliation, lease expiry, local rollback after remote success, membership revocation and signed webhook delivery. `GitHubIntegrationSchemaTests` tests populated 016 → 017 upgrade, checksum preservation and grants. Live capability testing is pending an isolated installation. See the [GitHub test setup](../architecture/GitHub_Integration_MVP.md).
 
 ## Coverage: metric and exact scope
 
@@ -28,7 +36,7 @@ The following items in the broader strategy are future targets or known gaps, no
 
 - Python ML service tests and coverage (`pytest`, `coverage.py`), model/feature tests and ML holdout evaluation.
 - Full-stack Playwright against the deployed Spring Boot + PostgreSQL stack, including real API-backed browser session and specification upload. The current CI Playwright scenario uses local demo mode.
-- Planned end-to-end journeys for AI decomposition, GitHub publishing/webhooks, conflict detection/RAG, analytics polling and multi-service workflows.
+- Planned end-to-end journeys for live-provider decomposition, live GitHub publishing/webhooks, conflict detection/RAG, analytics polling and multi-service workflows.
 - Automated accessibility checks (for example axe-core) and a documented load/performance test gate.
 - MSW-based frontend service simulation; current frontend feature tests use the fixtures/mocks described in the implementation docs.
 
@@ -141,3 +149,19 @@ com.teamai.orchestrator.planning.persistence	  | 188	   |              | 100% |	
 Total	                                          | 235 of 5,120	        | 95%	 | 70 of 402	       | 82%	| 87	   | 507	| 32	   | 732	 | 21   	| 306	    | 0	     | 65      |
  - ---------------------------------------------|-----------------------|------|-------------------|------|--------|------|--------|-------|--------|---------|--------|---------|
 Created with JaCoCo 0.8.14.202510111229
+
+## Shared Project Memory and ADR MVP
+
+Versioned source management, proposal versioning, citation resolution and durable indexing are implemented. PostgreSQL integration fixtures exercise cosine retrieval, scoped access, snapshot history and provider failures. Production embedding calls have independent live verification. See [Memory and ADR architecture](../architecture/Memory_ADR_MVP.md).
+
+## Conflict, ADR review and assistant
+
+Conflict orchestration and historical evidence, Owner review and private chat are implemented. PostgreSQL integration tests exercise reachable outcomes with test providers and explicit fallback states with no providers. Production OpenAI embeddings, grounded answers, optional generative explanations and frozen EXP-15 inference have configuration gates. See the [live smoke report](GENERATIVE_LLM_LIVE_E2E_REPORT.md) for observed production responses and remaining limits.
+
+## Project analytics
+
+Migration 025 and the analytics module project real terminal operations and effective review events. REST and authenticated SSE use a consistent project revision. Backend HTTP acceptance, PostgreSQL recovery and measured SSE delivery are recorded in the [analytics report](REAL_TIME_ANALYTICS_E2E_REPORT.md). Browser chart integration remains pending.
+
+## EXP-15 conflict inference
+
+The optional private CPU service and Java embedding and inference adapters are implemented. The [ML deployment guide](../../ml/README.md) records archived metrics, local parity, and live activation prerequisites. Assistant and conflict explanation generation remain separate integrations.

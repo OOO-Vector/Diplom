@@ -1,6 +1,6 @@
 // Team AI Orchestrator | 06 Conflict Detection ML
 // Generated from actual PostgreSQL schema export, 2026-11-15.
-// 6 tables, 5 internal FK constraints, 8 external FK constraints.
+// 7 tables through migration 023.
 // Module view shows only internal FK lines, to keep diagram readable.
 // All external FK relationships are preserved in the complete full-schema.dbml.
 // DBML does not fully encode CHECK, trigger, RLS, and PostgreSQL-specific index expressions.
@@ -39,6 +39,7 @@ Table ml_training_examples {
 }
 
 Table ml_models {
+  configuration_revision bigint [not null, default: 1]
   id uuid [pk, not null]
   dataset_id uuid [not null]
   name varchar(100) [not null]
@@ -61,6 +62,7 @@ Table ml_models {
 }
 
 Table conflict_checks {
+  model_configuration_revision bigint
   id uuid [pk, not null]
   project_id uuid [not null]
   proposed_decision_id uuid [not null]
@@ -69,6 +71,14 @@ Table conflict_checks {
   result varchar(30) [not null]
   explanation text
   checked_at timestamptz [not null, default: `now()`]
+  approved_generation bigint
+  model_id uuid
+  model_identity jsonb
+  managed_operation_id uuid [note: 'Derived for managed results']
+  explanation_status varchar(24)
+  explanation_error_code varchar(80)
+  explanation_error_retryable boolean
+  explanation_error_id uuid
 
   indexes {
     (project_id, id) [unique]
@@ -83,6 +93,9 @@ Table conflict_evidence {
   related_decision_id uuid [not null]
   decision_version_id uuid [not null]
   evidence_text text [not null]
+  source_id uuid
+  source_version_id uuid
+  chunk_id uuid
 
   indexes {
     (conflict_check_id, decision_version_id) [unique]
@@ -97,8 +110,9 @@ Table ml_predictions {
   compared_version_id uuid [not null]
   model_id uuid [not null]
   prediction varchar(20) [not null]
-  confidence_score numeric(5,4)
+  confidence_score "double precision"
   created_at timestamptz [not null, default: `now()`]
+  threshold "double precision"
 
   indexes {
     (conflict_check_id, compared_version_id, model_id) [unique]
@@ -120,3 +134,10 @@ Ref: ml_training_examples.dataset_id > ml_datasets.id // fk_ml_examples_dataset
 // conflict_evidence.(related_decision_id, decision_version_id) -> decision_versions.(decision_id, id) [fk_evidence_version]
 // ml_predictions.(project_id, compared_decision_id) -> architectural_decisions.(project_id, id) [fk_prediction_decision]
 // ml_predictions.(compared_decision_id, compared_version_id) -> decision_versions.(decision_id, id) [fk_prediction_version]
+
+Table approved_decision_generations {
+  project_id uuid [pk, not null]
+  generation bigint [not null]
+}
+
+Ref: conflict_checks.model_id > ml_models.id

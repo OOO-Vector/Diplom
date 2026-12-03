@@ -6,8 +6,8 @@ The Team AI Orchestrator database uses PostgreSQL 16 with the pgvector extension
 
 The database supports project management, AI-assisted task decomposition, shared project memory, GitHub integration, AI conversations, conflict detection, machine learning, and analytics.
 
-The current changelog contains 29 application tables organized into seven logical modules (13 changesets).
-The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh persistence tables in 013.
+The current changelog contains 44 application tables organized into seven logical modules (24 changesets).
+The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh persistence tables in 013. DB-OPS adds three durable job tables in 014. DB-PLAN adds the generated backlog baseline in 015. DB-ANL adds review and task status history in 016. DB-GIT adds four GitHub integration tables in 017. Migration 018 preserves publication snapshots and no-effect release history.
 
 ## Technology Stack
 
@@ -22,13 +22,15 @@ The historical 001–012 baseline contains 27 tables; CORE-01 adds two refresh p
 | Module | Tables |
 |---|---:|
 | Core & Access | 5 |
-| Planning | 4 |
-| Shared Project Memory | 5 |
-| GitHub Integration | 2 |
+| Planning | 5 |
+| Shared Project Memory | 9 |
+| GitHub Integration | 7 |
 | AI & Chat | 4 |
-| Conflict Detection & ML | 6 |
-| Analytics & Events | 3 |
-| **Total** | **29** |
+| Conflict Detection & ML | 7 |
+| Analytics & Events | 7 |
+| **Total** | **44** |
+
+The [current data dictionary supplement](docs/DB-OPS_Durable_Jobs.md) describes migration 014 and links the scheduler protocol to API-G01. The [DB-PLAN supplement](docs/DB-PLAN_Backlog_Revisions.md) describes migration 015. The [DB-ANL supplement](docs/DB-ANL_Planning_History.md) covers the append-only history and idempotent response snapshots introduced in 016. The historical Word dictionary, CSV exports and PNG diagrams remain snapshots. The [DB-GIT supplement](docs/DB-GIT_Remote_Effects.md) documents the 017 remote effects ledger. The [ADR and Memory supplement](docs/DB-ADR_Memory_Versions.md) documents migrations 019–020. The [DB-CON and DB-CHAT supplement](docs/DB-CON_DB-CHAT.md) documents 021–023. Migration 024 extends the EXP-15 identity using existing registry columns. See [ML registration](../ml/README.md).
 
 ## Database Initialization
 

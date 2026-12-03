@@ -1,6 +1,6 @@
 // Team AI Orchestrator | 07 Analytics Events
 // Generated from actual PostgreSQL schema export, 2026-11-15.
-// 3 tables, 0 internal FK constraints, 5 external FK constraints.
+// Historical export extended through migration 014. See the full schema for cross-module keys.
 // Module view shows only internal FK lines, to keep diagram readable.
 // All external FK relationships are preserved in the complete full-schema.dbml.
 // DBML does not fully encode CHECK, trigger, RLS, and PostgreSQL-specific index expressions.
@@ -43,6 +43,13 @@ Table outbox_events {
   processed_at timestamptz
   retry_count integer [not null, default: 0]
   last_error text
+  ai_operation_id uuid [unique]
+  github_job_id uuid [unique]
+  claim_owner uuid
+  lease_until timestamptz
+  claim_generation bigint [not null, default: 0]
+  max_attempts integer
+  failure_code varchar(80)
 
   indexes {
     (project_id, deduplication_key) [unique]
@@ -56,3 +63,87 @@ Table outbox_events {
 // outbox_events.(project_id) -> projects.(id) [fk_outbox_project]
 // review_events.(ai_operation_id) -> ai_operations.(id) [fk_review_operation]
 // review_events.(reviewer_id) -> users.(id) [fk_review_reviewer]
+
+Table job_attempts {
+  outbox_id uuid [not null]
+  generation bigint [not null]
+  worker_id uuid [not null]
+  started_at timestamptz [not null]
+  finished_at timestamptz
+  outcome varchar(20) [not null, default: 'running']
+  failure_code varchar(80)
+
+  indexes {
+    (outbox_id, generation) [pk]
+  }
+}
+
+Table job_idempotency {
+  project_id uuid [not null]
+  actor_id uuid [not null]
+  operation_type varchar(80) [not null]
+  target_type varchar(50) [not null]
+  target_id uuid [not null]
+  idempotency_key varchar(128) [not null]
+  request_digest bytea [not null]
+  response_status smallint [not null]
+  response_location varchar(512)
+  response_ref uuid
+  response_snapshot jsonb
+  ai_operation_id uuid
+  github_job_id uuid
+  created_at timestamptz [not null, default: `now()`]
+  expires_at timestamptz [not null]
+
+  indexes {
+    (project_id, actor_id, operation_type, target_type, target_id, idempotency_key) [pk]
+  }
+}
+
+Ref: job_attempts.outbox_id > outbox_events.id
+
+Table backlog_review_history {
+  id bigint [pk, increment]
+  project_id uuid [not null]
+  backlog_id uuid [not null]
+  actor_id uuid [not null]
+  revision int [not null]
+  structure_revision int [not null]
+  outcome varchar(12) [not null, note: 'accepted, modified, rejected, invalidated']
+  reason varchar(2000)
+  corrections_count int
+  active_review_duration_ms bigint
+  recorded_at timestamptz [not null, default: `clock_timestamp()`]
+
+  indexes {
+    (backlog_id, revision) [unique]
+    (project_id, recorded_at, id)
+    actor_id
+  }
+
+  Note: 'Append-only evidence. The view v_effective_backlog_reviews uses the latest revision and drops invalidated outcomes.'
+}
+
+Table backlog_task_status_history {
+  id bigint [pk, increment]
+  project_id uuid [not null]
+  backlog_id uuid [not null]
+  task_id uuid [not null, note: 'Snapshot ID retained after task removal']
+  actor_id uuid [not null]
+  revision int [not null]
+  structure_revision int [not null]
+  previous_status varchar(20) [not null]
+  next_status varchar(20) [not null]
+  recorded_at timestamptz [not null, default: `clock_timestamp()`]
+
+  indexes {
+    (backlog_id, task_id, revision) [unique]
+    (project_id, recorded_at, id)
+    actor_id
+  }
+}
+
+// External Ref: backlog_review_history.(project_id, backlog_id) > backlogs.(project_id, id)
+// External Ref: backlog_review_history.actor_id > users.id
+// External Ref: backlog_task_status_history.(project_id, backlog_id) > backlogs.(project_id, id)
+// External Ref: backlog_task_status_history.actor_id > users.id

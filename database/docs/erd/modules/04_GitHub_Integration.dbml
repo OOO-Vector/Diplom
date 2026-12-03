@@ -1,6 +1,6 @@
 // Team AI Orchestrator | 04 GitHub Integration
 // Generated from actual PostgreSQL schema export, 2026-11-15.
-// 2 tables, 1 internal FK constraints, 4 external FK constraints.
+// Historical export extended through migration 018. See the full schema for cross-module keys.
 // Module view shows only internal FK lines, to keep diagram readable.
 // All external FK relationships are preserved in the complete full-schema.dbml.
 // DBML does not fully encode CHECK, trigger, RLS, and PostgreSQL-specific index expressions.
@@ -11,7 +11,10 @@ Project Team_AI_04_GitHub_Integration {
 
 Table github_connections {
   id uuid [pk, not null]
-  project_id uuid [not null, unique]
+  project_id uuid [not null, note: 'Unique among current connections']
+  current_connection boolean [not null, default: true]
+  revision integer [not null, default: 1]
+  verified_at timestamptz
   connected_by uuid [not null]
   installation_id bigint [not null]
   repository_id bigint [not null]
@@ -23,6 +26,7 @@ Table github_connections {
 
   indexes {
     (project_id, id) [unique]
+    (project_id, id, repository_id) [unique]
   }
 }
 
@@ -30,6 +34,10 @@ Table github_issues {
   id uuid [pk, not null]
   project_id uuid [not null]
   connection_id uuid [not null]
+  repository_id bigint [not null]
+  creation_state varchar(12) [not null, default: 'reserved']
+  remote_state varchar(10) [not null, default: 'unknown']
+  remote_updated_at timestamptz
   backlog_id uuid [not null]
   task_id uuid [not null]
   github_issue_id bigint
@@ -43,6 +51,7 @@ Table github_issues {
 
   indexes {
     (connection_id, task_id) [unique]
+    (project_id, repository_id, task_id) [unique]
   }
 }
 
@@ -53,3 +62,96 @@ Ref: github_issues.(project_id, connection_id) > github_connections.(project_id,
 // github_connections.(connected_by) -> users.(id) [fk_github_connection_user]
 // github_issues.(project_id, backlog_id) -> backlogs.(project_id, id) [fk_github_issue_backlog_same_project]
 // github_issues.(backlog_id, task_id) -> tasks.(backlog_id, id) [fk_github_issue_task_same_backlog]
+
+Table github_jobs {
+  id uuid [pk, not null]
+  project_id uuid [not null]
+  initiated_by uuid [not null]
+  operation_type varchar(30) [not null]
+  connection_id uuid [not null]
+  backlog_id uuid
+  structure_revision integer
+  publishable_task_count integer
+  required_relationship_count integer
+  publication_released_at timestamptz
+  publication_job_id uuid
+  status varchar(20) [not null, default: 'queued']
+  stage varchar(80) [not null, default: 'queued']
+  result_id uuid
+  error_code varchar(80)
+  error_retryable boolean
+  error_correlation_id uuid
+  created_at timestamptz [not null, default: `now()`]
+  started_at timestamptz
+  finished_at timestamptz
+
+  indexes {
+    (project_id, id) [unique]
+    (project_id, initiated_by, operation_type, id) [unique]
+    (project_id, connection_id, id) [unique]
+  }
+}
+
+Ref: github_jobs.(project_id, connection_id) > github_connections.(project_id, id)
+Ref: github_jobs.(project_id, connection_id, publication_job_id) > github_jobs.(project_id, connection_id, id)
+
+Table github_authorization_attempts {
+  state_digest bytea [pk]
+  project_id uuid [not null]
+  actor_id uuid [not null]
+  installation_id bigint [not null]
+  repository_id bigint [not null]
+  intent varchar(10) [not null]
+  expected_revision integer
+  verifier_ciphertext bytea
+  expires_at timestamptz [not null]
+  claimed_at timestamptz
+  idempotency_key varchar(128)
+  request_digest bytea
+  response_snapshot jsonb
+  response_status integer
+
+  indexes {
+    (project_id, actor_id, intent, idempotency_key) [unique]
+    (project_id, expires_at)
+  }
+}
+
+Table github_publication_items {
+  project_id uuid [not null]
+  publication_id uuid [not null]
+  task_id uuid [not null, note: 'Task snapshot at reservation']
+  error_code varchar(80)
+
+  indexes {
+    (publication_id, task_id) [pk]
+  }
+}
+
+Table github_relationship_effects {
+  project_id uuid [not null]
+  connection_id uuid [not null]
+  backlog_id uuid [not null]
+  structure_revision integer [not null]
+  kind varchar(12) [not null]
+  from_task_id uuid [not null]
+  to_task_id uuid [not null]
+  sync_status varchar(12) [not null, default: 'pending']
+  error_code varchar(80)
+  updated_at timestamptz [not null]
+
+  indexes {
+    (connection_id, backlog_id, structure_revision, kind, from_task_id, to_task_id) [pk]
+  }
+}
+
+Table github_webhook_deliveries {
+  delivery_id uuid [pk]
+  content_digest bytea [not null]
+  event_name varchar(80) [not null]
+  received_at timestamptz [not null]
+}
+
+Ref: github_publication_items.(project_id, publication_id) > github_jobs.(project_id, id)
+Ref: github_relationship_effects.(project_id, connection_id) > github_connections.(project_id, id)
+Ref: github_issues.(project_id, connection_id, repository_id) > github_connections.(project_id, id, repository_id)

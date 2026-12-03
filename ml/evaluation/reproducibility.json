@@ -1,0 +1,16 @@
+{
+  "status": "passed",
+  "checkpoint": "2cf3734af56d1ce76156",
+  "input_dim": 301,
+  "max_probability_difference": 1.4901161193847656e-07,
+  "identical_classifications": true,
+  "metrics": {
+    "accuracy": 0.8288590604026845,
+    "precision": 0.7803203661327232,
+    "recall": 0.9154362416107382,
+    "f1": 0.8424953675108091,
+    "roc_auc": 0.9018728886086214,
+    "meets_srs": false,
+    "min_ratio": 0.9751283063560995
+  }
+}

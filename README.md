@@ -1,5 +1,7 @@
 # Team AI Orchestrator
 
+Project analytics serves committed AI-operation and final-review metrics over REST and authenticated SSE. See the [expertise evidence](docs/expertise/REAL_TIME_ANALYTICS.md), [backend verification](docs/testing/REAL_TIME_ANALYTICS_E2E_REPORT.md) and [frontend handoff](docs/frontend/REAL_TIME_ANALYTICS_HANDOFF.md).
+
 **Team AI Orchestrator** is a diploma project for coordinating AI-assisted software development in a shared project context. The intended workflow starts with a project specification, produces a structured task backlog, and supports subsequent synchronization with GitHub Issues.
 
 The project is being developed incrementally. **The PostgreSQL database foundation is implemented and tested; the application-level orchestration and user-facing functionality are still under development.** Features described below as planned should not be interpreted as implemented.
@@ -17,18 +19,23 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 
 | Area | Status |
 | --- | --- |
-| PostgreSQL schema (29 application tables after 013) | Implemented; CORE-01 pending review |
-| Liquibase schema migrations (13 changesets) | 001–012 baseline plus 013 refresh persistence |
+| PostgreSQL schema (44 application tables after 024) | Implemented through migration 024 |
+| Liquibase schema migrations (24 changesets) | 001–012 baseline, 013 refresh persistence, 014 durable operations, 015 backlog revisions, 016 Planning history and 017–018 GitHub remote effects and snapshot recovery, 019–020 ADR and Memory versions, 021–022 conflict freshness and private chat, 023 model configuration revisions |
 | Database roles, permissions, constraints, and indexes | Implemented |
 | SQL integrity tests, audits, and query benchmarks | Executed and documented |
 | Clean Docker-volume database initialization | Verified |
 | Spring Boot application bootstrap and database connection | Verified |
 | Registration, login, JWT, current user, refresh rotation/replay and logout | CORE-02–04 merged |
-| Project CRUD, scoped membership and ownership transfer | CORE-05/06 implemented for external review on the existing schema |
-| GitHub synchronization, AI orchestration, project-memory services | Planned / not yet implemented |
-| Trainable ML component and end-user interface | Planned / not yet implemented |
+| Project CRUD, scoped membership and ownership transfer | Implemented on the existing schema |
+| Backlog graph, approval and task workflow | Implemented with durable history and revision preconditions |
+| AI decomposition | Optional GPT-6 Luna provider generates validated drafts. Owner review remains separate |
+| GitHub App connection, publication, reconciliation and webhooks | Backend implemented and HTTP-fixture verified. Live installation verification pending |
+| Project-memory services | Planned |
+| Specification import and immutable version history | Implemented for UTF-8 TXT and text-layer PDF |
+| Trainable ML component | Planned |
+| End-user interface | Initial Core and Specification flows, see frontend documentation |
 
-The application implements Core authentication, project and membership endpoints with explicit Spring Security configuration. Other domain APIs remain planned.
+The backend implements Core authentication, project and membership endpoints, and Specification import and history. The [API review guide](docs/api/API_Review.md) links to the operation register, current public contract, and proposed internal ML contract.
 
 ## Technology Stack
 
@@ -40,7 +47,7 @@ The application implements Core authentication, project and membership endpoints
 | Database migrations | Liquibase |
 | Local infrastructure | Docker Compose |
 | Architecture | Modular monolith (planned application structure) |
-| Frontend, AI/LLM provider, ML implementation | To be finalized and implemented |
+| Generative OpenAI and frozen EXP-15 inference | Available through explicitly enabled providers |
 
 ## Repository Structure
 
@@ -157,7 +164,7 @@ Run from any directory with access to Docker:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('databasechangelog', 'databasechangeloglock');"
 ```
 
-The expected result after Liquibase has run through 013 is **29** application tables (27 in the historical 001–012 baseline).
+The expected result after Liquibase has run through 024 is **44** application tables (27 in the historical 001–012 baseline).
 
 To inspect the migration history:
 
@@ -165,9 +172,15 @@ To inspect the migration history:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT id, exectype FROM databasechangelog ORDER BY orderexecuted;"
 ```
 
-The expected current history contains **13** executed changesets (`001`–`013`).
+The expected current history contains **24** executed changesets (`001`–`024`).
 
 > **Data safety:** Do not use `docker compose down -v` on the development stack unless you intentionally want to delete its persisted PostgreSQL data.
+
+[Durable jobs, outbox leases and grants](database/docs/DB-OPS_Durable_Jobs.md) are documented for DB-OPS (#32).
+
+The [Planning guide](docs/architecture/Planning_MVP.md) explains the HTTP workflow and provider availability. The [DB-ANL guide](database/docs/DB-ANL_Planning_History.md) covers review and status history. The [DB-PLAN guide](database/docs/DB-PLAN_Backlog_Revisions.md) covers revision and graph storage. The [OPS-01 guide](docs/architecture/OPS-01_Operations.md) covers runtime dispatch, polling and retry. The worker defaults to a 90-second execution deadline and a 120-second lease. When overriding either setting, keep at least 500 ms between them.
+
+For optional GitHub App settings and local launch, see the [GitHub integration guide](docs/architecture/GitHub_Integration_MVP.md).
 
 ## Database Design
 
@@ -176,13 +189,13 @@ The current schema is organized into seven logical modules:
 | Module | Tables |
 | --- | ---: |
 | Core & Access | 5 |
-| Planning | 4 |
-| Shared Project Memory | 5 |
-| GitHub Integration | 2 |
+| Planning | 5 |
+| Shared Project Memory | 9 |
+| GitHub Integration | 7 |
 | AI & Chat | 4 |
-| Conflict Detection & ML | 6 |
-| Analytics & Events | 3 |
-| **Total** | **29** |
+| Conflict Detection & ML | 7 |
+| Analytics & Events | 7 |
+| **Total** | **44** |
 
 Database safeguards include foreign keys, unique and check constraints, project-ownership enforcement, cycle prevention for task dependencies, explicit application privileges, and indexes for frequently accessed queries.
 
@@ -252,7 +265,7 @@ execution data enters this gate; spike and schema tests do not inflate productio
 by summing the package-level LINE covered/missed counters for `com/teamai/orchestrator/core/*`, not the report root
 (which also includes infrastructure), then `covered / (covered + missed) * 100`.
 
-**Contracts:** `openApiValidate` executes Redocly CLI **2.82.0**, `spec` ruleset, against `docs/api/openapi.yaml`.
+**Contracts:** `openApiValidate` executes Redocly CLI **2.82.0** against the public and internal ML specifications with the `spec` ruleset and explicit operation ID and example checks.
 It fails the build on YAML/duplicate-key, reference and OpenAPI structural/schema errors; output is stored under
 `backend/build/reports/contracts/openapi.txt`, including failed validation. npm downloads the pinned tool on first use.
 Separately, `CoreContractTests` uses test-only Atlassian validator **2.46.1** against actual MockMvc responses with the
@@ -292,3 +305,11 @@ For an **isolated** database-initialization check, the repository includes `comp
 ## Project Status
 
 **Active diploma development — not production-ready.** The database and deployment foundation is in place. REST APIs, application services, GitHub integration workflows, AI-assisted features, the trainable ML component, and the frontend remain areas of ongoing development.
+<<<<<<< HEAD
+=======
+See [Shared Project Memory and ADRs](docs/architecture/Memory_ADR_MVP.md) for source snapshots, proposal versioning, indexing and retrieval. The default runtime saves knowledge as pending until an embedding provider is configured.
+
+See [Conflict checks, ADR review and private assistant](docs/architecture/Conflict_Assistant_MVP.md) for operation semantics and [generative OpenAI configuration](docs/architecture/Generative_LLM_Integration.md) for decomposition, chat and optional conflict explanations.
+
+The optional EXP-15 Compose profile serves frozen conflict inference on the private network. See the [ML deployment and verification guide](ml/README.md).
+>>>>>>> origin/develop

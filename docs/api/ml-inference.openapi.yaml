@@ -1,0 +1,145 @@
+openapi: 3.0.3
+info:
+  title: Team AI Orchestrator — Internal ML Inference
+  version: 0.2.0
+  description: Private Java-to-FastAPI contract. The service is bound to the private Compose network with no published port or ingress. The Java caller authorizes and selects immutable evidence, then sends bounded technical decision texts, shared project context and their matching vectors. User credentials and project identifiers are excluded.
+servers:
+- url: http://ml-inference:8000
+paths:
+  /health:
+    get:
+      operationId: getMlHealth
+      x-implementation-status: IMPLEMENTED
+      x-requirements: [FR-ML-008, NFR-MNT-006]
+      responses:
+        '200':
+          description: Process is live. Model readiness is checked separately.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status: {type: string, enum: [live]}
+              example: {status: live}
+  /ready:
+    get:
+      operationId: getMlReadiness
+      x-implementation-status: IMPLEMENTED
+      x-requirements: [FR-ML-006, FR-ML-008, NFR-ML-008]
+      responses:
+        '200':
+          description: The configured artifact, checksum, preprocessing and feature schema have been validated.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ModelIdentity'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /predict:
+    post:
+      operationId: predictDecisionConflict
+      x-implementation-status: IMPLEMENTED
+      x-requirements: [FR-ML-002, FR-ML-006, FR-ML-008, FR-ML-009, FR-ML-011]
+      description: Predict one ordered pair with the frozen EXP-15 artifact. The 6145 base features feed the frozen 301-feature transform with PCA, bidirectional NLI and scope interactions. The ONNX graph averages AB and BA scores. Reject zero-norm or non-finite vectors. The UTF-8 JSON body limit is 256 KiB.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/InferenceInput'}
+      responses:
+        '200':
+          description: Prediction at the artifact's validation-selected threshold. Score is a model signal for the conflict class.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Prediction'}
+        '400': {$ref: '#/components/responses/InvalidInput'}
+        '409': {$ref: '#/components/responses/Incompatible'}
+        '413': {$ref: '#/components/responses/TooLarge'}
+        '415': {$ref: '#/components/responses/WrongMedia'}
+        '429': {$ref: '#/components/responses/Busy'}
+        '500': {$ref: '#/components/responses/Failure'}
+        '503': {$ref: '#/components/responses/Unavailable'}
+components:
+  responses:
+    InvalidInput:
+      description: ML_INVALID_INPUT. Includes malformed JSON and vector violations.
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/MlProblem'}}}
+    Incompatible:
+      description: ML_MODEL_INCOMPATIBLE. Model identity, feature schema or embedding identity mismatch.
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/MlProblem'}}}
+    TooLarge:
+      description: ML_PAYLOAD_TOO_LARGE.
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/MlProblem'}}}
+    WrongMedia:
+      description: ML_UNSUPPORTED_MEDIA_TYPE.
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/MlProblem'}}}
+    Busy:
+      description: ML_BUSY. Bounded capacity is exhausted.
+      headers:
+        Retry-After: {required: true, schema: {type: integer, minimum: 1}}
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/MlProblem'}}}
+    Failure:
+      description: ML_INFERENCE_FAILED. Generic failure with no artifact paths or vector data.
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/MlProblem'}}}
+    Unavailable:
+      description: ML_NOT_READY. No compatible artifact loaded.
+      content: {application/problem+json: {schema: {$ref: '#/components/schemas/MlProblem'}}}
+  schemas:
+    EmbeddingVector:
+      type: array
+      minItems: 1536
+      maxItems: 1536
+      items: {type: number, format: double}
+    ModelIdentity:
+      type: object
+      additionalProperties: false
+      required: [modelName, modelVersion, algorithm, artifactSha256, bundleSha256, featureSchemaVersion, embeddingModel, embeddingDimensions]
+      properties:
+        modelName: {type: string, minLength: 1, maxLength: 120}
+        modelVersion: {type: string, minLength: 1, maxLength: 120}
+        algorithm: {type: string, enum: [mlp, logistic_regression]}
+        artifactSha256: {type: string, pattern: '^[a-f0-9]{64}$'}
+        bundleSha256: {type: string, pattern: '^[a-f0-9]{64}$', description: SHA-256 of the byte-exact runtime manifest.}
+        featureSchemaVersion: {type: string, enum: [semantic-interaction-301-v1]}
+        embeddingModel: {type: string, minLength: 1, maxLength: 120}
+        embeddingDimensions: {type: integer, enum: [1536]}
+      example:
+        modelName: Semantic Interaction MLP
+        modelVersion: 2cf3734af56d1ce76156
+        algorithm: mlp
+        artifactSha256: 'ccb67bb7ed841df77e7021059a349fbb8fe373fca2f1c70b3ae403eaee7be59d'
+        bundleSha256: '94b0c1ae6b4d3105c496b8911156b5193ba39b367f3e20d85cd84059ce68a16a'
+        featureSchemaVersion: semantic-interaction-301-v1
+        embeddingModel: text-embedding-3-small
+        embeddingDimensions: 1536
+    InferenceInput:
+      type: object
+      additionalProperties: false
+      required: [model, decisionA, decisionB, projectContext, vectorA, vectorB]
+      properties:
+        model: {$ref: '#/components/schemas/ModelIdentity'}
+        decisionA: {type: string, minLength: 1, maxLength: 12000, description: Existing approved decision body.}
+        decisionB: {type: string, minLength: 1, maxLength: 12000, description: Proposed decision body.}
+        projectContext: {type: string, minLength: 1, maxLength: 4096, description: Shared immutable ADR context used in both embedding inputs.}
+        vectorA: {$ref: '#/components/schemas/EmbeddingVector'}
+        vectorB: {$ref: '#/components/schemas/EmbeddingVector'}
+    Prediction:
+      type: object
+      additionalProperties: false
+      required: [model, predictedClass, score, threshold]
+      properties:
+        model: {$ref: '#/components/schemas/ModelIdentity'}
+        predictedClass: {type: string, enum: [conflict, no_conflict]}
+        score: {type: number, minimum: 0, maximum: 1}
+        threshold: {type: number, minimum: 0, maximum: 1}
+    MlProblem:
+      type: object
+      additionalProperties: false
+      required: [type, title, status, code, correlationId]
+      properties:
+        type: {type: string, format: uri-reference}
+        title: {type: string}
+        detail: {type: string}
+        status: {type: integer, enum: [400, 409, 413, 415, 429, 500, 503]}
+        code: {type: string, enum: [ML_INVALID_INPUT, ML_MODEL_INCOMPATIBLE, ML_PAYLOAD_TOO_LARGE, ML_UNSUPPORTED_MEDIA_TYPE, ML_BUSY, ML_INFERENCE_FAILED, ML_NOT_READY]}
+        correlationId: {type: string, format: uuid}

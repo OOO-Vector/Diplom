@@ -2,11 +2,13 @@ openapi: 3.0.3
 info:
   title: Team AI Orchestrator — Public REST API
   version: 0.1.0
-  description: Core & Access API contract. Authentication and current user are implemented through CORE-04;
-    project/member routes are implemented for CORE-05/06 external review. Project POST/PATCH/DELETE request bodies
-    are limited to 32 KiB except specification multipart uploads (10 MiB file, 11 MiB request). Framework-level method/content negotiation failures use the Problem schema
-    (405 METHOD_NOT_ALLOWED with Allow; 406 NOT_ACCEPTABLE). Unknown nested routes use 404 NOT_FOUND;
-    authenticated routes outside the allowlist use 403 FORBIDDEN. Deployment is not claimed.
+  description: >
+    Public MVP contract. IMPLEMENTED operations describe current behavior. Other statuses identify proposed contracts
+    and prerequisites. Existing project POST/PATCH/DELETE bodies are limited to 32 KiB except specification uploads
+    (10 MiB file and 11 MiB multipart request). Existing framework failures use Problem Details
+    (405 METHOD_NOT_ALLOWED with Allow and 406 NOT_ACCEPTABLE). Unknown nested routes use 404 NOT_FOUND.
+    Existing authenticated routes outside the allowlist use 403 FORBIDDEN.
+    See API_Review.md for proposed operation semantics and release gates.
 servers:
 - url: http://localhost:8080
   description: Proposed local API (use same-origin HTTPS/proxy for secure cookie flows)
@@ -18,6 +20,13 @@ tags:
 - name: Projects
 - name: Members
 - name: Specifications
+- name: Operations
+- name: Planning
+- name: GitHub
+- name: Memory
+- name: Conflict
+- name: Chat
+- name: Analytics
 paths:
   /api/v1/auth/csrf:
     get:
@@ -27,6 +36,7 @@ paths:
       description: Same-origin browser obtains a header token and a matching HttpOnly cookie. Re-fetch after
         login/logout or CSRF rejection. No bearer token needed.
       operationId: getCsrfToken
+      x-implementation-status: IMPLEMENTED
       security: []
       x-requirements:
       - DEC-02
@@ -115,6 +125,7 @@ paths:
       description: Creates an active account, no session issued. CSRF required. Duplicate case-insensitive
         email returns 409. Request body is limited to 16 KiB; JSON scalar types are not coerced.
       operationId: register
+      x-implementation-status: IMPLEMENTED
       security:
       - csrfCookie: []
         csrfHeader: []
@@ -306,6 +317,7 @@ paths:
       description: Valid active account creates independent refresh family and access JWT. Invalid credentials/inactive
         account indistinguishable. CSRF required. Request body is limited to 16 KiB; JSON scalar types are not coerced.
       operationId: login
+      x-implementation-status: IMPLEMENTED
       security:
       - csrfCookie: []
         csrfHeader: []
@@ -532,6 +544,7 @@ paths:
         clear refresh and CSRF cookies and return 401. Re-fetch CSRF before the next browser-auth POST.
         Successful refresh retains the CSRF cookie. Requires CSRF and exact allowed Origin; a nonempty body returns 400.
       operationId: refresh
+      x-implementation-status: IMPLEMENTED
       security:
       - refreshCookie: []
         csrfCookie: []
@@ -708,6 +721,7 @@ paths:
         access JWT may remain valid until expiry; client clears it immediately. Clears refresh and CSRF cookies;
         re-fetch CSRF before the next browser-auth POST. A nonempty body returns 400 without revocation.
       operationId: logout
+      x-implementation-status: IMPLEMENTED
       security:
       - csrfCookie: []
         csrfHeader: []
@@ -833,6 +847,7 @@ paths:
       summary: Get current user
       description: Authenticated active user; no credential fields returned.
       operationId: getCurrentUser
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -911,6 +926,7 @@ paths:
       description: Membership-only results including archived projects by default. Sort createdAt DESC, id
         DESC. Page beyond result returns empty items with correct totals.
       operationId: listProjects
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -1030,6 +1046,7 @@ paths:
       description: Create project and sole owner membership atomically; client cannot supply role or creator.
         Location identifies the created project.
       operationId: createProject
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -1162,6 +1179,7 @@ paths:
       summary: Get project
       description: Owner or Member, active or archived. Foreign/nonexistent project concealed as 404.
       operationId: getProject
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -1267,6 +1285,7 @@ paths:
       description: Owner only, active project. Nonempty PATCH with name and/or description; null description
         clears; status/creator cannot be patched.
       operationId: updateProject
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -1441,6 +1460,7 @@ paths:
       description: Owner only; history retained, read-only. Repeat by current owner returns archived representation.
         No request body.
       operationId: archiveProject
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -1574,6 +1594,7 @@ paths:
       description: Owner/Member may read active or archived project. Minimal member data, no email returned.
         joinedAt ASC, userId ASC.
       operationId: listMembers
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -1694,6 +1715,7 @@ paths:
       description: Owner only, active project. Existing active account by email; assigns member role only.
         404 for unavailable account; 409 for existing membership or archive.
       operationId: addMember
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -1864,6 +1886,7 @@ paths:
       description: Owner only, active project; cannot remove sole owner. Nonexistent membership returns 404.
         No body.
       operationId: removeMember
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -2005,6 +2028,7 @@ paths:
         then promotion; caller remains member. Response reflects caller myRole=member. No role changes from
         stale authorization.
       operationId: transferOwnership
+      x-implementation-status: IMPLEMENTED
       security:
       - bearerAuth: []
       x-requirements:
@@ -2178,6 +2202,7 @@ paths:
     post:
       tags: [Specifications]
       operationId: uploadSpecification
+      x-implementation-status: IMPLEMENTED
       summary: Import an immutable specification version
       description: >-
         Owner or Member of an active project. Multipart form-data with exactly one file part and one title field.
@@ -2241,6 +2266,7 @@ paths:
     get:
       tags: [Specifications]
       operationId: listSpecifications
+      x-implementation-status: IMPLEMENTED
       summary: List accessible specification metadata, newest version first
       security:
       - bearerAuth: []
@@ -2268,6 +2294,7 @@ paths:
     get:
       tags: [Specifications]
       operationId: getSpecification
+      x-implementation-status: IMPLEMENTED
       summary: Get metadata for a member-accessible version
       security:
       - bearerAuth: []
@@ -2288,6 +2315,7 @@ paths:
     get:
       tags: [Specifications]
       operationId: getSpecificationText
+      x-implementation-status: IMPLEMENTED
       summary: Get extracted text without interpreting document instructions
       security:
       - bearerAuth: []
@@ -2301,6 +2329,2239 @@ paths:
         '401': {$ref: '#/components/responses/SpecificationAuthenticationRequired'}
         '404': {$ref: '#/components/responses/SpecificationProblem'}
         '500': {$ref: '#/components/responses/SpecificationProblem'}
+  "/api/v1/projects/{projectId}/operations/{operationId}":
+    get:
+      tags: ["Operations"]
+      operationId: "getProjectOperation"
+      summary: "Get project operation"
+      description: "Poll one operation. Context chat operations are visible only to the session owner. A completed operation can still require human approval."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-AGT-001","FR-AGT-002","FR-AGT-003","FR-AGT-004","FR-AGT-005","FR-AGT-006","FR-AGT-007","FR-DEC-011","FR-CHAT-008","NFR-REL-005"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "operationId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ProjectOperation"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/operations/{operationId}/retries":
+    post:
+      tags: ["Operations"]
+      operationId: "retryProjectOperation"
+      summary: "Retry project operation"
+      description: "Create a new linked attempt for a retryable failed AI operation. Only the original active actor can retry. GitHub publication retries use the reconciliation resource. A retried chat answer links to the original question even if newer messages exist. No request body. Replay returns the original acceptance even after settlement."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-AGT-005","FR-CHAT-008","NFR-REL-004"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "operationId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+      responses:
+        "202":
+          description: "Accepted for processing. Poll the resource in Location."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ProjectOperation"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/specifications/{specificationId}/decompositions":
+    post:
+      tags: ["Planning"]
+      operationId: "startDecomposition"
+      summary: "Start decomposition"
+      description: "Queue generation from this immutable specification version. Successful validation creates a new draft and leaves prior backlogs intact. Returns 503 until a production provider is configured."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-provider-required: true
+      x-requirements: ["FR-DEC-004","FR-DEC-005","FR-DEC-006","FR-DEC-007","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-016","FR-AGT-001","FR-AGT-002","FR-AGT-003","FR-AGT-004","FR-AGT-005","FR-AGT-006","FR-AGT-007"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "specificationId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+      responses:
+        "202":
+          description: "Accepted for processing. Poll the resource in Location."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ProjectOperation"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/backlogs":
+    get:
+      tags: ["Planning"]
+      operationId: "listBacklogs"
+      summary: "List backlogs"
+      description: "List backlog versions by createdAt descending, then ID descending. Optionally filter by exact specification ID."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-010"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+        - name: "specificationId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "Exact immutable specification ID."
+          required: false
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogPage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/backlogs/{backlogId}":
+    get:
+      tags: ["Planning"]
+      operationId: "getBacklog"
+      summary: "Get backlog"
+      description: "Return a bounded complete graph ordered by sortOrder then ID, with dependencies ordered by blocking and blocked IDs. ETag represents backlog revision."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "backlogId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogDetail"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/backlogs/{backlogId}/tasks":
+    post:
+      tags: ["Planning"]
+      operationId: "createBacklogTask"
+      summary: "Create backlog task"
+      description: "Create a task with a server-generated ID. If-Match is the backlog ETag. Return the updated graph, with Location pointing to its task resource."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "backlogId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/TaskStructureInput"}
+      responses:
+        "201":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogDetail"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant2"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "422": {"$ref": "#/components/responses/FutureProblem422"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/backlogs/{backlogId}/tasks/{taskId}":
+    get:
+      tags: ["Planning"]
+      operationId: "getBacklogTask"
+      summary: "Get backlog task"
+      description: "Read one task in this backlog. ETag is the backlog revision."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "backlogId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "taskId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogTask"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+    put:
+      tags: ["Planning"]
+      operationId: "replaceBacklogTaskStructure"
+      summary: "Replace backlog task structure"
+      description: "Replace structural fields under the backlog ETag. An effective edit invalidates approval on an unpublished, unfrozen backlog."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "backlogId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "taskId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/TaskStructureInput"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogDetail"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant3"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "422": {"$ref": "#/components/responses/FutureProblem422"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+    delete:
+      tags: ["Planning"]
+      operationId: "deleteBacklogTask"
+      summary: "Delete backlog task"
+      description: "Remove a leaf task and its incident dependency edges atomically. If-Match is the backlog ETag."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-008","FR-DEC-009","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "backlogId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "taskId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogDetail"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant3"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "422": {"$ref": "#/components/responses/FutureProblem422"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/backlogs/{backlogId}/dependencies":
+    put:
+      tags: ["Planning"]
+      operationId: "replaceBacklogDependencies"
+      summary: "Replace backlog dependencies"
+      description: "Replace the edge set atomically under the backlog ETag. blockingTaskId is the prerequisite, blockedTaskId is its dependent."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-006","FR-DEC-007","FR-DEC-013","FR-DEC-014","FR-DEC-015"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "backlogId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/DependenciesInput"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogDetail"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant3"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "422": {"$ref": "#/components/responses/FutureProblem422"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/backlogs/{backlogId}/validation":
+    post:
+      tags: ["Planning"]
+      operationId: "validateBacklog"
+      summary: "Validate backlog"
+      description: "Validate the current bounded snapshot against the backlog ETag. Invalid graphs return 422 with safe field errors. This check is read-only and does not approve."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-007"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "backlogId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogValidation"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant4"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "422": {"$ref": "#/components/responses/FutureProblem422Variant2"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/backlogs/{backlogId}/reviews":
+    post:
+      tags: ["Planning"]
+      operationId: "reviewBacklog"
+      summary: "Review backlog"
+      description: >
+        Owner approves or rejects the exact revision under If-Match. Rejection is terminal for this draft and requires a reason. Approval validates the exact structure and upserts one effective review without duplicating history for unchanged re-approval. A structural edit invalidates approval and withdraws its effective outcome until re-review.
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-009","FR-DEC-015","FR-DEC-016","FR-ANL-002"]
+      x-roles: ["owner"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "backlogId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/BacklogReviewInput"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogDetail"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant2"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "422": {"$ref": "#/components/responses/FutureProblem422Variant2"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/backlogs/{backlogId}/tasks/{taskId}/status":
+    patch:
+      tags: ["Planning"]
+      operationId: "transitionBacklogTask"
+      summary: "Transition backlog task"
+      description: "Transition execution state under the backlog ETag. Approved and published tasks may progress without invalidating the approved structure."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-DEC-014","FR-DEC-015"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "backlogId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "taskId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/TaskStatusInput"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/BacklogDetail"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant5"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/github/authorizations":
+    post:
+      tags: [GitHub]
+      operationId: startGitHubAuthorization
+      summary: Start repository-bound GitHub App authorization
+      description: >
+        Owner starts one GitHub App user authorization attempt for the supplied installation and repository IDs.
+        The server creates a five-minute, single-use state bound to actor, project, intent and exact target.
+        Replacement requires the current connection ETag in If-Match and binds it to the attempt.
+        Redirect to the server-generated URL and submit the returned code and state to connect or replace.
+      security: [{bearerAuth: []}]
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: [FR-GIT-001, FR-GIT-002, FR-GIT-012]
+      x-roles: [owner]
+      x-archived-project: reject
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: If-Match
+          in: header
+          required: false
+          description: Required for replacement and omitted for connection creation.
+          schema: {type: string, pattern: '^"[1-9][0-9]*"$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GitHubAuthorizationInput'}
+            example: {intent: connect, installationId: '900001', repositoryId: '800001'}
+      responses:
+        '200':
+          description: Short-lived authorization URL.
+          headers:
+            Cache-Control: {$ref: '#/components/headers/ApiNoStore'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GitHubAuthorization'}
+        '400': {$ref: '#/components/responses/GitHubAuthorizationInvalid'}
+        '401': {$ref: '#/components/responses/OperationAuthRequired'}
+        '403': {$ref: '#/components/responses/FutureProblem403'}
+        '404': {$ref: '#/components/responses/FutureProblem404'}
+        '409': {$ref: '#/components/responses/GitHubConnectionConflict'}
+        '412': {$ref: '#/components/responses/FutureProblem412'}
+        '413': {$ref: '#/components/responses/FutureProblem413'}
+        '415': {$ref: '#/components/responses/FutureProblem415'}
+        '428': {$ref: '#/components/responses/FutureProblem428'}
+        '429': {$ref: '#/components/responses/FutureProblem429'}
+        '500': {$ref: '#/components/responses/FutureProblem500'}
+        '503': {$ref: '#/components/responses/GitHubVerificationUnavailable'}
+  "/api/v1/projects/{projectId}/github/connection":
+    get:
+      tags: ["GitHub"]
+      operationId: "getGitHubConnection"
+      summary: "Get git hub connection"
+      description: "Get the current connection, including a disconnected record if present. No credentials are returned."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-GIT-001","FR-GIT-002","FR-GIT-012"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/GitHubConnection"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+    post:
+      tags: ["GitHub"]
+      operationId: "connectGitHubRepository"
+      summary: "Connect git hub repository"
+      description: >
+        Consume a GitHub App authorization code and single-use state bound to the current Owner, project, connect intent and exact installation/repository IDs. Independently verify the GitHub identity, repository admin permission and App installation access before activating one connection. Check idempotent terminal outcomes before state consumption. A concurrent exact replay while verification is active returns 409 GITHUB_AUTHORIZATION_IN_PROGRESS.
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-GIT-001","FR-GIT-002","FR-GIT-012"]
+      x-roles: ["owner"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/GitHubRepositoryInput"}
+      responses:
+        "201":
+          description: "Verified and activated connection."
+          headers:
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/GitHubConnection"}
+        "400": {"$ref": "#/components/responses/GitHubAuthorizationInvalid"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/GitHubAuthorizationForbidden"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/GitHubConnectionConflict"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/GitHubVerificationUnavailable"}
+    put:
+      tags: ["GitHub"]
+      operationId: "replaceGitHubRepository"
+      summary: "Replace git hub repository"
+      description: >
+        Consume a repository-bound GitHub App authorization code and single-use replacement state. The original If-Match connection ETag is bound at authorization start and rechecked at activation. Keep the prior connection on failure. Block different-repository replacement during incomplete publication with confirmed or uncertain effects.
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-GIT-001","FR-GIT-002","FR-GIT-005"]
+      x-roles: ["owner"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/GitHubRepositoryInput"}
+      responses:
+        "200":
+          description: "Verified and activated connection."
+          headers:
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/GitHubConnection"}
+        "400": {"$ref": "#/components/responses/GitHubAuthorizationInvalid"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/GitHubAuthorizationForbidden"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/GitHubConnectionConflict"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/GitHubVerificationUnavailable"}
+    delete:
+      tags: ["GitHub"]
+      operationId: "disconnectGitHubRepository"
+      summary: "Disconnect git hub repository"
+      description: "Disable outbound work under the connection ETag. Preserve mappings and history. Work with an unresolved remote outcome blocks disconnect until reconciled."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-GIT-001","FR-GIT-005","DEC-06"]
+      x-roles: ["owner"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      responses:
+        "204":
+          description: "Mutation committed."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant6"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/github/publications":
+    post:
+      tags: ["GitHub"]
+      operationId: "publishGitHubIssues"
+      summary: "Publish git hub issues"
+      description: >
+        Reserve selected epic, story, task and subtask Issues from the exact approved structure under If-Match. Both project roles may publish. Full publication requires every node and required relationship of the approved structure in the bound repository. A successful subset leaves the backlog approved with partial publication state. Reuse mappings and reconcile unknown effects.
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-GIT-003","FR-GIT-005","FR-GIT-006","FR-GIT-007","FR-GIT-008","FR-GIT-009","FR-GIT-010","FR-GIT-011"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/PublicationInput"}
+      responses:
+        "202":
+          description: "Accepted for processing. Poll the resource in Location."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ProjectOperation"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant7"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/github/publications/{publicationId}":
+    get:
+      tags: ["GitHub"]
+      operationId: "getGitHubPublication"
+      summary: "Get git hub publication"
+      description: "Read item and relationship outcomes for the publication's original structure revision, including partial success and uncertain creation. Released no-effect results retain their original identities and counts."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-GIT-005","FR-GIT-006","FR-GIT-007","FR-GIT-008","FR-GIT-009","FR-GIT-010","FR-GIT-011"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "publicationId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/PublicationResult"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/github/issue-mappings":
+    get:
+      tags: ["GitHub"]
+      operationId: "listGitHubIssueMappings"
+      summary: "List git hub issue mappings"
+      description: "List repository-bound issue mappings by task ID then connection ID. Remote state does not change task execution state."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-GIT-005","FR-GIT-006"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+        - name: "backlogId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "Filter by backlog."
+          required: false
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/GitHubIssueMappingPage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/github/reconciliations":
+    post:
+      tags: ["GitHub"]
+      operationId: "startGitHubReconciliation"
+      summary: "Start git hub reconciliation"
+      description: "Queue reconciliation for a publication or refresh all bounded pages of local mappings when publicationId is omitted. An unknown create result is resolved before any further create is considered."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-GIT-006","FR-GIT-007","FR-GIT-008","FR-GIT-009","FR-GIT-010","FR-GIT-011"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/GitHubReconciliationInput"}
+      responses:
+        "202":
+          description: "Accepted for processing. Poll the resource in Location."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ProjectOperation"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/webhooks/github":
+    post:
+      tags: ["GitHub"]
+      operationId: "receiveGitHubWebhook"
+      summary: "Receive git hub webhook"
+      description: "Verify X-Hub-Signature-256 over bounded raw bytes before parsing. Deduplicate accepted X-GitHub-Delivery durably. Acknowledge authenticated duplicates, unsupported events and archived projects without repeating mutations. Repository and installation identity must match before project work."
+      security:
+        - githubWebhookSignature: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-GIT-007","NFR-SEC-012"]
+      x-roles: ["github_app"]
+      x-archived-project: "acknowledge_without_project_mutation"
+      parameters:
+        - name: "X-GitHub-Delivery"
+          in: "header"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "Delivery identity."
+          required: true
+        - name: "X-GitHub-Event"
+          in: "header"
+          schema:
+            type: "string"
+            minLength: 1
+            maxLength: 80
+          description: "GitHub event name."
+          required: true
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/GitHubWebhookEnvelope"}
+      responses:
+        "204":
+          description: "Mutation committed."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/FutureProblem401Variant2"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant8"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/knowledge-sources":
+    get:
+      tags: ["Memory"]
+      operationId: "listKnowledgeSources"
+      summary: "List knowledge sources"
+      description: "List sources by newest version createdAt then source ID, descending. A type filter is optional."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-001","FR-MEM-002","FR-MEM-012","FR-MEM-013"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+        - name: "sourceType"
+          in: "query"
+          schema:
+            type: "string"
+            enum: ["specification","task","decision","manual"]
+          description: "Return only this source type."
+          required: false
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/KnowledgeSourcePage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+    post:
+      tags: ["Memory"]
+      operationId: "createKnowledgeSource"
+      summary: "Create knowledge source"
+      description: "Store a manual text document and its first immutable version. Enqueue indexing atomically when an embedding provider is configured. Otherwise the version remains pending. Use strict UTF-8 JSON with a 1 MiB request cap, 200000 code points after extraction and a nonblank document."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-001","FR-MEM-002","FR-MEM-003","FR-MEM-004","FR-MEM-005","FR-MEM-012","FR-MEM-013"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/ManualSourceInput"}
+      responses:
+        "201":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/KnowledgeSource"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/knowledge-sources/{sourceId}":
+    get:
+      tags: ["Memory"]
+      operationId: "getKnowledgeSource"
+      summary: "Get knowledge source"
+      description: "Read one source and latest version metadata."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-001","FR-MEM-002","FR-MEM-012","FR-MEM-013"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "sourceId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/KnowledgeSource"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/knowledge-sources/{sourceId}/versions":
+    get:
+      tags: ["Memory"]
+      operationId: "listKnowledgeSourceVersions"
+      summary: "List knowledge source versions"
+      description: "Read immutable source metadata history in decreasing version order."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-012","FR-MEM-013"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "sourceId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/KnowledgeSourceVersionPage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/knowledge-sources/{sourceId}/versions/{sourceVersionId}":
+    get:
+      tags: ["Memory"]
+      operationId: "getKnowledgeSourceVersion"
+      summary: "Get knowledge source version"
+      description: "Resolve an exact historical source. A citation may request one retained chunk. No fallback to a different source or chunk. Return 410 only for a known unavailable item in authorized scope."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-012","FR-MEM-013"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "sourceId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "sourceVersionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "chunkId"
+          in: "query"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "Exact retained chunk of this version."
+          required: false
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/KnowledgeSourceVersionDetail"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "410": {"$ref": "#/components/responses/FutureProblem410"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/knowledge-sources/{sourceId}/versions/{sourceVersionId}/indexing-operations":
+    post:
+      tags: ["Memory"]
+      operationId: "indexKnowledgeSourceVersion"
+      summary: "Index knowledge source version"
+      description: "Retry a failed index or build a new generation of a source version. Keep historical chunk IDs resolvable. Only eligible versions may enter active retrieval. Returns 503 until an embedding provider is configured."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-provider-required: true
+      x-requirements: ["FR-MEM-003","FR-MEM-004","FR-MEM-005","FR-MEM-006","FR-MEM-012","FR-MEM-013","FR-MEM-014","FR-MEM-015"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "sourceId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "sourceVersionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+      responses:
+        "202":
+          description: "Accepted for processing. Poll the resource in Location."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ProjectOperation"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/decisions":
+    post:
+      tags: ["Memory"]
+      operationId: "createDecision"
+      summary: "Create decision"
+      description: "Create a decision identity and its first proposal atomically. Server allocates the project-local decision key."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-007","FR-MEM-008"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/DecisionProposalInput"}
+      responses:
+        "201":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/DecisionVersion"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+    get:
+      tags: ["Memory"]
+      operationId: "listDecisions"
+      summary: "List decisions"
+      description: "List decision identities by updatedAt and ID descending. currentOnly limits results to identities with a current approved version."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+        - name: "currentOnly"
+          in: "query"
+          schema:
+            type: "boolean"
+            default: false
+          description: "Only decisions with a current accepted version."
+          required: false
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/DecisionPage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/decisions/{decisionId}":
+    get:
+      tags: ["Memory"]
+      operationId: "getDecision"
+      summary: "Get decision"
+      description: "Read identity and exact current approved and latest version pointers. ETag is the decision aggregate revision."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "decisionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/DecisionSummary"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/decisions/{decisionId}/versions":
+    post:
+      tags: ["Memory"]
+      operationId: "createDecisionVersion"
+      summary: "Create decision version"
+      description: "Append a proposal without modifying earlier content or the current approved version. If-Match is the decision ETag."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "decisionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/DecisionProposalInput"}
+      responses:
+        "201":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/DecisionVersion"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+    get:
+      tags: ["Memory"]
+      operationId: "listDecisionVersions"
+      summary: "List decision versions"
+      description: "Read decision history by version descending."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "decisionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/DecisionVersionPage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/decisions/{decisionId}/versions/{versionId}":
+    get:
+      tags: ["Memory"]
+      operationId: "getDecisionVersion"
+      summary: "Get decision version"
+      description: "Read one exact version and its independent review status."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "decisionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "versionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/DecisionVersion"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/decisions/{decisionId}/versions/{versionId}/reviews":
+    post:
+      tags: ["Memory"]
+      operationId: "reviewDecisionVersion"
+      summary: "Review decision version"
+      description: "Owner reviews the named proposal under the decision ETag. Approval requires a fresh check for this exact version. Possible conflict requires written override. Insufficient context requires explicit acknowledgement. Reject or request revision requires a reason."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-009","FR-MEM-010","FR-CON-007","FR-CON-008","FR-CON-009","FR-CON-010","FR-CON-011"]
+      x-roles: ["owner"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "decisionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "versionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+        - {"$ref":"#/components/parameters/ApiRevision"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/DecisionReviewInput"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            ETag: {"$ref":"#/components/headers/ApiRevision"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/DecisionVersion"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant9"}
+        "412": {"$ref": "#/components/responses/FutureProblem412"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "422": {"$ref": "#/components/responses/FutureProblem422Variant3"}
+        "428": {"$ref": "#/components/responses/FutureProblem428"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+    get:
+      tags: ["Memory"]
+      operationId: "listDecisionReviews"
+      summary: "List decision reviews"
+      description: "Read version review and human resolution history by createdAt and ID descending."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-MEM-009","FR-CON-007","FR-CON-008","FR-CON-009"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "decisionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "versionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/DecisionReviewPage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/decisions/{decisionId}/versions/{versionId}/conflict-checks":
+    post:
+      tags: ["Conflict"]
+      operationId: "startConflictCheck"
+      summary: "Start conflict check"
+      description: "Check this exact proposal against current eligible approved versions. A genuinely empty eligible set produces insufficient_context. Incomplete evidence, failed embeddings or failed inference produce a failed operation. A compatible provider and registered model are required."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-provider-required: true
+      x-requirements: ["FR-CON-001","FR-CON-002","FR-CON-003","FR-CON-004","FR-CON-005","FR-CON-006","FR-CON-010","FR-CON-011"]
+      x-roles: ["owner","member"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "decisionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "versionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+      responses:
+        "202":
+          description: "Accepted for processing. Poll the resource in Location."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ProjectOperation"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+    get:
+      tags: ["Conflict"]
+      operationId: "listConflictChecks"
+      summary: "List conflict checks"
+      description: "Read successful checks for this exact version, including explanation failures. Order by checkedAt then ID descending. Technical failures are available through the operation URI returned at submission."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-CON-005","FR-CON-006","FR-CON-007","FR-CON-008"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "decisionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "versionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ConflictCheckPage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/decisions/{decisionId}/versions/{versionId}/conflict-checks/{checkId}":
+    get:
+      tags: ["Conflict"]
+      operationId: "getConflictCheck"
+      summary: "Get conflict check"
+      description: "Read evidence, model version and threshold, check freshness and explanation status. Score is an uncalibrated model signal."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-CON-003","FR-CON-004","FR-CON-005","FR-CON-006","FR-CON-007","FR-CON-008","FR-CON-010","FR-CON-011","FR-ML-009"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "decisionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "versionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "checkId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ConflictCheck"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/chat-sessions":
+    post:
+      tags: ["Chat"]
+      operationId: "createChatSession"
+      summary: "Create chat session"
+      description: "Create a session owned by the authenticated actor. Project role confers no access to another user’s session."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-CHAT-001"]
+      x-roles: ["session_owner"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/ChatSessionInput"}
+      responses:
+        "201":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ChatSession"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant4"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+    get:
+      tags: ["Chat"]
+      operationId: "listChatSessions"
+      summary: "List chat sessions"
+      description: "List only the caller’s sessions by updatedAt and ID descending."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-CHAT-001","FR-CHAT-002"]
+      x-roles: ["session_owner"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ChatSessionPage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/chat-sessions/{sessionId}":
+    get:
+      tags: ["Chat"]
+      operationId: "getChatSession"
+      summary: "Get chat session"
+      description: "Read one session owned by the caller. Foreign sessions are concealed."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-CHAT-001","FR-CHAT-002"]
+      x-roles: ["session_owner"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "sessionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ChatSession"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+  "/api/v1/projects/{projectId}/chat-sessions/{sessionId}/messages":
+    get:
+      tags: ["Chat"]
+      operationId: "listChatMessages"
+      summary: "List chat messages"
+      description: "Read private messages by ascending sequence. An outstanding question links to its operation. Only persisted assistant answers have citations and answerStatus."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-CHAT-001","FR-CHAT-002","FR-CHAT-003","FR-CHAT-004","FR-CHAT-005","FR-CHAT-006","FR-CHAT-007","FR-CHAT-008"]
+      x-roles: ["session_owner"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "sessionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/ApiPage"}
+        - {"$ref":"#/components/parameters/ApiSize"}
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ChatMessagePage"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+    post:
+      tags: ["Chat"]
+      operationId: "askChatQuestion"
+      summary: "Ask chat question"
+      description: "Persist a question and enqueue its answer in one transaction. When sourceIds is present, restrict to those active project sources. At most one unfinished answer per session. Retry through the failed operation without inserting another question."
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-provider-required: true
+      x-requirements: ["FR-CHAT-001","FR-CHAT-002","FR-CHAT-003","FR-CHAT-004","FR-CHAT-005","FR-CHAT-006","FR-CHAT-007","FR-CHAT-008","FR-CE-01"]
+      x-roles: ["session_owner"]
+      x-archived-project: "reject"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "sessionId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - {"$ref":"#/components/parameters/IdempotencyKey"}
+      requestBody:
+        required: true
+        content:
+          "application/json":
+            schema: {"$ref":"#/components/schemas/ChatQuestionInput"}
+      responses:
+        "202":
+          description: "Accepted for processing. Poll the resource in Location."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            Location: {"$ref":"#/components/headers/ApiLocation"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ProjectOperation"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "409": {"$ref": "#/components/responses/FutureProblem409Variant10"}
+        "413": {"$ref": "#/components/responses/FutureProblem413"}
+        "415": {"$ref": "#/components/responses/FutureProblem415"}
+        "422": {"$ref": "#/components/responses/FutureProblem422Variant4"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
+  "/api/v1/projects/{projectId}/analytics":
+    get:
+      tags: ["Analytics"]
+      operationId: "getProjectAnalytics"
+      summary: "Get project analytics"
+      description: >
+        Aggregate terminal AI operations by finishedAt and each backlog’s current effective final outcome by its effective reviewedAt, over an inclusive from and exclusive to UTC range up to 366 days. Recompute historical ranges from current effective outcomes. Null indicates unmeasured values or a zero ratio denominator.
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-ANL-001","FR-ANL-002","FR-ANL-003","FR-ANL-004","FR-ANL-005","FR-ANL-006","FR-ANL-007","FR-ANL-008","FR-ANL-009"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: "projectId"
+          in: "path"
+          schema:
+            type: "string"
+            format: "uuid"
+          description: "ID scoped by the containing resource."
+          required: true
+        - name: "from"
+          in: "query"
+          schema:
+            type: "string"
+            format: "date-time"
+          description: "Inclusive window start."
+          required: true
+        - name: "to"
+          in: "query"
+          schema:
+            type: "string"
+            format: "date-time"
+          description: "Exclusive window end."
+          required: true
+      responses:
+        "200":
+          description: "Successful response."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+          content:
+            "application/json":
+              schema: {"$ref":"#/components/schemas/ProjectAnalytics"}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "403": {"$ref": "#/components/responses/FutureProblem403"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "500": {"$ref": "#/components/responses/FutureProblem500Variant2"}
+  "/api/v1/projects/{projectId}/analytics/events":
+    get:
+      tags: ["Analytics"]
+      operationId: "streamProjectAnalytics"
+      summary: "Stream project analytics snapshots"
+      description: >
+        Bearer-authenticated Server-Sent Events for the same half-open UTC window as the snapshot.
+        Events snapshot, update and reset all contain ProjectAnalytics JSON and an ID projectId:revision.
+        A valid Last-Event-ID requests full resynchronization. Intermediate revisions may coalesce.
+        Heartbeat comments carry no data. Access is checked throughout the connection.
+      security:
+        - bearerAuth: []
+      x-implementation-status: "IMPLEMENTED"
+      x-requirements: ["FR-ANL-006","FR-ANL-007"]
+      x-roles: ["owner","member"]
+      x-archived-project: "read_only"
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+        - name: from
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+        - name: to
+          in: query
+          required: true
+          schema: {type: string, format: date-time}
+        - name: Last-Event-ID
+          in: header
+          schema: {type: string, maxLength: 56}
+      responses:
+        "200":
+          description: "SSE frames carrying ProjectAnalytics JSON or heartbeat comments."
+          headers:
+            Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+            X-Accel-Buffering:
+              schema: {type: string, enum: ["no"]}
+          content:
+            text/event-stream:
+              schema: {type: string}
+        "400": {"$ref": "#/components/responses/FutureProblem400"}
+        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "404": {"$ref": "#/components/responses/FutureProblem404"}
+        "429": {"$ref": "#/components/responses/FutureProblem429"}
+        "503": {"$ref": "#/components/responses/FutureProblem503"}
 components:
   parameters:
     SpecificationProjectId:
@@ -2313,7 +4574,347 @@ components:
       in: path
       required: true
       schema: {type: string, format: uuid}
+    ApiPage:
+      name: "page"
+      in: "query"
+      schema:
+        type: "integer"
+        format: "int32"
+        minimum: 0
+        default: 0
+      description: "Zero-based page index."
+      required: false
+    ApiSize:
+      name: "size"
+      in: "query"
+      schema:
+        type: "integer"
+        format: "int32"
+        minimum: 1
+        maximum: 100
+        default: 20
+      description: "Page size."
+      required: false
+    IdempotencyKey:
+      name: "Idempotency-Key"
+      in: "header"
+      schema:
+        type: "string"
+        minLength: 16
+        maxLength: 128
+        pattern: "^[A-Za-z0-9._~-]+$"
+      description: "Reuse for the same actor, route, target and normalized request within the documented retry window."
+      required: true
+    ApiRevision:
+      name: "If-Match"
+      in: "header"
+      schema:
+        type: "string"
+        pattern: "^\"[1-9][0-9]*\"$"
+        example: "\"3\""
+      description: "Strong ETag for the aggregate identified in the operation description."
+      required: true
+  headers:
+    ApiLocation:
+      description: "Relative URI of the created resource or operation."
+      schema:
+        type: "string"
+        format: "uri-reference"
+      required: true
+    ApiNoStore:
+      description: "Avoid storing project data in HTTP caches."
+      schema:
+        type: "string"
+        enum: ["no-store"]
+      required: true
+    ApiRetryAfter:
+      description: "Seconds before the next permitted attempt."
+      schema:
+        type: "integer"
+        format: "int32"
+        minimum: 1
+      required: true
+    ApiBearerChallenge:
+      description: "Bearer authentication challenge."
+      schema:
+        type: "string"
+        example: "Bearer"
+      required: true
+    ApiRevision:
+      description: "Strong ETag of the returned aggregate."
+      schema:
+        type: "string"
+        pattern: "^\"[1-9][0-9]*\"$"
+        example: "\"3\""
+      required: true
   responses:
+    GitHubAuthorizationInvalid:
+      description: Invalid request or expired, consumed, mismatched or denied GitHub authorization.
+      x-error-codes: [VALIDATION_ERROR, GITHUB_AUTHORIZATION_INVALID]
+      headers:
+        Cache-Control: {$ref: "#/components/headers/ApiNoStore"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    GitHubAuthorizationForbidden:
+      description: The visible project requires Owner authority. The GitHub actor or App lacks the required repository authority.
+      x-error-codes: [FORBIDDEN, GITHUB_REPOSITORY_FORBIDDEN]
+      headers:
+        Cache-Control: {$ref: "#/components/headers/ApiNoStore"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    GitHubVerificationUnavailable:
+      description: GitHub verification unavailable. Existing connection preserved. Start a new authorization for a consumed attempt.
+      x-error-codes: [GITHUB_VERIFICATION_UNAVAILABLE]
+      headers:
+        Cache-Control: {$ref: "#/components/headers/ApiNoStore"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    GitHubConnectionConflict:
+      description: A project or connection state conflict. Existing connection preserved.
+      x-error-codes: [PROJECT_ARCHIVED, CONNECTION_EXISTS, CONNECTION_MISSING, PUBLICATION_IN_FLIGHT, PUBLICATION_INCOMPLETE, IDEMPOTENCY_CONFLICT, GITHUB_AUTHORIZATION_IN_PROGRESS]
+      headers:
+        Cache-Control: {$ref: "#/components/headers/ApiNoStore"}
+      content:
+        application/problem+json:
+          schema: {$ref: "#/components/schemas/Problem"}
+    FutureProblem400:
+      description: "Malformed or invalid input."
+      x-error-codes: ["VALIDATION_ERROR"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    OperationAuthRequired:
+      description: Authentication required or invalid credentials.
+      x-error-codes: [AUTH_REQUIRED]
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+      headers:
+        Cache-Control: {$ref: '#/components/headers/ApiNoStore'}
+        WWW-Authenticate: {$ref: '#/components/headers/ApiBearerChallenge'}
+    FutureProblem401:
+      description: "Authentication failed."
+      x-error-codes: ["UNAUTHENTICATED"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+        WWW-Authenticate: {"$ref":"#/components/headers/ApiBearerChallenge"}
+    FutureProblem403:
+      description: "Required project role is missing."
+      x-error-codes: ["FORBIDDEN"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem404:
+      description: "Resource does not exist in the authorized scope."
+      x-error-codes: ["NOT_FOUND"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem429:
+      description: "Request budget exceeded."
+      x-error-codes: ["RATE_LIMITED"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+        Retry-After: {"$ref":"#/components/headers/ApiRetryAfter"}
+    FutureProblem500:
+      description: "Unexpected server error."
+      x-error-codes: ["INTERNAL_ERROR"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409:
+      description: "State or idempotency conflict."
+      x-error-codes: ["PROJECT_ARCHIVED","INVALID_STATE","IDEMPOTENCY_CONFLICT"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem503:
+      description: "Temporarily unavailable."
+      x-error-codes: ["SERVICE_UNAVAILABLE"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409Variant2:
+      description: "State or idempotency conflict."
+      x-error-codes: ["PROJECT_ARCHIVED","BACKLOG_FROZEN","TASK_HAS_CHILDREN","IDEMPOTENCY_CONFLICT"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem412:
+      description: "Aggregate revision changed."
+      x-error-codes: ["STALE_REVISION"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem413:
+      description: "Request exceeds its byte limit."
+      x-error-codes: ["PAYLOAD_TOO_LARGE"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem415:
+      description: "Unsupported request media type."
+      x-error-codes: ["UNSUPPORTED_MEDIA_TYPE"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem422:
+      description: "Domain validation failed."
+      x-error-codes: ["INVALID_HIERARCHY","INVALID_TASK","DEPENDENCY_CYCLE","INVALID_TASK_REFERENCE"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem428:
+      description: "A revision precondition is required."
+      x-error-codes: ["REVISION_REQUIRED"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409Variant3:
+      description: "State or idempotency conflict."
+      x-error-codes: ["PROJECT_ARCHIVED","BACKLOG_FROZEN","TASK_HAS_CHILDREN"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409Variant4:
+      description: "State or idempotency conflict."
+      x-error-codes: ["PROJECT_ARCHIVED","INVALID_STATE"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem422Variant2:
+      description: "Domain validation failed."
+      x-error-codes: ["INVALID_BACKLOG"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409Variant5:
+      description: "State or idempotency conflict."
+      x-error-codes: ["PROJECT_ARCHIVED","INVALID_TASK_TRANSITION","TASK_BLOCKED"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409Variant6:
+      description: "State or idempotency conflict."
+      x-error-codes: ["PROJECT_ARCHIVED","PUBLICATION_IN_FLIGHT"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409Variant7:
+      description: "State or idempotency conflict."
+      x-error-codes: ["PROJECT_ARCHIVED","BACKLOG_NOT_APPROVED","RELATIONSHIP_TARGET_MISSING","CONNECTION_INACTIVE","PUBLICATION_IN_FLIGHT","IDEMPOTENCY_CONFLICT"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem401Variant2:
+      description: "Authentication failed."
+      x-error-codes: ["INVALID_SIGNATURE"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409Variant8:
+      description: "State or idempotency conflict."
+      x-error-codes: ["DELIVERY_ID_CONFLICT"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem410:
+      description: "Request rejected."
+      x-error-codes: ["SOURCE_VERSION_UNAVAILABLE"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409Variant9:
+      description: "State or idempotency conflict."
+      x-error-codes: ["PROJECT_ARCHIVED","STALE_CONFLICT_CHECK","CONFLICT_CHECK_REQUIRED","INVALID_DECISION_STATE","IDEMPOTENCY_CONFLICT"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem422Variant3:
+      description: "Domain validation failed."
+      x-error-codes: ["OVERRIDE_REQUIRED","ACKNOWLEDGEMENT_REQUIRED","REVIEW_REASON_REQUIRED"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem409Variant10:
+      description: "State or idempotency conflict."
+      x-error-codes: ["PROJECT_ARCHIVED","CHAT_ANSWER_PENDING","IDEMPOTENCY_CONFLICT"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem422Variant4:
+      description: "Domain validation failed."
+      x-error-codes: ["SOURCE_SCOPE_INVALID"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
+    FutureProblem500Variant2:
+      description: "Unexpected server error."
+      x-error-codes: ["INTERNAL_ERROR"]
+      content:
+        "application/problem+json":
+          schema: {"$ref":"#/components/schemas/Problem"}
+      headers:
+        Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
     SpecificationProblem:
       description: >-
         Generic Problem Details. Inaccessible project or nested version uses PROJECT_NOT_FOUND (404);
@@ -2331,6 +4932,11 @@ components:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
   securitySchemes:
+    githubWebhookSignature:
+      type: apiKey
+      in: header
+      name: X-Hub-Signature-256
+      description: GitHub App HMAC-SHA256 of the exact raw request body.
     bearerAuth:
       type: http
       scheme: bearer
@@ -2709,3 +5315,1491 @@ components:
       - size
       - totalElements
       - totalPages
+    OperationError:
+      type: "object"
+      additionalProperties: false
+      required: ["code","message","retryable","correlationId"]
+      properties:
+        code:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        message:
+          type: "string"
+          minLength: 1
+          maxLength: 500
+        retryable:
+          type: "boolean"
+        correlationId:
+          type: "string"
+          format: "uuid"
+    ProjectOperation:
+      type: "object"
+      additionalProperties: false
+      required: ["id","projectId","type","status","stage","attempt","createdAt","startedAt","finishedAt","durationMs","inputTokens","outputTokens","provider","model","retryOf"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        projectId:
+          type: "string"
+          format: "uuid"
+        type:
+          type: "string"
+          enum: ["task_decomposition","context_chat","conflict_check","context_indexing","github_publication","github_reconciliation"]
+        status:
+          type: "string"
+          enum: ["queued","running","completed","failed"]
+        stage:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        attempt:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        createdAt:
+          type: "string"
+          format: "date-time"
+        startedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        finishedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        durationMs:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          nullable: true
+        inputTokens:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          nullable: true
+          description: "Reported input-token subtotal for the operation. For generation, conflict checks and chat, includes available provider usage across settled attempts. Null when unreported."
+        outputTokens:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+          nullable: true
+          description: "Reported output-token subtotal for the operation. For generation, conflict checks and chat, includes available provider usage across settled attempts. Null when unreported."
+        provider:
+          type: "string"
+          minLength: 1
+          maxLength: 200
+          nullable: true
+        model:
+          type: "string"
+          minLength: 1
+          maxLength: 200
+          nullable: true
+        retryOf:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        result:
+          type: "string"
+          format: "uri-reference"
+          description: "Relative authorized result URI. Omitted while queued, running or failed."
+        error: {"$ref":"#/components/schemas/OperationError"}
+      example:
+        id: "2fe7f690-5d44-41cc-8750-0aba74a9776c"
+        projectId: "2fe7f690-5d44-41cc-8750-0aba74a9776c"
+        type: "task_decomposition"
+        status: "queued"
+        stage: "queued"
+        attempt: 0
+        createdAt: "2026-11-30T12:00:00Z"
+        startedAt: null
+        finishedAt: null
+        durationMs: null
+        inputTokens: null
+        outputTokens: null
+        provider: null
+        model: null
+        retryOf: null
+    SourceCitation:
+      type: "object"
+      additionalProperties: false
+      required: ["sourceId","sourceVersionId","chunkId","title","excerpt","href"]
+      properties:
+        sourceId:
+          type: "string"
+          format: "uuid"
+        sourceVersionId:
+          type: "string"
+          format: "uuid"
+        chunkId:
+          type: "string"
+          format: "uuid"
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 250
+        excerpt:
+          type: "string"
+          minLength: 1
+          maxLength: 4000
+        href:
+          type: "string"
+          format: "uri-reference"
+    TaskStructureInput:
+      type: "object"
+      additionalProperties: false
+      required: ["type","title","description","acceptanceCriteria","parentTaskId","priority","sortOrder"]
+      properties:
+        type:
+          type: "string"
+          enum: ["epic","story","task"]
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 250
+        description:
+          type: "string"
+          minLength: 1
+          maxLength: 8000
+          nullable: true
+        acceptanceCriteria:
+          type: "string"
+          minLength: 1
+          maxLength: 8000
+          nullable: true
+        parentTaskId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        priority:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 5
+        sortOrder:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        requirementReferences:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+            maxLength: 120
+          maxItems: 30
+          minItems: 0
+      example:
+        type: "task"
+        title: "Validate the draft"
+        description: "Check the task graph."
+        acceptanceCriteria: "A cycle is rejected."
+        parentTaskId: null
+        priority: 2
+        sortOrder: 0
+    BacklogTask:
+      type: "object"
+      additionalProperties: false
+      required: ["id","type","title","description","acceptanceCriteria","parentTaskId","priority","sortOrder","requirementReferences","status"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        type:
+          type: "string"
+          enum: ["epic","story","task"]
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 250
+        description:
+          type: "string"
+          minLength: 1
+          maxLength: 8000
+          nullable: true
+        acceptanceCriteria:
+          type: "string"
+          minLength: 1
+          maxLength: 8000
+          nullable: true
+        parentTaskId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        priority:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 5
+        sortOrder:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        requirementReferences:
+          type: "array"
+          items:
+            type: "string"
+            minLength: 1
+            maxLength: 120
+          maxItems: 30
+          minItems: 0
+        status:
+          type: "string"
+          enum: ["draft","ready","in_progress","in_review","done","cancelled"]
+    TaskDependency:
+      type: "object"
+      additionalProperties: false
+      required: ["blockingTaskId","blockedTaskId"]
+      properties:
+        blockingTaskId:
+          type: "string"
+          format: "uuid"
+        blockedTaskId:
+          type: "string"
+          format: "uuid"
+    BacklogReviewInput:
+      example: {outcome: "reject", reason: "The draft omits the import constraints."}
+      type: "object"
+      additionalProperties: false
+      required: ["outcome"]
+      properties:
+        outcome:
+          type: "string"
+          enum: ["approve","reject"]
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 2000
+    BacklogSummary:
+      type: "object"
+      additionalProperties: false
+      required: ["id","specificationId","version","revision","structureRevision","approvedStructureRevision","approvedAt","approvedBy","createdAt","originOperationId","status","publicationState"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        specificationId:
+          type: "string"
+          format: "uuid"
+        version:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        revision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        structureRevision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        approvedStructureRevision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          nullable: true
+        approvedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        approvedBy:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        createdAt:
+          type: "string"
+          format: "date-time"
+        originOperationId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+          description: "Null only for historical backlogs with no recorded originating operation."
+        status:
+          type: "string"
+          enum: ["draft","approved","published","rejected"]
+        publicationState:
+          type: "string"
+          enum: ["none","pending","partial","complete"]
+    BacklogDetail:
+      type: "object"
+      additionalProperties: false
+      required: ["id","specificationId","version","revision","structureRevision","approvedStructureRevision","approvedAt","approvedBy","createdAt","originOperationId","status","publicationState","tasks","dependencies", effectiveFinalReview]
+      properties:
+        effectiveFinalReview: {type: object, nullable: true, additionalProperties: false, required: [outcome, structureRevision, reviewedAt, correctionsCount, activeReviewDurationMs], properties: {outcome: {type: string, enum: [accepted, modified, rejected]}, structureRevision: {type: integer, minimum: 1}, reviewedAt: {type: string, format: date-time}, correctionsCount: {type: integer, minimum: 0, nullable: true}, activeReviewDurationMs: {type: integer, minimum: 0, nullable: true}}}
+        id:
+          type: "string"
+          format: "uuid"
+        specificationId:
+          type: "string"
+          format: "uuid"
+        version:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        revision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        structureRevision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        approvedStructureRevision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          nullable: true
+        approvedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        approvedBy:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        createdAt:
+          type: "string"
+          format: "date-time"
+        originOperationId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+          description: "Null only for historical backlogs with no recorded originating operation."
+        status:
+          type: "string"
+          enum: ["draft","approved","published","rejected"]
+        publicationState:
+          type: "string"
+          enum: ["none","pending","partial","complete"]
+        tasks:
+          type: "array"
+          items: {"$ref":"#/components/schemas/BacklogTask"}
+          maxItems: 300
+          minItems: 0
+        dependencies:
+          type: "array"
+          items: {"$ref":"#/components/schemas/TaskDependency"}
+          maxItems: 1000
+          minItems: 0
+    BacklogPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/BacklogSummary"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    DependenciesInput:
+      example: {dependencies: []}
+      type: "object"
+      additionalProperties: false
+      required: ["dependencies"]
+      properties:
+        dependencies:
+          type: "array"
+          items: {"$ref":"#/components/schemas/TaskDependency"}
+          maxItems: 1000
+          minItems: 0
+    BacklogValidation:
+      type: "object"
+      additionalProperties: false
+      required: ["revision","valid"]
+      properties:
+        revision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        valid:
+          type: "boolean"
+          enum: [true]
+    TaskStatusInput:
+      example: {status: "in_progress"}
+      type: "object"
+      additionalProperties: false
+      required: ["status"]
+      properties:
+        status:
+          type: "string"
+          enum: ["ready","in_progress","in_review","done","cancelled"]
+    GitHubRepositoryInput:
+      type: object
+      additionalProperties: false
+      required: [code, state]
+      properties:
+        code:
+          type: string
+          minLength: 1
+          maxLength: 512
+          writeOnly: true
+          description: GitHub App user authorization code from the registered HTTPS redirect.
+        state:
+          type: string
+          pattern: '^[A-Za-z0-9_-]{43}$'
+          writeOnly: true
+          description: One-time state returned by GitHub from the authorization URL.
+    GitHubAuthorizationInput:
+      type: object
+      additionalProperties: false
+      required: [intent, installationId, repositoryId]
+      properties:
+        intent: {type: string, enum: [connect, replace]}
+        installationId: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+        repositoryId: {type: string, pattern: '^[1-9][0-9]{0,18}$'}
+      description: IDs are candidate values within signed bigint range. The server verifies both independently.
+    GitHubAuthorization:
+      type: object
+      additionalProperties: false
+      required: [authorizationUrl, expiresAt]
+      properties:
+        authorizationUrl: {type: string, format: uri, description: Server-generated GitHub HTTPS authorization URL.}
+        expiresAt: {type: string, format: date-time}
+    GitHubConnection:
+      type: "object"
+      additionalProperties: false
+      required: ["id","repositoryId","repositoryOwner","repositoryName","status","revision","verifiedAt","updatedAt"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        repositoryId:
+          type: "string"
+          minLength: 1
+          maxLength: 19
+          pattern: "^[1-9][0-9]{0,18}$"
+          description: "Positive decimal GitHub ID within signed bigint range. A string prevents browser precision loss."
+        repositoryOwner:
+          type: "string"
+          minLength: 1
+          maxLength: 100
+        repositoryName:
+          type: "string"
+          minLength: 1
+          maxLength: 100
+        status:
+          type: "string"
+          enum: ["active","disconnected","error"]
+        revision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        verifiedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        updatedAt:
+          type: "string"
+          format: "date-time"
+    PublicationInput:
+      type: "object"
+      additionalProperties: false
+      required: ["backlogId","taskIds"]
+      properties:
+        backlogId:
+          type: "string"
+          format: "uuid"
+        taskIds:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+          maxItems: 100
+          minItems: 1
+          uniqueItems: true
+    GitHubIssueMapping:
+      type: "object"
+      additionalProperties: false
+      required: ["taskId","backlogId","connectionId","repositoryId","issueId","issueNumber","issueUrl","remoteState","syncState","lastSyncedAt"]
+      properties:
+        taskId:
+          type: "string"
+          format: "uuid"
+        backlogId:
+          type: "string"
+          format: "uuid"
+        connectionId:
+          type: "string"
+          format: "uuid"
+        repositoryId:
+          type: "string"
+          minLength: 1
+          maxLength: 19
+          pattern: "^[1-9][0-9]{0,18}$"
+          description: "Positive decimal GitHub ID within signed bigint range. A string prevents browser precision loss."
+        issueId:
+          type: "string"
+          minLength: 1
+          maxLength: 19
+          pattern: "^[1-9][0-9]{0,18}$"
+          description: "Positive decimal GitHub ID within signed bigint range. A string prevents browser precision loss."
+          nullable: true
+        issueNumber:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          nullable: true
+        issueUrl:
+          type: "string"
+          format: "uri"
+          nullable: true
+        remoteState:
+          type: "string"
+          enum: ["open","closed","unknown"]
+        syncState:
+          type: "string"
+          enum: ["pending","synced","failed","unknown"]
+        lastSyncedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        error: {"$ref":"#/components/schemas/OperationError"}
+    PublicationRelationship:
+      type: "object"
+      additionalProperties: false
+      required: ["kind","fromTaskId","toTaskId","syncState"]
+      properties:
+        kind:
+          type: "string"
+          enum: ["sub_issue","blocked_by"]
+        fromTaskId:
+          type: "string"
+          format: "uuid"
+        toTaskId:
+          type: "string"
+          format: "uuid"
+        syncState:
+          type: "string"
+          enum: ["pending","synced","failed","unknown"]
+        error: {"$ref":"#/components/schemas/OperationError"}
+    PublicationResult:
+      type: "object"
+      additionalProperties: false
+      required: ["id","operationId","backlogId","structureRevision","status","issues","relationships", backlogPublicationState, publishableTaskCount, confirmedTaskCount, requiredRelationshipCount, confirmedRelationshipCount]
+      properties:
+        backlogPublicationState: {type: string, enum: [none, pending, partial, complete], description: "State of the entire approved structure, distinct from this batch."}
+        publishableTaskCount: {type: integer, minimum: 1}
+        confirmedTaskCount: {type: integer, minimum: 0}
+        requiredRelationshipCount: {type: integer, minimum: 0}
+        confirmedRelationshipCount: {type: integer, minimum: 0}
+        id:
+          type: "string"
+          format: "uuid"
+        operationId:
+          type: "string"
+          format: "uuid"
+        backlogId:
+          type: "string"
+          format: "uuid"
+        structureRevision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        status:
+          type: "string"
+          enum: ["pending","complete","partial","failed","needs_reconciliation"]
+        issues:
+          type: "array"
+          items: {"$ref":"#/components/schemas/GitHubIssueMapping"}
+          maxItems: 100
+          minItems: 0
+        relationships:
+          type: "array"
+          items: {"$ref":"#/components/schemas/PublicationRelationship"}
+          maxItems: 1100
+          minItems: 0
+    GitHubIssueMappingPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/GitHubIssueMapping"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    GitHubReconciliationInput:
+      type: "object"
+      additionalProperties: false
+      required: []
+      properties:
+        publicationId:
+          type: "string"
+          format: "uuid"
+    GitHubWebhookEnvelope:
+      type: "object"
+      additionalProperties: true
+      properties:
+        repository:
+          type: "object"
+          properties:
+            id:
+              type: "integer"
+              format: "int64"
+              minimum: 1
+          required: ["id"]
+          additionalProperties: true
+        installation:
+          type: "object"
+          properties:
+            id:
+              type: "integer"
+              format: "int64"
+              minimum: 1
+          required: ["id"]
+          additionalProperties: true
+        action:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+    SourceProvenance:
+      type: "object"
+      additionalProperties: false
+      required: []
+      properties:
+        specificationId:
+          type: "string"
+          format: "uuid"
+        taskId:
+          type: "string"
+          format: "uuid"
+        backlogId:
+          type: "string"
+          format: "uuid"
+        taskRevision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        decisionId:
+          type: "string"
+          format: "uuid"
+        decisionVersionId:
+          type: "string"
+          format: "uuid"
+    KnowledgeSourceVersion:
+      type: "object"
+      additionalProperties: false
+      required: ["id","sourceId","version","title","createdAt","createdBy","sourceType","indexStatus","indexOperationId","embeddingModel","embeddingDimensions","provenance"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        sourceId:
+          type: "string"
+          format: "uuid"
+        version:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 250
+        createdAt:
+          type: "string"
+          format: "date-time"
+        createdBy:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        sourceType:
+          type: "string"
+          enum: ["specification","task","decision","manual"]
+        indexStatus:
+          type: "string"
+          enum: ["pending","processing","indexed","failed"]
+        indexOperationId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        embeddingModel:
+          type: "string"
+          minLength: 1
+          maxLength: 200
+          nullable: true
+        embeddingDimensions:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          nullable: true
+        provenance: {"$ref":"#/components/schemas/SourceProvenance"}
+    KnowledgeSource:
+      type: "object"
+      additionalProperties: false
+      required: ["id","sourceType","latestVersion"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        sourceType:
+          type: "string"
+          enum: ["specification","task","decision","manual"]
+        latestVersion: {"$ref":"#/components/schemas/KnowledgeSourceVersion"}
+    ManualSourceInput:
+      example: {title: "Runtime conventions", text: "The service uses a private database network."}
+      type: "object"
+      additionalProperties: false
+      required: ["title","text"]
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 250
+        text:
+          type: "string"
+          minLength: 1
+          maxLength: 200000
+    KnowledgeSourcePage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/KnowledgeSource"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    KnowledgeSourceVersionPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/KnowledgeSourceVersion"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    SourceFragment:
+      type: "object"
+      additionalProperties: false
+      required: ["id","index","text"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        index:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        text:
+          type: "string"
+          minLength: 1
+          maxLength: 4000
+    KnowledgeSourceVersionDetail:
+      type: "object"
+      additionalProperties: false
+      required: ["version","text"]
+      properties:
+        version: {"$ref":"#/components/schemas/KnowledgeSourceVersion"}
+        text:
+          type: "string"
+          minLength: 1
+          maxLength: 200000
+        chunk: {"$ref":"#/components/schemas/SourceFragment"}
+    ProposalSourceReference:
+      type: "object"
+      additionalProperties: false
+      required: ["sourceId","sourceVersionId"]
+      properties:
+        sourceId:
+          type: "string"
+          format: "uuid"
+        sourceVersionId:
+          type: "string"
+          format: "uuid"
+        chunkId:
+          type: "string"
+          format: "uuid"
+    DecisionProposalInput:
+      type: "object"
+      additionalProperties: false
+      required: ["title","context","decision","rationale","sourceReferences"]
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 250
+        context:
+          type: "string"
+          minLength: 1
+          maxLength: 12000
+        decision:
+          type: "string"
+          minLength: 1
+          maxLength: 12000
+        rationale:
+          type: "string"
+          minLength: 1
+          maxLength: 12000
+        consequences:
+          type: "string"
+          minLength: 1
+          maxLength: 12000
+          nullable: true
+        sourceReferences:
+          type: "array"
+          items: {"$ref":"#/components/schemas/ProposalSourceReference"}
+          maxItems: 20
+          minItems: 1
+    DecisionVersion:
+      type: "object"
+      additionalProperties: false
+      required: ["id","decisionId","version","title","context","decision","rationale","consequences","sourceReferences","status","createdAt","createdBy","reviewedAt","reviewedBy"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        decisionId:
+          type: "string"
+          format: "uuid"
+        version:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 250
+        context:
+          type: "string"
+          minLength: 1
+          maxLength: 12000
+        decision:
+          type: "string"
+          minLength: 1
+          maxLength: 12000
+        rationale:
+          type: "string"
+          nullable: true
+          description: Null only for legacy versions without a recorded rationale.
+          minLength: 1
+          maxLength: 12000
+        consequences:
+          type: "string"
+          minLength: 1
+          maxLength: 12000
+          nullable: true
+        sourceReferences:
+          type: "array"
+          items: {"$ref":"#/components/schemas/ProposalSourceReference"}
+          maxItems: 20
+          minItems: 0
+          description: Historical proposals created before source references were recorded may have an empty list.
+        status:
+          type: "string"
+          enum: ["proposed","accepted","rejected","revision_requested","superseded"]
+        createdAt:
+          type: "string"
+          format: "date-time"
+        createdBy:
+          type: "string"
+          format: "uuid"
+        reviewedAt:
+          type: "string"
+          format: "date-time"
+          nullable: true
+        reviewedBy:
+          type: "string"
+          format: "uuid"
+          nullable: true
+    DecisionSummary:
+      type: "object"
+      additionalProperties: false
+      required: ["id","decisionKey","title","revision","currentApprovedVersionId","latestVersionId","updatedAt"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        decisionKey:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 250
+        revision:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        currentApprovedVersionId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        latestVersionId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+          description: Null for legacy decision identities without a recorded version.
+        updatedAt:
+          type: "string"
+          format: "date-time"
+    DecisionPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/DecisionSummary"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    DecisionVersionPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/DecisionVersion"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    DecisionReviewInput:
+      type: "object"
+      additionalProperties: false
+      required: ["outcome"]
+      properties:
+        outcome:
+          type: "string"
+          enum: ["approve","reject","request_revision"]
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 4000
+        conflictCheckId:
+          type: "string"
+          format: "uuid"
+        acknowledgeInsufficientContext:
+          type: "boolean"
+        overrideJustification:
+          type: "string"
+          minLength: 1
+          maxLength: 4000
+    ConflictEvidence:
+      type: "object"
+      additionalProperties: false
+      required: ["decisionId","versionId","citation","predictedClass","score","modelVersion","modelId","featureSchemaVersion","threshold"]
+      properties:
+        decisionId:
+          type: "string"
+          format: "uuid"
+        versionId:
+          type: "string"
+          format: "uuid"
+        citation: {"$ref":"#/components/schemas/SourceCitation"}
+        predictedClass:
+          type: "string"
+          enum: ["conflict","no_conflict"]
+        score:
+          type: "number"
+          minimum: 0
+          maximum: 1
+          nullable: true
+        modelVersion:
+          type: "string"
+          minLength: 1
+          maxLength: 120
+        modelId:
+          type: "string"
+          format: "uuid"
+        featureSchemaVersion:
+          type: "string"
+          minLength: 1
+          maxLength: 80
+        threshold:
+          type: "number"
+          minimum: 0
+          maximum: 1
+    ConflictCheck:
+      type: "object"
+      additionalProperties: false
+      required: ["id","operationId","decisionId","versionId","checkedAt","result","freshness","evidence","explanationStatus","explanation"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        operationId:
+          type: "string"
+          format: "uuid"
+        decisionId:
+          type: "string"
+          format: "uuid"
+        versionId:
+          type: "string"
+          format: "uuid"
+        checkedAt:
+          type: "string"
+          format: "date-time"
+        result:
+          type: "string"
+          enum: ["possible_conflict","no_conflict","insufficient_context"]
+        freshness:
+          type: "string"
+          enum: ["current","stale"]
+        evidence:
+          type: "array"
+          items: {"$ref":"#/components/schemas/ConflictEvidence"}
+          maxItems: 5
+          minItems: 0
+        explanationStatus:
+          type: "string"
+          enum: ["available","failed","not_applicable"]
+        explanation:
+          type: "string"
+          minLength: 1
+          maxLength: 12000
+          nullable: true
+        explanationError: {"$ref":"#/components/schemas/OperationError"}
+    ConflictCheckPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/ConflictCheck"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    DecisionReviewRecord:
+      type: "object"
+      additionalProperties: false
+      required: ["id","versionId","reviewerId","outcome","createdAt","reason","conflictCheckId","overrideJustification","acknowledgedInsufficientContext"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        versionId:
+          type: "string"
+          format: "uuid"
+        reviewerId:
+          type: "string"
+          format: "uuid"
+        outcome:
+          type: "string"
+          enum: ["approve","reject","request_revision"]
+        createdAt:
+          type: "string"
+          format: "date-time"
+        reason:
+          type: "string"
+          minLength: 1
+          maxLength: 4000
+          nullable: true
+        conflictCheckId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        overrideJustification:
+          type: "string"
+          minLength: 1
+          maxLength: 4000
+          nullable: true
+        acknowledgedInsufficientContext:
+          type: "boolean"
+    DecisionReviewPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/DecisionReviewRecord"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    ChatSession:
+      type: "object"
+      additionalProperties: false
+      required: ["id","title","createdAt","updatedAt"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+          nullable: true
+        createdAt:
+          type: "string"
+          format: "date-time"
+        updatedAt:
+          type: "string"
+          format: "date-time"
+    ChatSessionInput:
+      type: "object"
+      additionalProperties: false
+      required: []
+      properties:
+        title:
+          type: "string"
+          minLength: 1
+          maxLength: 255
+    ChatSessionPage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/ChatSession"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    ChatMessage:
+      type: "object"
+      additionalProperties: false
+      required: ["id","sequence","createdAt","sender","content","replyToMessageId","operationId","citations"]
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        sequence:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+        createdAt:
+          type: "string"
+          format: "date-time"
+        sender:
+          type: "string"
+          enum: ["user","assistant","system"]
+        content:
+          type: "string"
+          minLength: 1
+          maxLength: 16000
+        replyToMessageId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        operationId:
+          type: "string"
+          format: "uuid"
+          nullable: true
+        answerStatus:
+          type: "string"
+          enum: ["grounded","insufficient_context"]
+        citations:
+          type: "array"
+          items: {"$ref":"#/components/schemas/SourceCitation"}
+          maxItems: 5
+          minItems: 0
+    ChatMessagePage:
+      type: "object"
+      additionalProperties: false
+      required: ["items","page","size","totalElements","totalPages"]
+      properties:
+        items:
+          type: "array"
+          items: {"$ref":"#/components/schemas/ChatMessage"}
+          maxItems: 100
+          minItems: 0
+        page:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+        size:
+          type: "integer"
+          format: "int32"
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        totalPages:
+          type: "integer"
+          format: "int32"
+          minimum: 0
+    ChatQuestionInput:
+      example: {question: "Which database network does this project use?"}
+      type: "object"
+      additionalProperties: false
+      required: ["question"]
+      properties:
+        question:
+          type: "string"
+          minLength: 1
+          maxLength: 4000
+        sourceIds:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+          maxItems: 20
+          minItems: 1
+          uniqueItems: true
+    MeasurementSummary:
+      type: "object"
+      additionalProperties: false
+      required: ["value","measuredCount","missingCount"]
+      properties:
+        value:
+          type: "number"
+          minimum: 0
+          nullable: true
+        measuredCount:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        missingCount:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+    AiOperationCounts:
+      type: "object"
+      additionalProperties: false
+      required: ["type","completed","failed","meanDurationMs","inputTokens","outputTokens"]
+      properties:
+        type:
+          type: "string"
+          enum: ["task_decomposition","context_chat","conflict_check","context_indexing"]
+        completed:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        failed:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        meanDurationMs: {"$ref":"#/components/schemas/MeasurementSummary"}
+        medianDurationMs: {"$ref":"#/components/schemas/MeasurementSummary"}
+        inputTokens: {"$ref":"#/components/schemas/MeasurementSummary"}
+        outputTokens: {"$ref":"#/components/schemas/MeasurementSummary"}
+    ReviewOutcomeMetric:
+      type: "object"
+      additionalProperties: false
+      required: ["count","ratio"]
+      properties:
+        count:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        ratio:
+          type: "number"
+          minimum: 0
+          maximum: 1
+          nullable: true
+    FinalReviewAnalytics:
+      type: "object"
+      additionalProperties: false
+      required: ["denominator","accepted","modified","rejected","correctionsCount","meanActiveReviewMs"]
+      properties:
+        denominator:
+          type: "integer"
+          format: "int64"
+          minimum: 0
+        accepted: {"$ref":"#/components/schemas/ReviewOutcomeMetric"}
+        modified: {"$ref":"#/components/schemas/ReviewOutcomeMetric"}
+        rejected: {"$ref":"#/components/schemas/ReviewOutcomeMetric"}
+        correctionsCount: {"$ref":"#/components/schemas/MeasurementSummary"}
+        meanActiveReviewMs: {"$ref":"#/components/schemas/MeasurementSummary"}
+    AnalyticsOperationTotals:
+      type: object
+      additionalProperties: false
+      required: [denominator,completed,failed,successRate,meanDurationMs,medianDurationMs,inputTokens,outputTokens]
+      properties:
+        denominator: {type: integer, format: int64, minimum: 0}
+        completed: {type: integer, format: int64, minimum: 0}
+        failed: {type: integer, format: int64, minimum: 0}
+        successRate: {type: number, minimum: 0, maximum: 1, nullable: true}
+        meanDurationMs: {"$ref":"#/components/schemas/MeasurementSummary"}
+        medianDurationMs: {"$ref":"#/components/schemas/MeasurementSummary"}
+        inputTokens: {"$ref":"#/components/schemas/MeasurementSummary"}
+        outputTokens: {"$ref":"#/components/schemas/MeasurementSummary"}
+    AnalyticsDailyBucket:
+      type: object
+      additionalProperties: false
+      required: [day,completed,failed,accepted,modified,rejected]
+      properties:
+        day: {type: string, format: date}
+        completed: {type: integer, format: int64, minimum: 0}
+        failed: {type: integer, format: int64, minimum: 0}
+        accepted: {type: integer, format: int64, minimum: 0}
+        modified: {type: integer, format: int64, minimum: 0}
+        rejected: {type: integer, format: int64, minimum: 0}
+    ProjectAnalytics:
+      type: "object"
+      additionalProperties: false
+      required: ["from","to","asOf","operations","finalReviews","pollAfterSeconds"]
+      properties:
+        from:
+          type: "string"
+          format: "date-time"
+        to:
+          type: "string"
+          format: "date-time"
+        asOf:
+          type: "string"
+          format: "date-time"
+        revision:
+          type: integer
+          format: int64
+          minimum: 0
+        operationTotals: {"$ref":"#/components/schemas/AnalyticsOperationTotals"}
+        daily:
+          type: array
+          maxItems: 367
+          description: "Nonempty UTC day buckets, clipped to the selected window."
+          items: {"$ref":"#/components/schemas/AnalyticsDailyBucket"}
+        operations:
+          type: "array"
+          items: {"$ref":"#/components/schemas/AiOperationCounts"}
+          maxItems: 4
+          minItems: 0
+        finalReviews: {"$ref":"#/components/schemas/FinalReviewAnalytics"}
+        pollAfterSeconds:
+          type: "integer"
+          format: "int32"
+          minimum: 1

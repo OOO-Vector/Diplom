@@ -1,6 +1,6 @@
 // Team AI Orchestrator | 02 Planning
 // Generated from actual PostgreSQL schema export, 2026-11-15.
-// 4 tables, 5 internal FK constraints, 2 external FK constraints.
+// 5 tables through migration 015. Original export: 5 internal FK constraints, 2 external FK constraints.
 // Module view shows only internal FK lines, to keep diagram readable.
 // All external FK relationships are preserved in the complete full-schema.dbml.
 // DBML does not fully encode CHECK, trigger, RLS, and PostgreSQL-specific index expressions.
@@ -34,6 +34,14 @@ Table backlogs {
   status varchar(20) [not null, default: 'draft']
   created_at timestamptz [not null, default: `now()`]
   approved_at timestamptz
+  revision integer [not null, default: 1]
+  structure_revision integer [not null, default: 1]
+  approved_structure_revision integer
+  approved_by uuid
+  origin_operation_id uuid [unique]
+  publication_frozen_at timestamptz
+  publication_confirmed_at timestamptz
+  baseline_backlog_id uuid [note: 'Generated from id for managed backlogs']
 
   indexes {
     (specification_id, version) [unique]
@@ -49,6 +57,7 @@ Table tasks {
   title varchar(250) [not null]
   description text
   acceptance_criteria text
+  requirement_references "varchar(120)[]" [not null]
   status varchar(20) [not null, default: 'draft']
   priority smallint [not null, default: 3]
   sort_order integer [not null, default: 0]
@@ -80,3 +89,16 @@ Ref: tasks.(backlog_id, parent_task_id) > tasks.(backlog_id, id) // fk_task_pare
 // External foreign keys (visible on full diagram):
 // specifications.(project_id) -> projects.(id) [fk_spec_project]
 // specifications.(uploaded_by) -> users.(id) [fk_spec_uploader]
+
+Table backlog_generated_baselines {
+  backlog_id uuid [pk, not null]
+  project_id uuid [not null]
+  tasks jsonb [not null]
+  dependencies jsonb [not null]
+  indexes {
+    (project_id, backlog_id) [unique]
+  }
+}
+
+Ref: backlogs.(project_id, baseline_backlog_id) > backlog_generated_baselines.(project_id, backlog_id)
+Ref: backlog_generated_baselines.(project_id, backlog_id) > backlogs.(project_id, id)

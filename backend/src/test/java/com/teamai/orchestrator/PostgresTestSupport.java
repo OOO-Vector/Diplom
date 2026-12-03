@@ -12,6 +12,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
+@org.springframework.test.context.TestPropertySource(properties="teamai.analytics.processor-enabled=false")
 public abstract class PostgresTestSupport {
     static final KeyPair KEYS;
     static final Path PRIVATE_KEY, PUBLIC_KEY;
@@ -33,6 +34,7 @@ public abstract class PostgresTestSupport {
     static final PostgreSQLContainer DATABASE = new PostgreSQLContainer(
             DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"))
             .withDatabaseName("team_ai_db").withUsername("team_ai_admin").withPassword(UUID.randomUUID().toString())
+            .withCommand("postgres","-c","track_commit_timestamp=on")
             .withEnv("DB_APP_PASSWORD", APP_PASSWORD)
             .withCopyFileToContainer(MountableFile.forHostPath(
                     Path.of("../database/security/002-init-roles.sh").toAbsolutePath(), 0755),
@@ -48,6 +50,9 @@ public abstract class PostgresTestSupport {
             connection.setAutoCommit(false);
             try (var statement = connection.createStatement()) {
                 statement.execute("set constraints all deferred");
+                // Operation fixtures commit durable records protected by retention/immutability triggers.
+                // This is the disposable test container, never the configured application database.
+                statement.execute("truncate table analytics_events, analytics_revisions, analytics_operation_facts, analytics_review_facts, ai_operations, github_jobs, chat_sessions, outbox_events, job_idempotency, github_connections, github_authorization_attempts, github_webhook_deliveries, knowledge_sources, architectural_decisions, approved_decision_generations, ml_datasets cascade");
                 statement.executeUpdate("delete from refresh_sessions");
                 statement.executeUpdate("delete from refresh_token_families");
                 statement.executeUpdate("delete from project_members");
@@ -61,6 +66,8 @@ public abstract class PostgresTestSupport {
 
     @DynamicPropertySource
     static void databaseProperties(DynamicPropertyRegistry registry) {
+        // Test contexts share one disposable database. Only the test that owns a job dispatches it.
+        registry.add("teamai.operations.worker-enabled", () -> "false");
         registry.add("spring.datasource.url", DATABASE::getJdbcUrl);
         registry.add("spring.datasource.username", () -> "team_ai_app");
         registry.add("spring.datasource.password", () -> APP_PASSWORD);
