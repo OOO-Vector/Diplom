@@ -1,0 +1,7 @@
+# Continuous integration and release procedure
+
+[Backend quality](../../../.github/workflows/backend-quality.yml) invokes `clean check bootJar` with real disposable PostgreSQL 16 and pgvector. Gradle also runs the security spike, clean and upgrade schema checks, OpenAPI lint and the Core and business coverage gates. JUnit, contract and JaCoCo XML/HTML artifacts are uploaded on each run. [ML quality](../../../.github/workflows/ml-quality.yml) keeps its separate Python coverage gate, actual ONNX tests and pinned-runtime workflow. [Measured outputs](TESTING_AND_COVERAGE.md)
+
+[Release image workflow](../../../.github/workflows/release-images.yml) builds from explicitly selected `develop` or `main` revisions after the backend gate. The manual `publish` switch authorizes GHCR publication with job-scoped package permission. The workflow tags backend and private ML images with their full source commit SHA. Use the resulting registry digest for production deployment. Pull request workflows remain read-only and do not publish release images.
+
+Registry publication and remote rollout require the repository and environment operator. Record image digest, deployment revision, configuration approval, backup and rollback evidence at release. The repository provides reproducible build and local Compose procedures. Production CD has no verified remote execution in this package. [Deployment guide](DEPLOYMENT_GUIDE.md)
