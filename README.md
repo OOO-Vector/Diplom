@@ -197,6 +197,8 @@ For detailed design and evidence, see:
 
 ## Testing and Reproducibility
 
+The [manual testing runbook](docs/testing/manual-testing/README.md) covers the local frontend demo. It links the diploma test design, manual cases, exploratory sessions and execution report template.
+
 Specification import is implemented under `planning/` on the existing `specifications` table (migration 004; grants 011).
 POST `/api/v1/projects/{projectId}/specifications` accepts `multipart/form-data` with one required `file` (UTF-8 TXT or
 text-layer PDF) and one required UTF-8 `title` field. The original filename comes from the file part; query parameters and
