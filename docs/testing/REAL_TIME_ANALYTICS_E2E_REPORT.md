@@ -8,25 +8,29 @@ Twenty authenticated clients subscribed concurrently, ten per project. One clien
 
 | Operation | ID | Committed terminal status | Observed project revision |
 | --- | --- | --- | ---: |
-| Generated decomposition | `e0e72a98-13c5-4f77-a0ca-92808c7cb545` | `completed` | 1 |
-| Rejected provider result | `c23a11b0-e7fd-4164-81dc-ff8b390cc726` | `failed` | 1 |
+| Generated decomposition | `e89143a9-7bab-4ffe-b53f-7dcfc9f5591a` | `completed` | 1 |
+| Rejected provider result | `96a6acfc-e0ae-45d3-b256-bb3fb58ed878` | `failed` | 1 |
 
 | Interval | Samples | p50, ms | p95, ms | Max, ms |
 | --- | ---: | ---: | ---: | ---: |
-| Domain commit to projection commit | 2 | 49 | 112 | 112 |
-| Projection commit to client receipt | 20 | 167 | 185 | 191 |
-| Domain commit to client receipt | 20 | 234 | 284 | 292 |
-| Before the first command to client receipt | 20 | 1,328 | 1,869 | 1,877 |
+| Domain commit to projection commit | 2 | 9 | 14 | 14 |
+| Projection commit to client receipt | 20 | 58 | 63 | 71 |
+| Domain commit to client receipt | 20 | 69 | 77 | 85 |
+| Before the first command to client receipt | 20 | 167 | 266 | 266 |
+| REST request to full snapshot response | 12 | 18 | 23 | 23 |
+| Reconnect and full SSE reset | 4 | 34 | 39 | 39 |
 
-Domain and projection times came from PostgreSQL commit timestamps for the terminal operation row and the journal checkpoint row. Receipt was timestamped by the HTTP stream consumer on the Windows host. Percentiles use nearest rank. The two commit samples are distinct events; the twenty receipt samples are fanout observations, not twenty independent jobs. This workload met the five-second freshness target.
+Domain and projection times came from PostgreSQL commit timestamps for the terminal operation row and the journal checkpoint row. Receipt was timestamped by the HTTP stream consumer on the Windows host. Percentiles use nearest rank. The two commit samples are distinct events; the twenty receipt samples are fanout observations, not twenty independent jobs. The first pilot run with background test contention had commit-to-receipt p95 284 ms and max 292 ms. The table shows the isolated-worker repeat. Both met the five-second freshness target for this workload.
 
-Sanitized subset of the observed revision-1 success update:
+Sanitized subset of the captured revision-3 SSE update, received at `2026-12-03T20:30:36.499577500Z`:
 
 ```json
-{"revision":1,"operationTotals":{"denominator":1,"completed":1,"failed":0,"successRate":1.0,
+{"from":"2026-12-03T20:30:23.560228200Z","to":"2026-12-03T20:30:36.138532Z",
+ "asOf":"2026-12-03T20:30:36.426180Z","revision":3,
+ "operationTotals":{"denominator":1,"completed":1,"failed":0,"successRate":1.0,
  "inputTokens":{"value":21,"measuredCount":1,"missingCount":0},
  "outputTokens":{"value":8,"measuredCount":1,"missingCount":0}},
- "finalReviews":{"denominator":0}}
+ "finalReviews":{"denominator":0,"accepted":{"count":0,"ratio":null}}}
 ```
 
 The backend pilot stopped the processor around backlog approval and recovered a review committed while the processor was unavailable. The historical window counted one effective accepted review at revision 2. A structural edit removed it at revision 3. Revision 4 counted the modified re-review with one correction in the new window. Repeating approval did not advance the revision. Reconnecting with an old cursor produced a full reset that matched the REST snapshot. A foreign cursor and revoked member were denied. The application returned only aggregate snapshots.

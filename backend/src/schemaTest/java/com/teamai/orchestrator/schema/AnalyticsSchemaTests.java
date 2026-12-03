@@ -37,9 +37,9 @@ class AnalyticsSchemaTests {
             try (var c=admin(db)) {
                 assertEquals(original,checksums(c));
                 assertEquals("1",scalar(c,"SELECT count(*) FROM analytics_events"));
-                assertEquals("false",scalar(c,"SELECT has_table_privilege('app_write','analytics_events','SELECT')"));
-                assertEquals("false",scalar(c,"SELECT has_table_privilege('app_write','analytics_operation_facts','INSERT')"));
-                assertEquals("true",scalar(c,"SELECT has_table_privilege('app_write','analytics_operation_facts','SELECT')"));
+                assertEquals("false",scalar(c,"SELECT has_table_privilege('app_write','analytics_events','SELECT')::text"));
+                assertEquals("false",scalar(c,"SELECT has_table_privilege('app_write','analytics_operation_facts','INSERT')::text"));
+                assertEquals("true",scalar(c,"SELECT has_table_privilege('app_write','analytics_operation_facts','SELECT')::text"));
             }
             try (var workers=Executors.newVirtualThreadPerTaskExecutor()) {
                 var a=workers.submit(()->{try(var c=admin(db)){return scalar(c,"SELECT analytics_project_one()");}});
