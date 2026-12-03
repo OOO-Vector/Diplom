@@ -2999,8 +2999,7 @@ paths:
         Replacement requires the current connection ETag in If-Match and binds it to the attempt.
         Redirect to the server-generated URL and submit the returned code and state to connect or replace.
       security: [{bearerAuth: []}]
-      x-implementation-status: REQUIRES_SCHEMA_CHANGES
-      x-schema-gaps: [API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: [FR-GIT-001, FR-GIT-002, FR-GIT-012]
       x-roles: [owner]
       x-archived-project: reject
@@ -3029,7 +3028,7 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/GitHubAuthorization'}
         '400': {$ref: '#/components/responses/GitHubAuthorizationInvalid'}
-        '401': {$ref: '#/components/responses/FutureProblem401'}
+        '401': {$ref: '#/components/responses/OperationAuthRequired'}
         '403': {$ref: '#/components/responses/FutureProblem403'}
         '404': {$ref: '#/components/responses/FutureProblem404'}
         '409': {$ref: '#/components/responses/GitHubConnectionConflict'}
@@ -3039,6 +3038,7 @@ paths:
         '428': {$ref: '#/components/responses/FutureProblem428'}
         '429': {$ref: '#/components/responses/FutureProblem429'}
         '500': {$ref: '#/components/responses/FutureProblem500'}
+        '503': {$ref: '#/components/responses/GitHubVerificationUnavailable'}
   "/api/v1/projects/{projectId}/github/connection":
     get:
       tags: ["GitHub"]
@@ -3047,8 +3047,7 @@ paths:
       description: "Get the current connection, including a disconnected record if present. No credentials are returned."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-GIT-001","FR-GIT-002","FR-GIT-012"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3070,7 +3069,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/GitHubConnection"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -3083,8 +3082,7 @@ paths:
         Consume a GitHub App authorization code and single-use state bound to the current Owner, project, connect intent and exact installation/repository IDs. Independently verify the GitHub identity, repository admin permission and App installation access before activating one connection. Check idempotent terminal outcomes before state consumption. A concurrent exact replay while verification is active returns 409 GITHUB_AUTHORIZATION_IN_PROGRESS.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-GIT-001","FR-GIT-002","FR-GIT-012"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -3113,7 +3111,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/GitHubConnection"}
         "400": {"$ref": "#/components/responses/GitHubAuthorizationInvalid"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/GitHubAuthorizationForbidden"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/GitHubConnectionConflict"}
@@ -3130,8 +3128,7 @@ paths:
         Consume a repository-bound GitHub App authorization code and single-use replacement state. The original If-Match connection ETag is bound at authorization start and rechecked at activation. Keep the prior connection on failure. Block different-repository replacement during incomplete publication with confirmed or uncertain effects.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-GIT-001","FR-GIT-002","FR-GIT-005"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -3160,7 +3157,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/GitHubConnection"}
         "400": {"$ref": "#/components/responses/GitHubAuthorizationInvalid"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/GitHubAuthorizationForbidden"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/GitHubConnectionConflict"}
@@ -3178,8 +3175,7 @@ paths:
       description: "Disable outbound work under the connection ETag. Preserve mappings and history. Work with an unresolved remote outcome blocks disconnect until reconciled."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-GIT-001","FR-GIT-005","DEC-06"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -3198,7 +3194,7 @@ paths:
           headers:
             Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant6"}
@@ -3216,8 +3212,7 @@ paths:
         Reserve selected epic, story, task and subtask Issues from the exact approved structure under If-Match. Both project roles may publish. Full publication requires every node and required relationship of the approved structure in the bound repository. A successful subset leaves the backlog approved with partial publication state. Reuse mappings and reconcile unknown effects.
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G02, API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-GIT-003","FR-GIT-005","FR-GIT-006","FR-GIT-007","FR-GIT-008","FR-GIT-009","FR-GIT-010","FR-GIT-011"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3246,7 +3241,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ProjectOperation"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant7"}
@@ -3262,11 +3257,10 @@ paths:
       tags: ["GitHub"]
       operationId: "getGitHubPublication"
       summary: "Get git hub publication"
-      description: "Read item and relationship outcomes, including partial success and uncertain creation."
+      description: "Read item and relationship outcomes for the publication's original structure revision, including partial success and uncertain creation. Released no-effect results retain their original identities and counts."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-GIT-005","FR-GIT-006","FR-GIT-007","FR-GIT-008","FR-GIT-009","FR-GIT-010","FR-GIT-011"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3294,7 +3288,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/PublicationResult"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -3307,8 +3301,7 @@ paths:
       description: "List repository-bound issue mappings by task ID then connection ID. Remote state does not change task execution state."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-GIT-005","FR-GIT-006"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3338,7 +3331,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/GitHubIssueMappingPage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -3351,8 +3344,7 @@ paths:
       description: "Queue reconciliation for a publication or refresh all bounded pages of local mappings when publicationId is omitted. An unknown create result is resolved before any further create is considered."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-GIT-006","FR-GIT-007","FR-GIT-008","FR-GIT-009","FR-GIT-010","FR-GIT-011"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3380,7 +3372,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ProjectOperation"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409"}
@@ -3397,8 +3389,7 @@ paths:
       description: "Verify X-Hub-Signature-256 over bounded raw bytes before parsing. Deduplicate accepted X-GitHub-Delivery durably. Acknowledge authenticated duplicates, unsupported events and archived projects without repeating mutations. Repository and installation identity must match before project work."
       security:
         - githubWebhookSignature: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G03]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-GIT-007","NFR-SEC-012"]
       x-roles: ["github_app"]
       x-archived-project: "acknowledge_without_project_mutation"
@@ -4824,7 +4815,7 @@ components:
         Cache-Control: {"$ref":"#/components/headers/ApiNoStore"}
     FutureProblem409Variant7:
       description: "State or idempotency conflict."
-      x-error-codes: ["PROJECT_ARCHIVED","BACKLOG_NOT_APPROVED","RELATIONSHIP_TARGET_MISSING","CONNECTION_INACTIVE","IDEMPOTENCY_CONFLICT"]
+      x-error-codes: ["PROJECT_ARCHIVED","BACKLOG_NOT_APPROVED","RELATIONSHIP_TARGET_MISSING","CONNECTION_INACTIVE","PUBLICATION_IN_FLIGHT","IDEMPOTENCY_CONFLICT"]
       content:
         "application/problem+json":
           schema: {"$ref":"#/components/schemas/Problem"}
@@ -5900,7 +5891,7 @@ components:
         relationships:
           type: "array"
           items: {"$ref":"#/components/schemas/PublicationRelationship"}
-          maxItems: 1000
+          maxItems: 1100
           minItems: 0
     GitHubIssueMappingPage:
       type: "object"

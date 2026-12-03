@@ -17,8 +17,8 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 
 | Area | Status |
 | --- | --- |
-| PostgreSQL schema (35 application tables after 016) | Implemented through migration 016 |
-| Liquibase schema migrations (16 changesets) | 001–012 baseline, 013 refresh persistence, 014 durable operations, 015 backlog revisions and 016 Planning history |
+| PostgreSQL schema (39 application tables after 018) | Implemented through migration 018 |
+| Liquibase schema migrations (18 changesets) | 001–012 baseline, 013 refresh persistence, 014 durable operations, 015 backlog revisions, 016 Planning history and 017–018 GitHub remote effects and snapshot recovery |
 | Database roles, permissions, constraints, and indexes | Implemented |
 | SQL integrity tests, audits, and query benchmarks | Executed and documented |
 | Clean Docker-volume database initialization | Verified |
@@ -27,7 +27,8 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 | Project CRUD, scoped membership and ownership transfer | Implemented on the existing schema |
 | Backlog graph, approval and task workflow | Implemented with durable history and revision preconditions |
 | AI decomposition | Durable workflow verified with test providers. Production requests return 503 until a provider is configured |
-| GitHub synchronization and project-memory services | Planned |
+| GitHub App connection, publication, reconciliation and webhooks | Backend implemented and HTTP-fixture verified. Live installation verification pending |
+| Project-memory services | Planned |
 | Specification import and immutable version history | Implemented for UTF-8 TXT and text-layer PDF |
 | Trainable ML component | Planned |
 | End-user interface | Initial Core and Specification flows, see frontend documentation |
@@ -161,7 +162,7 @@ Run from any directory with access to Docker:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('databasechangelog', 'databasechangeloglock');"
 ```
 
-The expected result after Liquibase has run through 016 is **35** application tables (27 in the historical 001–012 baseline).
+The expected result after Liquibase has run through 018 is **39** application tables (27 in the historical 001–012 baseline).
 
 To inspect the migration history:
 
@@ -169,13 +170,15 @@ To inspect the migration history:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT id, exectype FROM databasechangelog ORDER BY orderexecuted;"
 ```
 
-The expected current history contains **16** executed changesets (`001`–`016`).
+The expected current history contains **18** executed changesets (`001`–`018`).
 
 > **Data safety:** Do not use `docker compose down -v` on the development stack unless you intentionally want to delete its persisted PostgreSQL data.
 
 [Durable jobs, outbox leases and grants](database/docs/DB-OPS_Durable_Jobs.md) are documented for DB-OPS (#32).
 
 The [Planning guide](docs/architecture/Planning_MVP.md) explains the HTTP workflow and provider availability. The [DB-ANL guide](database/docs/DB-ANL_Planning_History.md) covers review and status history. The [DB-PLAN guide](database/docs/DB-PLAN_Backlog_Revisions.md) covers revision and graph storage. The [OPS-01 guide](docs/architecture/OPS-01_Operations.md) covers runtime dispatch, polling and retry. The worker defaults to a 90-second execution deadline and a 120-second lease. When overriding either setting, keep at least 500 ms between them.
+
+For optional GitHub App settings and local launch, see the [GitHub integration guide](docs/architecture/GitHub_Integration_MVP.md).
 
 ## Database Design
 
@@ -186,11 +189,11 @@ The current schema is organized into seven logical modules:
 | Core & Access | 5 |
 | Planning | 5 |
 | Shared Project Memory | 5 |
-| GitHub Integration | 3 |
+| GitHub Integration | 7 |
 | AI & Chat | 4 |
 | Conflict Detection & ML | 6 |
 | Analytics & Events | 7 |
-| **Total** | **35** |
+| **Total** | **39** |
 
 Database safeguards include foreign keys, unique and check constraints, project-ownership enforcement, cycle prevention for task dependencies, explicit application privileges, and indexes for frequently accessed queries.
 
