@@ -58,6 +58,14 @@ $settings = [ordered]@{
     TEAMAI_EMBEDDING_ENABLED = 'false'
     TEAMAI_LLM_ENABLED = 'false'
 }
+if ($IsLinux) {
+    $settings.BACKEND_RUN_AS = "$(id -u):$(id -g)"
+    Native chmod @('0700', $work)
+    # The disposable directory is traversable only by the runner. These bind mounts
+    # are shared with separate non-root container UIDs.
+    Native chmod @('0777', "$work/logs")
+    Native chmod @('0644', "$work/metrics-token")
+}
 $settings.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" } |
     Set-Content "$work/compose.env" -Encoding utf8
 $compose = @('compose','--env-file',"$work/compose.env",'--project-name',$Project,

@@ -1,0 +1,50 @@
+name: Release dependency scan
+
+on:
+  pull_request:
+    branches: [develop]
+    paths: ['backend/**', 'ml/**', 'compose.yaml', '.github/workflows/release-dependency-scan.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Inventory actual runtime dependencies
+        working-directory: backend
+        run: bash ./gradlew releaseRuntimeInventory --console=plain
+      - name: Scan application dependencies and production base image OS packages
+        run: |
+          reports="$RUNNER_TEMP/release-scan"
+          mkdir -p "$reports"
+          mkdir -p "$reports/input/java" "$reports/input/python" "$reports/cache"
+          cp backend/build/reports/release/gradle.lockfile "$reports/input/java/gradle.lockfile"
+          cat ml/requirements.lock ml/requirements-torch.lock > "$reports/input/python/requirements.txt"
+          grep -oE 'torch==[0-9.]+\+cpu' ml/Dockerfile | head -1 >> "$reports/input/python/requirements.txt"
+
+          scan() {
+            docker run --rm -v "$reports:/scan" aquasec/trivy:0.74.0 \
+              --cache-dir /scan/cache "$@" --scanners vuln --no-progress --timeout 5m --format json
+          }
+          image() { awk '/^FROM / {print $2; exit}' "$1"; }
+          scan fs --list-all-pkgs --output /scan/java.json /scan/input/java
+          scan fs --list-all-pkgs --output /scan/python.json /scan/input/python
+          scan image --image-src remote --pkg-types os --output /scan/backend-base.json "$(image backend/Dockerfile)"
+          scan image --image-src remote --pkg-types os --output /scan/ml-base.json "$(image ml/Dockerfile)"
+          scan image --image-src remote --pkg-types os --output /scan/postgres.json pgvector/pgvector:pg16
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-vulnerability-assessment
+          path: ${{ runner.temp }}/release-scan/*.json
+          retention-days: 7

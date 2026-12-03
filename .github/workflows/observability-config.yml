@@ -3,7 +3,7 @@ name: Observability configuration
 on:
   pull_request:
     branches: [develop]
-    paths: ['observability/**', 'compose.observability.yaml', '.github/workflows/observability-config.yml']
+    paths: ['observability/**', 'compose*.yaml', 'backend/**', 'ml/**', '.github/workflows/observability-config.yml']
   workflow_dispatch:
 
 permissions:
@@ -35,3 +35,37 @@ jobs:
             --entrypoint /bin/amtool prom/alertmanager:v0.35.1 check-config /config.yml
           docker run --rm --network none -v "$PWD/observability/config.alloy:/config.alloy:ro" \
             grafana/alloy:v1.22.0 validate /config.alloy
+
+  live-smoke:
+    needs: verify-config
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build backend jar
+        working-directory: backend
+        run: bash ./gradlew bootJar --console=plain
+      - uses: actions/cache@v4
+        with:
+          path: ml/local/nli-cache
+          key: nli-fa2804872c3b4bd748f38c0185cc85775361e735-linux-amd64
+      - name: Prepare pinned inference without provider credentials
+        run: |
+          mkdir -p ml/local/nli-cache
+          docker build --target base -t team-ai-ml-base:exp15 ml
+          docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 \
+            -v "$PWD/ml/local/nli-cache:/cache" team-ai-ml-base:exp15 python prefetch_nli.py
+          docker build --target runtime -t team-ai-ml:exp15 ml
+      - name: Verify the isolated observability stack
+        shell: pwsh
+        run: ./observability/smoke.ps1 -Project backend-expertise-ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-observability-smoke
+          path: ml/local/backend-expertise-ci/smoke-result.json

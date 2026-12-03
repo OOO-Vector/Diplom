@@ -78,6 +78,22 @@ tasks.register('jacocoBusinessCoverageVerification', JacocoCoverageVerification)
     violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.80 } } }
 }
 
+tasks.register('releaseRuntimeInventory') {
+    group = 'verification'
+    description = 'Exports resolved runtime artifacts for a read-only vulnerability assessment.'
+    def inventory = layout.buildDirectory.file('reports/release/gradle.lockfile')
+    inputs.files configurations.runtimeClasspath
+    outputs.file inventory
+    doLast {
+        def lines = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.collect {
+            "${it.moduleVersion.id.group}:${it.name}:${it.moduleVersion.id.version}=runtimeClasspath"
+        }.unique().sort()
+        def target = inventory.get().asFile
+        target.parentFile.mkdirs()
+        target.setText(lines.join('\n') + '\n', 'UTF-8')
+    }
+}
+
 tasks.register('openApiValidate', Exec) {
 	group = 'verification'
 	description = 'Validates the OpenAPI structure and references with pinned Redocly CLI (Node 22.12+ required).'
