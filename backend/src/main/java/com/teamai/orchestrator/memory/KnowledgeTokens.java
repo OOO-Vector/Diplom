@@ -23,6 +23,17 @@ class KnowledgeTokens {
 
     int count(String text) { return encoding.countTokensOrdinary(text); }
 
+    String retrievalQuery(String text) {
+        String query=text.strip();
+        while (count(query)>512) {
+            int length=query.codePointCount(0,query.length());
+            query=query.substring(0,query.offsetByCodePoints(0,length/2)).stripTrailing();
+        }
+        // A long prefix of space characters can disappear when shortening.
+        return query.isBlank()?text.strip().codePoints().filter(c->!Character.isWhitespace(c) && !Character.isSpaceChar(c))
+                .limit(128).collect(StringBuilder::new,StringBuilder::appendCodePoint,StringBuilder::append).toString():query;
+    }
+
     List<Chunk> chunks(String text) {
         if (text.isBlank()) return List.of();
         IntArrayList tokens=encoding.encodeOrdinary(text);

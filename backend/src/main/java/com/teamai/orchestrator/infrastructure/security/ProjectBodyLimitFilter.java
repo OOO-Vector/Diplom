@@ -18,7 +18,7 @@ final class ProjectBodyLimitFilter extends OncePerRequestFilter {
         // Planning reads strict UTF-8 directly with its own 256 KiB streaming bound.
         if (planningWrite(path) || path.matches("/api/v1/projects/[^/]+/github/(?:authorizations|connection|publications|reconciliations)")) return true;
         if (request.getMethod().equals("POST") && path.matches(
-                "/api/v1/projects/[^/]+/(?:knowledge-sources(?:/[^/]+/versions/[^/]+/indexing-operations)?|decisions(?:/[^/]+/versions)?)")) return true;
+                "/api/v1/projects/[^/]+/(?:knowledge-sources(?:/[^/]+/versions/[^/]+/indexing-operations)?|decisions(?:/[^/]+/versions(?:/[^/]+/(?:reviews|conflict-checks))?)?|chat-sessions(?:/[^/]+/messages)?)")) return true;
         return !(path.equals("/api/v1/projects") || path.startsWith("/api/v1/projects/"))
                 || !Set.of("POST", "PATCH", "DELETE").contains(request.getMethod());
     }

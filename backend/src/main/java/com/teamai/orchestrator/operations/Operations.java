@@ -93,6 +93,16 @@ public class Operations {
         return submit(project, actor, input, "input", target, key, requestDigest, null);
     }
 
+    /** Resolve chat replay before creating another question. The caller has already checked session ownership. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public Optional<OperationView> chatReplay(UUID project,UUID session,String key,byte[] digest) {
+        UUID actor=access.actor();
+        requireWritable(project,actor);
+        checkKey(key);
+        return store.reservation(project,actor,Kind.context_chat,"input",session,key)
+                .map(reserved->replay(project,reserved,digest));
+    }
+
     /** System polling uses the current active owner for the existing project operation policy. */
     @Transactional(isolation = Isolation.READ_COMMITTED, timeout = 5)
     public boolean enqueueSystemIndex(UUID project,UUID owner,Indexing input) {
@@ -107,9 +117,10 @@ public class Operations {
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public OperationView retry(UUID project, UUID original, String key) {
         UUID actor = access.actor();
-        requireWritable(project, actor);
+        var membership=member(project,actor,true);
         checkKey(key);
         var job = visible(store.ai(project, original).orElseThrow(Operations::missing), actor);
+        if (ProjectAccess.archived(membership.project())) throw CoreException.archived();
         if (!actor.equals(job.actor())) throw CoreException.forbidden();
         var digest = digest("POST " + OperationStore.path(project, original) + "/retries");
         var existing = store.reservation(project, actor, job.input().kind(), "retry", original, key);

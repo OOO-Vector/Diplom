@@ -77,7 +77,8 @@ public interface OperationHandler {
 
     enum FailureCode {
         PROVIDER_UNAVAILABLE(true), PROVIDER_RATE_LIMITED(true), OPERATION_TIMEOUT(true),
-        INVALID_PROVIDER_RESPONSE(false), PROVIDER_REJECTED(false);
+        INVALID_PROVIDER_RESPONSE(false), PROVIDER_REJECTED(false),
+        INDEX_NOT_READY(true), CONFLICT_CONTEXT_CHANGED(true), SOURCE_SCOPE_INVALID(false);
 
         private final boolean retryable;
         FailureCode(boolean retryable) { this.retryable = retryable; }

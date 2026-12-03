@@ -154,15 +154,22 @@ public class ContextEngine {
         var current=scope(query,args);
         if (current.versions==0) return result(List.of(),EvidenceStatus.EMPTY,0);
         requireReady(query.purpose,current);
-        var ranking=java.util.Arrays.copyOf(args,args.length+3);
+        var ranking=java.util.Arrays.copyOf(args,args.length+4);
         ranking[args.length]=vector;
-        ranking[args.length+1]=query.purpose==Purpose.ASSISTANT;
-        ranking[args.length+2]=query.budget.topK;
+        ranking[args.length+1]=query.purpose==Purpose.CONFLICT;
+        ranking[args.length+2]=query.purpose==Purpose.ASSISTANT;
+        ranking[args.length+3]=query.budget.topK;
         var rows=db.query(SCOPED+"""
-                SELECT id,source_id,source_version_id,content,token_count,embedding <=> ?::vector AS distance
-                FROM candidates
-                ORDER BY CASE WHEN ? AND source_type='decision' THEN 0 ELSE 1 END,
-                         distance,source_id,source_version_id,chunk_index,id LIMIT ?
+                , scored AS (
+                    SELECT id,source_id,source_version_id,content,token_count,source_type,chunk_index,
+                        embedding <=> ?::vector AS distance FROM candidates
+                ), ranked AS (
+                    SELECT *,row_number() OVER (PARTITION BY source_version_id ORDER BY distance,chunk_index,id) version_rank
+                    FROM scored
+                )
+                SELECT * FROM ranked
+                WHERE NOT ? OR version_rank=1
+                ORDER BY CASE WHEN ? AND source_type='decision' THEN 0 ELSE 1 END,distance,source_id,source_version_id,chunk_index,id LIMIT ?
                 """,(r,n)->new Passage(uuid(r,"source_id"),uuid(r,"source_version_id"),uuid(r,"id"),
                 r.getString("content"),r.getInt("token_count"),r.getDouble("distance")),ranking);
         var passages=new ArrayList<Passage>();

@@ -23,7 +23,7 @@ class MemoryCommands {
 
     Key key(UUID project,UUID actor,String action,UUID target,String token,Object payload) {
         if (token==null || !token.matches("[A-Za-z0-9._~-]{16,128}")) throw CoreException.invalid();
-        return new Key(project,actor,action,"create_decision_version".equals(action)?"decision":"project",target,token,digest(payload));
+        return new Key(project,actor,action,("create_decision_version".equals(action) || "review_decision".equals(action))?"decision":"project",target,token,digest(payload));
     }
 
     byte[] digest(Object payload) {
@@ -49,8 +49,8 @@ class MemoryCommands {
         db.update("""
                 INSERT INTO job_idempotency(project_id,actor_id,operation_type,target_type,target_id,idempotency_key,
                     request_digest,response_status,response_location,response_ref,expires_at,response_snapshot)
-                VALUES (?,?,?,?,?,?,?,201,?,?,now()+interval '24 hours',?::jsonb)
-                """,k.project,k.actor,k.action,k.targetType,k.target,k.key,k.digest,path,result,json.writeValueAsString(node));
+                VALUES (?,?,?,?,?,?,?,?,?,?,now()+interval '24 hours',?::jsonb)
+                """,k.project,k.actor,k.action,k.targetType,k.target,k.key,k.digest,k.action.equals("review_decision")?200:201,path,result,json.writeValueAsString(node));
         return new Response(node,path);
     }
 

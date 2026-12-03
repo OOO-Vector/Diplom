@@ -85,8 +85,30 @@ public final class AiProviders {
         Result<Answer> answer(Question question, Budget budget) throws Failure;
     }
     public record Passage(UUID id, String text) {}
-    public record Question(String text, List<Passage> passages) {}
+    public record ConversationTurn(String sender,String text) {}
+    public record Question(String text,List<ConversationTurn> history,List<Passage> passages,
+                           String evidenceStatus,int missingVersions) {}
     public record Answer(String text, boolean insufficientContext, List<UUID> evidenceIds) {}
+
+    /** The adapter supplies the frozen training-time ADR-to-vector transform. */
+    public interface ConflictInferenceProvider {
+        ModelIdentity model();
+        Embedding encode(DecisionStatement statement,Budget budget) throws Failure;
+        Prediction predict(InferenceInput input,Budget budget) throws Failure;
+    }
+    public record ModelIdentity(String modelName,String modelVersion,String algorithm,String artifactSha256,
+                                String featureSchemaVersion,String embeddingModel,int embeddingDimensions) {}
+    public record DecisionStatement(UUID versionId,String title,String context,String decision,String rationale,String consequences) {}
+    public record InferenceInput(ModelIdentity model,float[] vectorA,float[] vectorB) {
+        public InferenceInput {
+            Objects.requireNonNull(model);
+            vectorA=new Embedding(vectorA).vector();
+            vectorB=new Embedding(vectorB).vector();
+        }
+        @Override public float[] vectorA() { return vectorA.clone(); }
+        @Override public float[] vectorB() { return vectorB.clone(); }
+    }
+    public record Prediction(ModelIdentity model,String predictedClass,double score,double threshold) {}
 
     @FunctionalInterface
     public interface ConflictExplanationProvider {

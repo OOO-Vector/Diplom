@@ -1,0 +1,567 @@
+package com.teamai.orchestrator;
+
+import com.atlassian.oai.validator.model.Request;
+import com.atlassian.oai.validator.model.SimpleResponse;
+import com.teamai.orchestrator.ai.AiProviders;
+import com.teamai.orchestrator.core.domain.User;
+import com.teamai.orchestrator.memory.SystemKnowledgeIndexing;
+import com.teamai.orchestrator.operations.Operations;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.mock.web.MockPart;
+import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import tools.jackson.databind.JsonNode;
+
+import java.nio.charset.StandardCharsets;
+import java.sql.DriverManager;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+
+@Import(ConflictAssistantTests.Fixtures.class)
+@TestPropertySource(properties={"teamai.operations.worker-enabled=false","spring.datasource.hikari.maximum-pool-size=4"})
+@DirtiesContext(classMode=DirtiesContext.ClassMode.AFTER_CLASS)
+class ConflictAssistantTests extends ProjectApiTestSupport {
+    private static final AiProviders.ModelIdentity MODEL=new AiProviders.ModelIdentity("fixture-classifier","v1","mlp",
+            "a".repeat(64),"pair-6145-v1",AiProviders.EMBEDDING_MODEL,1536);
+    @Autowired Operations operations;
+    @Autowired SystemKnowledgeIndexing indexing;
+    @Autowired Control control;
+
+    @TestConfiguration(proxyBeanMethods=false)
+    static class Fixtures {
+        @Bean Control conflictControl() { return new Control(); }
+        @Bean AiProviders.EmbeddingProvider workflowEmbedding() {
+            return (text,budget)->{
+                budget.check();
+                return new AiProviders.Result<>(vector(),"fixture",AiProviders.EMBEDDING_MODEL,1,null);
+            };
+        }
+        @Bean AiProviders.ConflictInferenceProvider workflowInference(Control c) {
+            return new AiProviders.ConflictInferenceProvider() {
+                @Override public AiProviders.ModelIdentity model() { return MODEL; }
+                @Override public AiProviders.Embedding encode(AiProviders.DecisionStatement statement,AiProviders.Budget budget)
+                        throws AiProviders.Failure {
+                    budget.check();
+                    assertNotNull(statement.versionId());
+                    return vector();
+                }
+                @Override public AiProviders.Prediction predict(AiProviders.InferenceInput input,AiProviders.Budget budget)
+                        throws AiProviders.Failure {
+                    budget.check();
+                    assertEquals(1536,input.vectorA().length);
+                    assertEquals(1536,input.vectorB().length);
+                    if (c.predictions.incrementAndGet()==c.failPair)
+                        throw new AiProviders.Failure(AiProviders.Reason.UNAVAILABLE);
+                    c.onInference.run();
+                    var identity=c.invalidModel?new AiProviders.ModelIdentity(MODEL.modelName(),"unexpected",MODEL.algorithm(),
+                            MODEL.artifactSha256(),MODEL.featureSchemaVersion(),MODEL.embeddingModel(),MODEL.embeddingDimensions()):MODEL;
+                    return new AiProviders.Prediction(identity,c.conflicts?"conflict":"no_conflict",c.conflicts?0.8:0.1,0.5);
+                }
+            };
+        }
+        @Bean AiProviders.ConflictExplanationProvider workflowExplanation(Control c) {
+            return (input,budget)->{
+                budget.check();
+                if (c.explanationUnavailable) throw new AiProviders.Failure(AiProviders.Reason.UNAVAILABLE);
+                var cite=c.badExplanationCitation?UUID.randomUUID():input.evidence().getFirst().id();
+                return new AiProviders.Result<>(new AiProviders.Explanation("Fixture explanation",List.of(cite)),"fixture","fixture-v1",3,2);
+            };
+        }
+        @Bean AiProviders.AssistantProvider workflowAssistant(Control c) {
+            return (question,budget)->{
+                budget.check();
+                c.assistantCalls.incrementAndGet();
+                c.onAnswer.run();
+                if (c.answerTimeout) throw new AiProviders.Failure(AiProviders.Reason.TIMEOUT);
+                assertEquals(0,question.missingVersions());
+                assertTrue(question.history().size()<=6);
+                var cite=c.badAnswerCitation?UUID.randomUUID():question.passages().getFirst().id();
+                return new AiProviders.Result<>(new AiProviders.Answer("Grounded fixture answer",false,List.of(cite)),
+                        "fixture","fixture-v1",4,2);
+            };
+        }
+    }
+
+    static class Control {
+        volatile boolean conflicts,invalidModel,explanationUnavailable,badExplanationCitation,answerTimeout,badAnswerCitation;
+        volatile int failPair;
+        final AtomicInteger predictions=new AtomicInteger(),assistantCalls=new AtomicInteger();
+        volatile Runnable onInference=()->{},onAnswer=()->{};
+    }
+
+    private static AiProviders.Embedding vector() {
+        var coordinates=new float[1536];
+        coordinates[0]=1;
+        return new AiProviders.Embedding(coordinates);
+    }
+
+    @BeforeEach void registerModel() throws Exception {
+        control.conflicts=false;
+        control.invalidModel=false;
+        control.explanationUnavailable=false;
+        control.badExplanationCitation=false;
+        control.answerTimeout=false;
+        control.badAnswerCitation=false;
+        control.failPair=0;
+        control.predictions.set(0);
+        control.assistantCalls.set(0);
+        control.onInference=()->{};
+        control.onAnswer=()->{};
+        try (var conn=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword())) {
+            UUID dataset=UUID.randomUUID();
+            try (var q=conn.prepareStatement("""
+                    INSERT INTO ml_datasets(id,name,version,origin,content_sha256)
+                    VALUES (?,'Fixture dataset','v1','synthetic',repeat('b',64))
+                    """)) {
+                q.setObject(1,dataset);
+                q.executeUpdate();
+            }
+            try (var q=conn.prepareStatement("""
+                    INSERT INTO ml_models(id,dataset_id,name,version,model_type,algorithm,artifact_uri,artifact_sha256,training_config,trained_at,is_active)
+                    VALUES (gen_random_uuid(),?,?,?,'classifier',?,'fixture-only',?,jsonb_build_object(
+                        'featureSchemaVersion',?::text,'embeddingModel',?::text,'embeddingDimensions',?::int),now(),true)
+                    """)) {
+                q.setObject(1,dataset);
+                q.setString(2,MODEL.modelName());
+                q.setString(3,MODEL.modelVersion());
+                q.setString(4,MODEL.algorithm());
+                q.setString(5,MODEL.artifactSha256());
+                q.setString(6,MODEL.featureSchemaVersion());
+                q.setString(7,MODEL.embeddingModel());
+                q.setInt(8,MODEL.embeddingDimensions());
+                q.executeUpdate();
+            }
+        }
+    }
+
+    record Source(UUID id,UUID version) {}
+    record Proposal(String path,String aggregate,UUID decision,UUID version) {}
+    record Submitted(String path,UUID id) {}
+
+    private String project(UUID id) { return "/api/v1/projects/"+id; }
+    private String key() { return UUID.randomUUID().toString(); }
+
+    private MockHttpServletResponse check(RequestBuilder request,int status) throws Exception {
+        var exchange=mvc.perform(request).andReturn();
+        var response=exchange.getResponse();
+        assertEquals(status,response.getStatus(),response.getContentAsString());
+        var model=SimpleResponse.Builder.status(status);
+        response.getHeaderNames().forEach(name->model.withHeader(name,response.getHeaders(name)));
+        if (!response.getContentAsString().isBlank()) model.withBody(response.getContentAsString());
+        var result=CoreContractTests.CONTRACT.validateResponse(exchange.getRequest().getRequestURI(),
+                Request.Method.valueOf(exchange.getRequest().getMethod()),model.build());
+        assertFalse(result.hasErrors(),()->result.getMessages().toString());
+        return response;
+    }
+
+    private JsonNode json(MockHttpServletResponse response) throws Exception { return json.readTree(response.getContentAsString()); }
+    private UUID id(JsonNode node,String property) { return UUID.fromString(node.get(property).asString()); }
+
+    private Source imported(User owner,UUID project) throws Exception {
+        var file=new MockPart("file","context.txt","Verified requirements for the isolated project.".getBytes(StandardCharsets.UTF_8));
+        file.getHeaders().setContentType(MediaType.TEXT_PLAIN);
+        check(multipart(project(project)+"/specifications")
+                .part(file,new MockPart("title","Project specification".getBytes(StandardCharsets.UTF_8)))
+                .header("Authorization","Bearer "+tokens.issue(owner.getId())),201);
+        var source=json(check(as(owner,get(project(project)+"/knowledge-sources").param("sourceType","specification")),200))
+                .get("items").get(0);
+        assertEquals(1,indexing.enqueuePending());
+        run();
+        return new Source(id(source,"id"),id(source.get("latestVersion"),"id"));
+    }
+
+    private Proposal proposal(User actor,UUID project,Source source,String title) throws Exception {
+        var response=check(as(actor,body(post(project(project)+"/decisions").header("Idempotency-Key",key()),proposalBody(source,title))),201);
+        var version=json(response);
+        UUID decision=id(version,"decisionId");
+        return new Proposal(response.getHeader("Location"),project(project)+"/decisions/"+decision,decision,id(version,"id"));
+    }
+
+    private Map<String,Object> proposalBody(Source source,String title) {
+        return Map.of("title",title,"context","Application boundary","decision","Constrain the persistence boundary",
+                "rationale","Preserve traceability","sourceReferences",List.of(Map.of("sourceId",source.id,"sourceVersionId",source.version)));
+    }
+
+    private Submitted start(User actor,Proposal proposal,String key) throws Exception {
+        var response=check(as(actor,post(proposal.path+"/conflict-checks").header("Idempotency-Key",key)),202);
+        return new Submitted(response.getHeader("Location"),id(json(response),"id"));
+    }
+
+    private JsonNode operation(User actor,Submitted operation) throws Exception {
+        return json(check(as(actor,get(operation.path)),200));
+    }
+
+    private JsonNode completed(User actor,Submitted operation) throws Exception {
+        var status=operation(actor,operation);
+        assertEquals("completed",status.get("status").asString(),status::toString);
+        return json(check(as(actor,get(status.get("result").asString())),200));
+    }
+
+    private void run() { assertTrue(operations.dispatchOne(UUID.randomUUID())); }
+    private String tag(User actor,Proposal proposal) throws Exception {
+        return check(as(actor,get(proposal.aggregate)),200).getHeader("ETag");
+    }
+
+    private MockHttpServletRequestBuilder review(Proposal proposal,String tag,String key,Map<String,?> input) {
+        return body(post(proposal.path+"/reviews").header("If-Match",tag).header("Idempotency-Key",key),input);
+    }
+
+    private void approveFirst(User owner,Proposal first) throws Exception {
+        var job=start(owner,first,key());
+        run();
+        var check=completed(owner,job);
+        assertEquals("insufficient_context",check.get("result").asString());
+        check(as(owner,review(first,tag(owner,first),key(),Map.of("outcome","approve","conflictCheckId",id(check,"id"),
+                "acknowledgeInsufficientContext",true))),200);
+    }
+
+    private String session(User actor,UUID project) throws Exception {
+        return check(as(actor,body(post(project(project)+"/chat-sessions"),Map.of("title","Private fixture"))),201).getHeader("Location");
+    }
+
+    private Submitted ask(User actor,String session,String token,Source source) throws Exception {
+        Map<String,?> input=source==null?Map.of("question","Where is project evidence?")
+                :Map.of("question","Where is project evidence?","sourceIds",List.of(source.id));
+        var accepted=check(as(actor,body(post(session+"/messages").header("Idempotency-Key",token),input)),202);
+        return new Submitted(accepted.getHeader("Location"),id(json(accepted),"id"));
+    }
+
+    @Test void acceptanceCoversExactConflictOverrideAndPrivateGroundedRetry() throws Exception {
+        var owner=actor();
+        var member=actor();
+        var peer=actor();
+        UUID project=create(owner);
+        fixtureMember(project,member);
+        fixtureMember(project,peer);
+        Source source=imported(owner,project);
+        var first=proposal(member,project,source,"First design");
+        String initialTag=tag(owner,first);
+        check(as(owner,review(first,initialTag,key(),Map.of("outcome","approve"))),409);
+        var empty=start(member,first,key());
+        run();
+        var emptyCheck=completed(owner,empty);
+        assertEquals("insufficient_context",emptyCheck.get("result").asString());
+        assertEquals(0,control.predictions.get());
+        UUID checkId=id(emptyCheck,"id");
+        check(as(owner,review(first,initialTag,key(),Map.of("outcome","approve","conflictCheckId",checkId))),422);
+        var approval=Map.of("outcome","approve","conflictCheckId",checkId,"acknowledgeInsufficientContext",true);
+        check(as(member,review(first,initialTag,key(),approval)),403);
+        String approveKey=key();
+        var approved=check(as(owner,review(first,initialTag,approveKey,approval)),200);
+        assertEquals("accepted",json(approved).get("status").asString());
+        assertEquals(approved.getHeader("ETag"),check(as(owner,review(first,initialTag,approveKey,approval)),200).getHeader("ETag"));
+        assertEquals("1",jdbc.queryForObject("SELECT generation::text FROM approved_decision_generations WHERE project_id=?",String.class,project));
+        assertEquals(1,indexing.enqueuePending());
+        run();
+
+        var pending=proposal(member,project,source,"Will require a fresh check");
+        var oldJob=start(member,pending,key());
+        run();
+        UUID staleId=id(completed(owner,oldJob),"id");
+        var second=proposal(member,project,source,"Conflict design");
+        control.conflicts=true;
+        var conflicting=start(member,second,key());
+        run();
+        var evidence=completed(owner,conflicting);
+        assertEquals("possible_conflict",evidence.get("result").asString());
+        assertEquals("available",evidence.get("explanationStatus").asString());
+        var citation=evidence.get("evidence").get(0).get("citation");
+        var linked=json(check(as(owner,get(citation.get("href").asString())),200));
+        assertEquals(citation.get("excerpt"),linked.get("chunk").get("text"));
+        assertEquals(first.version,id(evidence.get("evidence").get(0),"versionId"));
+        check(as(owner,get(second.path+"/conflict-checks")),200);
+        String secondTag=tag(owner,second);
+        UUID conflictId=id(evidence,"id");
+        check(as(owner,review(second,secondTag,key(),Map.of("outcome","approve","conflictCheckId",conflictId))),422);
+        check(as(owner,review(second,secondTag,key(),Map.of("outcome","approve","conflictCheckId",conflictId,
+                "overrideJustification","Constrained project scope makes the tradeoff acceptable"))),200);
+        assertEquals("stale",completed(owner,conflicting).get("freshness").asString());
+        var stale=check(as(owner,review(pending,tag(owner,pending),key(),
+                Map.of("outcome","approve","conflictCheckId",staleId))),409);
+        assertEquals("STALE_CONFLICT_CHECK",json(stale).get("code").asString());
+        check(as(member,get(second.path+"/reviews")),200);
+        assertEquals(1,indexing.enqueuePending());
+        run();
+
+        String privateChat=session(member,project);
+        check(as(member,get(privateChat)),200);
+        check(as(peer,get(privateChat+"/messages")),404);
+        check(as(owner,get(privateChat)),404);
+        assertEquals(0,json(check(as(owner,get(project(project)+"/chat-sessions")),200)).get("items").size());
+        String token=key();
+        var job=ask(member,privateChat,token,source);
+        assertEquals(job,ask(member,privateChat,token,source));
+        check(as(member,body(post(privateChat+"/messages").header("Idempotency-Key",token),Map.of("question","Changed"))),409);
+        check(as(member,body(post(privateChat+"/messages").header("Idempotency-Key",key()),Map.of("question","Another question"))),409);
+        check(as(owner,get(job.path)),404);
+        control.answerTimeout=true;
+        for (int i=0; i<3; i++) {
+            if (i>0) due(job);
+            run();
+        }
+        assertEquals("failed",operation(member,job).get("status").asString());
+        check(as(owner,post(job.path+"/retries").header("Idempotency-Key",key())),404);
+        var retryResponse=check(as(member,post(job.path+"/retries").header("Idempotency-Key",key())),202);
+        var retry=new Submitted(retryResponse.getHeader("Location"),id(json(retryResponse),"id"));
+        control.answerTimeout=false;
+        run();
+        var messages=completed(member,retry).get("items");
+        assertEquals(2,messages.size());
+        assertEquals(1,messages.get(0).get("sequence").asInt());
+        assertEquals(2,messages.get(1).get("sequence").asInt());
+        assertEquals(messages.get(0).get("id"),messages.get(1).get("replyToMessageId"));
+        assertEquals("grounded",messages.get(1).get("answerStatus").asString());
+        var answerCite=messages.get(1).get("citations").get(0);
+        assertEquals(source.version,id(answerCite,"sourceVersionId"));
+        check(as(member,get(answerCite.get("href").asString())),200);
+        jdbc.update("DELETE FROM project_members WHERE project_id=? AND user_id=?",project,member.getId());
+        check(as(member,get(privateChat)),404);
+        check(as(member,get(retry.path)),404);
+    }
+
+    @Test void inferenceFailuresAreAtomicAndModelOrGenerationChangesInvalidateApproval() throws Exception {
+        var owner=actor();
+        UUID project=create(owner);
+        Source source=imported(owner,project);
+        var first=proposal(owner,project,source,"First accepted");
+        approveFirst(owner,first);
+        assertEquals(1,indexing.enqueuePending());
+        run();
+
+        var second=proposal(owner,project,source,"Second accepted");
+        var secondJob=start(owner,second,key());
+        run();
+        var secondCheck=completed(owner,secondJob);
+        assertEquals("no_conflict",secondCheck.get("result").asString());
+        check(as(owner,review(second,tag(owner,second),key(),Map.of("outcome","approve","conflictCheckId",id(secondCheck,"id")))),200);
+
+        var candidate=proposal(owner,project,source,"Failure tests");
+        var missing=start(owner,candidate,key());
+        run();
+        assertEquals("retry_wait",operation(owner,missing).get("stage").asString());
+        assertEquals(1,control.predictions.get());
+        assertEquals(1,indexing.enqueuePending());
+        // The retry is in backoff so the newly queued approved source can be indexed.
+        run();
+
+        control.failPair=control.predictions.get()+2;
+        due(missing);
+        run();
+        assertEquals("retry_wait",operation(owner,missing).get("stage").asString());
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM conflict_checks WHERE ai_operation_id=?",Integer.class,missing.id));
+        control.failPair=0;
+        control.invalidModel=true;
+        due(missing);
+        run();
+        assertEquals("failed",operation(owner,missing).get("status").asString());
+        assertEquals("INVALID_PROVIDER_RESPONSE",operation(owner,missing).get("error").get("code").asString());
+        control.invalidModel=false;
+        control.badExplanationCitation=true;
+        var partial=start(owner,candidate,key());
+        run();
+        var kept=completed(owner,partial);
+        assertEquals("no_conflict",kept.get("result").asString());
+        assertEquals(2,kept.get("evidence").size());
+        assertEquals("failed",kept.get("explanationStatus").asString());
+        assertEquals("INVALID_PROVIDER_RESPONSE",kept.get("explanationError").get("code").asString());
+        control.badExplanationCitation=false;
+        control.explanationUnavailable=true;
+
+        var stale=start(owner,candidate,key());
+        control.onInference=()->{
+            control.onInference=()->{};
+            try {
+                check(as(owner,review(candidate,tag(owner,candidate),key(),Map.of("outcome","approve","conflictCheckId",id(kept,"id")))),200);
+            } catch (Exception error) {
+                throw new IllegalStateException(error);
+            }
+        };
+        run();
+        var staleEvidence=completed(owner,stale);
+        assertEquals("stale",staleEvidence.get("freshness").asString());
+        assertEquals("failed",staleEvidence.get("explanationStatus").asString());
+        assertEquals("PROVIDER_UNAVAILABLE",staleEvidence.get("explanationError").get("code").asString());
+
+        assertEquals(1,indexing.enqueuePending());
+        run();
+        var modelProposal=proposal(owner,project,source,"Model freshness");
+        var modelJob=start(owner,modelProposal,key());
+        run();
+        var modelEvidence=completed(owner,modelJob);
+        try (var conn=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword());
+             var change=conn.prepareStatement("UPDATE ml_models SET is_active=false WHERE name=?")) {
+            change.setString(1,MODEL.modelName());
+            change.executeUpdate();
+        }
+        var invalidated=check(as(owner,review(modelProposal,tag(owner,modelProposal),key(),
+                Map.of("outcome","approve","conflictCheckId",id(modelEvidence,"id")))),409);
+        assertEquals("STALE_CONFLICT_CHECK",json(invalidated).get("code").asString());
+        assertEquals("stale",completed(owner,modelJob).get("freshness").asString());
+    }
+
+    @Test void reviewRaceAndSupersessionPreserveExactHistory() throws Exception {
+        var owner=actor();
+        var member=actor();
+        UUID project=create(owner);
+        fixtureMember(project,member);
+        Source source=imported(owner,project);
+        var first=proposal(member,project,source,"Initial version");
+        approveFirst(owner,first);
+        assertEquals(1,indexing.enqueuePending());
+        run();
+        var append=check(as(owner,body(post(first.aggregate+"/versions").header("If-Match",tag(owner,first))
+                .header("Idempotency-Key",key()),proposalBody(source,"Second version"))),201);
+        var second=new Proposal(append.getHeader("Location"),first.aggregate,first.decision,id(json(append),"id"));
+        var result=start(member,second,key());
+        run();
+        UUID conflict=id(completed(member,result),"id");
+        String expected=tag(owner,second);
+        var wrong=check(as(owner,review(second,expected,key(),Map.of("outcome","approve","conflictCheckId",UUID.randomUUID()))),404);
+        assertEquals("NOT_FOUND",json(wrong).get("code").asString());
+        var go=new CountDownLatch(1);
+        try (var pool=Executors.newFixedThreadPool(2)) {
+            var a=pool.submit(()->reviewRace(owner,second,expected,conflict,go));
+            var b=pool.submit(()->reviewRace(owner,second,expected,conflict,go));
+            go.countDown();
+            assertEquals(List.of(200,412),java.util.stream.Stream.of(a.get(15,TimeUnit.SECONDS),b.get(15,TimeUnit.SECONDS)).sorted().toList());
+        }
+        assertEquals("superseded",json(check(as(owner,get(first.path)),200)).get("status").asString());
+        assertEquals("accepted",json(check(as(owner,get(second.path)),200)).get("status").asString());
+        assertEquals("2",jdbc.queryForObject("SELECT generation::text FROM approved_decision_generations WHERE project_id=?",String.class,project));
+        assertEquals(1,json(check(as(owner,get(second.path+"/reviews")),200)).get("items").size());
+        var rejected=proposal(owner,project,source,"Rejected test");
+        var revision=proposal(owner,project,source,"Revision test");
+        check(as(owner,review(rejected,tag(owner,rejected),key(),Map.of("outcome","reject"))),422);
+        assertEquals("rejected",json(check(as(owner,review(rejected,tag(owner,rejected),key(),
+                Map.of("outcome","reject","reason","Rejected with reason"))),200)).get("status").asString());
+        assertEquals("revision_requested",json(check(as(owner,review(revision,tag(owner,revision),key(),
+                Map.of("outcome","request_revision","reason","Revision needed"))),200)).get("status").asString());
+        check(as(member,post(revision.path+"/conflict-checks").header("Idempotency-Key",key())),409);
+        UUID foreign=create(actor());
+        check(as(owner,get(revision.path.replace(project.toString(),foreign.toString())+"/reviews")),404);
+        var archived=proposal(owner,project,source,"Archived test");
+        String etag=tag(owner,archived);
+        check(as(owner,post(project(project)+"/archive")),200);
+        check(as(owner,review(archived,etag,key(),Map.of("outcome","reject","reason","Read only"))),409);
+    }
+
+    private int reviewRace(User actor,Proposal proposal,String revision,UUID conflict,CountDownLatch go) throws Exception {
+        assertTrue(go.await(5,TimeUnit.SECONDS));
+        return mvc.perform(as(actor,review(proposal,revision,key(),Map.of("outcome","approve","conflictCheckId",conflict))))
+                .andReturn().getResponse().getStatus();
+    }
+
+    @Test void emptyPartialAndInvalidCitationsKeepAssistantHonestAndLeaseFenceBlocksLateWrite() throws Exception {
+        var owner=actor();
+        var peer=actor();
+        UUID project=create(owner);
+        fixtureMember(project,peer);
+        String session=session(owner,project);
+        var empty=ask(owner,session,key(),null);
+        run();
+        var initial=completed(owner,empty).get("items").get(1);
+        assertEquals("insufficient_context",initial.get("answerStatus").asString());
+        assertEquals(0,control.assistantCalls.get());
+
+        Source ready=imported(owner,project);
+        // Keep a second eligible source unindexed to establish partial evidence.
+        var payload=Map.of("title","Pending","text","Unindexed project text");
+        var pending=check(as(owner,body(post(project(project)+"/knowledge-sources").header("Idempotency-Key",key()),payload)),201);
+        UUID indexOperation=id(json(pending).get("latestVersion"),"indexOperationId");
+        jdbc.update("UPDATE outbox_events SET next_attempt_at=clock_timestamp()+interval '1 hour' WHERE ai_operation_id=?",indexOperation);
+        var partial=ask(owner,session,key(),null);
+        run();
+        var partialAnswer=completed(owner,partial).get("items").get(3);
+        assertEquals("insufficient_context",partialAnswer.get("answerStatus").asString());
+        assertEquals(0,partialAnswer.get("citations").size());
+        assertEquals(0,control.assistantCalls.get());
+        check(as(owner,body(post(session+"/messages").header("Idempotency-Key",key()),
+                Map.of("question","Foreign source","sourceIds",List.of(UUID.randomUUID())))),422);
+        check(as(peer,get(session)),404);
+
+        control.badAnswerCitation=true;
+        var invalid=ask(owner,session,key(),ready);
+        run();
+        assertEquals("INVALID_PROVIDER_RESPONSE",operation(owner,invalid).get("error").get("code").asString());
+        assertEquals(5,json(check(as(owner,get(session+"/messages")),200)).get("items").size());
+        control.badAnswerCitation=false;
+
+        var late=ask(owner,session,key(),ready);
+        control.onAnswer=()->jdbc.update("UPDATE outbox_events SET lease_until=created_at+interval '1 microsecond' WHERE ai_operation_id=?",late.id);
+        run();
+        control.onAnswer=()->{};
+        assertEquals(6,json(check(as(owner,get(session+"/messages")),200)).get("items").size());
+        assertTrue(operations.recoverExpired());
+        due(late);
+        run();
+        assertEquals(7,completed(owner,late).get("items").size());
+        assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM chat_messages WHERE ai_operation_id=?",Integer.class,late.id));
+    }
+
+    @Test void reviewAndAnswerRollbackWhenDependentWritesFail() throws Exception {
+        var owner=actor();
+        UUID project=create(owner);
+        Source source=imported(owner,project);
+        var proposal=proposal(owner,project,source,"Atomic approval");
+        var conflict=start(owner,proposal,key());
+        run();
+        var result=completed(owner,conflict);
+        String expected=tag(owner,proposal);
+        String token=key();
+        var payload=Map.of("outcome","approve","conflictCheckId",id(result,"id"),"acknowledgeInsufficientContext",true);
+
+        try (var conn=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword());
+             var statement=conn.createStatement()) {
+            statement.execute("ALTER TABLE adr_version_reviews ADD CONSTRAINT fixture_reject_review CHECK (decision_version_id <> '"
+                    +proposal.version+"') NOT VALID");
+            try {
+                check(as(owner,review(proposal,expected,token,payload)),500);
+            } finally {
+                statement.execute("ALTER TABLE adr_version_reviews DROP CONSTRAINT fixture_reject_review");
+            }
+        }
+        assertEquals(expected,tag(owner,proposal));
+        assertEquals("proposed",json(check(as(owner,get(proposal.path)),200)).get("status").asString());
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM approved_decision_generations WHERE project_id=?",Integer.class,project));
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM knowledge_sources WHERE decision_id=?",Integer.class,proposal.decision));
+        check(as(owner,review(proposal,expected,token,payload)),200);
+
+        String session=session(owner,project);
+        var answer=ask(owner,session,key(),source);
+        try (var conn=DriverManager.getConnection(DATABASE.getJdbcUrl(),DATABASE.getUsername(),DATABASE.getPassword());
+             var statement=conn.createStatement()) {
+            statement.execute("ALTER TABLE chat_message_sources ADD CONSTRAINT fixture_reject_answer_citation CHECK (source_id <> '"
+                    +source.id+"') NOT VALID");
+            try {
+                run();
+            } finally {
+                statement.execute("ALTER TABLE chat_message_sources DROP CONSTRAINT fixture_reject_answer_citation");
+            }
+        }
+        var state=operation(owner,answer);
+        assertEquals("failed",state.get("status").asString());
+        assertEquals(1,json(check(as(owner,get(session+"/messages")),200)).get("items").size());
+        assertEquals(0,jdbc.queryForObject("SELECT count(*) FROM chat_message_sources WHERE project_id=?",Integer.class,project));
+    }
+
+    private void due(Submitted job) {
+        jdbc.update("UPDATE outbox_events SET next_attempt_at=clock_timestamp() WHERE ai_operation_id=?",job.id);
+    }
+}
