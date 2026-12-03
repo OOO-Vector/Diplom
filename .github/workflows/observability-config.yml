@@ -1,0 +1,37 @@
+name: Observability configuration
+
+on:
+  pull_request:
+    branches: [develop]
+    paths: ['observability/**', 'compose.observability.yaml', '.github/workflows/observability-config.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-config:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose overlay without services
+        run: |
+          export TEAMAI_METRICS_TOKEN="$(openssl rand -hex 32)"
+          export GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 32)"
+          export TEAMAI_TELEMETRY_DIR="$RUNNER_TEMP"
+          export TEAMAI_METRICS_TOKEN_FILE="$RUNNER_TEMP/scrape-token"
+          printf '%s' "$TEAMAI_METRICS_TOKEN" > "$TEAMAI_METRICS_TOKEN_FILE"
+          docker compose -f compose.yaml -f compose.observability.yaml --profile ml --profile observability config --quiet
+      - name: Validate Prometheus rules and test firing window
+        run: |
+          docker run --rm --network none -v "$PWD/observability/prometheus:/rules:ro" -w /rules \
+            --entrypoint /bin/promtool prom/prometheus:v3.12.0 check rules alerts.yml
+          docker run --rm --network none -v "$PWD/observability/prometheus:/rules:ro" -w /rules \
+            --entrypoint /bin/promtool prom/prometheus:v3.12.0 test rules alerts-test.yml
+      - name: Validate Alertmanager and Alloy configuration
+        run: |
+          docker run --rm --network none -v "$PWD/observability/alertmanager.yml:/config.yml:ro" \
+            --entrypoint /bin/amtool prom/alertmanager:v0.35.1 check-config /config.yml
+          docker run --rm --network none -v "$PWD/observability/config.alloy:/config.alloy:ro" \
+            grafana/alloy:v1.22.0 validate /config.alloy

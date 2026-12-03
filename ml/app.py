@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, suppress
 import json
 import logging
+from logging.handlers import RotatingFileHandler
 import math
 import os
 from pathlib import Path
@@ -13,13 +14,18 @@ from typing import Annotated
 from uuid import uuid4
 
 from fastapi import FastAPI, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import CollectorRegistry, CONTENT_TYPE_LATEST, Gauge, Histogram, generate_latest
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StringConstraints, ValidationError, field_validator
 
 from model_identity import MODEL, THRESHOLD
 from runtime import production_predictor
 
 LOGGER = logging.getLogger("uvicorn.error.ml_inference")
+if telemetry_file := os.getenv("ML_TELEMETRY_LOG_FILE"):
+    telemetry_handler = RotatingFileHandler(telemetry_file, maxBytes=5 * 1024 * 1024, backupCount=2, encoding="utf-8")
+    telemetry_handler.setLevel(logging.INFO)
+    LOGGER.addHandler(telemetry_handler)
 MAX_BYTES = 256 * 1024
 ROOT = Path(__file__).resolve().parent
 Vector = Annotated[list[StrictFloat], Field(min_length=1536, max_length=1536)]
@@ -116,6 +122,18 @@ def create_app(loader=production_predictor, concurrency=None):
 
     app = FastAPI(title="Private ML Inference", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
+    registry = CollectorRegistry()
+    duration = Histogram("teamai_ml_inference_duration_seconds", "Completed inference HTTP attempts",
+                         ("status",), registry=registry)
+    for status in ("200", "400", "409", "413", "415", "429", "500", "503"):
+        duration.labels(status)
+    ready_metric = Gauge("teamai_ml_runtime_ready", "Verified model readiness", registry=registry)
+    ready_metric.set_function(lambda: int(getattr(app.state, "predictor", None) is not None))
+
+    @app.get("/metrics")
+    async def metrics():
+        return Response(generate_latest(registry), headers={"Content-Type": CONTENT_TYPE_LATEST})
+
     @app.get("/health")
     async def health():
         return {"status": "live"}
@@ -133,12 +151,14 @@ def create_app(loader=production_predictor, concurrency=None):
         input_metadata = {}
 
         def log_prediction(level, status, **outcome):
+            elapsed = perf_counter() - started
+            duration.labels(str(outcome["httpStatus"])).observe(elapsed)
             LOGGER.log(level, json.dumps({
                 "event": "ml_prediction",
                 "correlationId": correlation,
                 "modelVersion": MODEL["modelVersion"],
                 "featureSchemaVersion": MODEL["featureSchemaVersion"],
-                "durationMs": round((perf_counter() - started) * 1000, 3),
+                "durationMs": round(elapsed * 1000, 3),
                 "runtimeStatus": status,
                 **input_metadata,
                 **outcome,

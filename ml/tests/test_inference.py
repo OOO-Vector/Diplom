@@ -255,3 +255,16 @@ def test_invalid_runtime_response_is_rejected(caplog):
     assert entry["correlationId"] == response.json()["correlationId"]
     assert entry["errorCode"] == "ML_INFERENCE_FAILED"
     assert "score" not in entry
+
+
+def test_private_metrics_report_real_rejections_without_request_values(predictor):
+    with TestClient(create_app(lambda _: predictor)) as client:
+        wait_ready(client)
+        result = client.post("/predict", json=pair())
+        invalid = client.post("/predict", json={"private_marker": "do_not_export"})
+        scrape = client.get("/metrics")
+    assert result.status_code == 200 and invalid.status_code == 400
+    assert 'teamai_ml_runtime_ready 1.0' in scrape.text
+    for status in ("200", "400"):
+        assert f'teamai_ml_inference_duration_seconds_count{{status="{status}"}} 1.0' in scrape.text
+    assert "private_marker" not in scrape.text and "do_not_export" not in scrape.text

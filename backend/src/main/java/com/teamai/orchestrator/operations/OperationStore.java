@@ -16,7 +16,14 @@ import java.util.UUID;
 @Repository
 class OperationStore {
     private final JdbcTemplate db;
-    OperationStore(JdbcTemplate db) { this.db = db; }
+    private final OperationTelemetry telemetry;
+
+    OperationStore(JdbcTemplate db, OperationTelemetry telemetry, io.micrometer.core.instrument.MeterRegistry metrics) {
+        this.db = db;
+        this.telemetry = telemetry;
+        io.micrometer.core.instrument.Gauge.builder("teamai.operations.unfinished", this, store -> store.unfinished(null))
+                .register(metrics);
+    }
 
     record Job(UUID id, UUID project, UUID actor, Input input, OperationView view) {}
     record Reservation(UUID operation, byte[] digest) {}
@@ -184,6 +191,7 @@ class OperationStore {
             VALUES (?,?,'ai.operation.ready','ai_operation',?,
                 jsonb_build_object('event_id',?::text,'schema_version',1,'occurred_at',now(),'data','{}'::jsonb),?,?)
             """, event, project, id, event, id, maxAttempts);
+        telemetry.submitted(id, input.kind());
     }
 
     void enqueueGitHub(UUID id,UUID project,UUID actor,Input input,int maxAttempts) {
@@ -203,6 +211,7 @@ class OperationStore {
             VALUES (?,?,'github.job.ready','github_job',?,
                 jsonb_build_object('event_id',?::text,'schema_version',1,'occurred_at',now(),'data','{}'::jsonb),?,?)
             """,event,project,id,event,id,maxAttempts);
+        telemetry.submitted(id, input.kind());
     }
 
     boolean activeGitHub(UUID project,Input input) {
@@ -317,8 +326,8 @@ class OperationStore {
             """, Boolean.class, c.event(), c.owner(), c.generation()));
     }
 
-    void succeed(Claim c, Result result, OperationHandler.Usage.Counts usage) {
-        if (!settle(c, "processed", null, 0)) return;
+    boolean succeed(Claim c, Result result, OperationHandler.Usage.Counts usage) {
+        if (!settle(c, "processed", null, 0)) return false;
         UUID id = java.util.Objects.requireNonNull(result.writer().persist());
         endAttempt(c.event(), c.generation(), "succeeded", null);
         if (c.github()) {
@@ -326,24 +335,26 @@ class OperationStore {
                 UPDATE github_jobs SET status='completed',stage='complete',result_id=?,finished_at=clock_timestamp()
                 WHERE id=?
                 """,id,c.job());
-            return;
+            return true;
         }
         addUsage(c, usage);
         db.update("""
             UPDATE ai_operations SET status='completed',stage='complete',result_id=?,finished_at=clock_timestamp(),
               duration_ms=greatest(0,extract(epoch from (clock_timestamp()-started_at))*1000)::bigint WHERE id=?
             """, id,c.job());
+        return true;
     }
 
-    void failure(Claim c, String code, boolean transientFailure, int maxAttempts, int delay,
+    String failure(Claim c, String code, boolean transientFailure, int maxAttempts, int delay,
                  OperationHandler.Usage.Counts usage) {
         boolean retry = transientFailure && c.generation() < maxAttempts;
         String failure = transientFailure && !retry ? "RETRY_EXHAUSTED" : code;
-        if (!settle(c, retry ? "pending" : "failed", failure, retry ? delay : 0)) return;
+        if (!settle(c, retry ? "pending" : "failed", failure, retry ? delay : 0)) return null;
         endAttempt(c.event(), c.generation(), retry ? "retryable_failure" : "terminal_failure", code);
         if (!c.github()) addUsage(c, usage);
         if (retry) db.update("UPDATE " + jobTable(c.github()) + " SET stage='retry_wait' WHERE id=?",c.job());
         else failJob(c.job(), failure, transientFailure,c.github());
+        return retry ? "retry" : "failed";
     }
 
     private void addUsage(Claim c, OperationHandler.Usage.Counts usage) {

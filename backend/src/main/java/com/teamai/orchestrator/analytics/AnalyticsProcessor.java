@@ -20,19 +20,21 @@ class AnalyticsProcessor implements SmartLifecycle {
     private static final int BATCH=64;
     private final JdbcTemplate db;
     private final AnalyticsSubscriptions subscriptions;
+    private final io.micrometer.core.instrument.MeterRegistry metrics;
     private final boolean enabled;
     private final String url;
     private final Properties connection=new Properties();
     private volatile boolean running;
     private volatile Thread thread;
 
-    AnalyticsProcessor(JdbcTemplate db,AnalyticsSubscriptions subscriptions,
+    AnalyticsProcessor(JdbcTemplate db,AnalyticsSubscriptions subscriptions,io.micrometer.core.instrument.MeterRegistry metrics,
                        @Value("${teamai.analytics.processor-enabled:true}") boolean enabled,
                        @Value("${spring.datasource.url}") String url,
                        @Value("${spring.datasource.username}") String user,
                        @Value("${spring.datasource.password}") String password) {
         this.db=db;
         this.subscriptions=subscriptions;
+        this.metrics=metrics;
         this.enabled=enabled;
         this.url=url;
         connection.setProperty("user",user);
@@ -95,7 +97,16 @@ class AnalyticsProcessor implements SmartLifecycle {
     // One claim, projection and checkpoint per database transaction. Never hold a batch of row locks.
     boolean drain() {
         for (int i=0;i<BATCH && current();i++) {
-            var result=db.queryForObject("SELECT analytics_project_one()",String.class);
+            var sample=io.micrometer.core.instrument.Timer.start(metrics);
+            String result;
+            try {
+                result=db.queryForObject("SELECT analytics_project_one()",String.class);
+            } catch (DataAccessException failure) {
+                sample.stop(metrics.timer("teamai.analytics.projection", "outcome", "unavailable"));
+                throw failure;
+            }
+            if (!"idle".equals(result)) sample.stop(metrics.timer("teamai.analytics.projection",
+                    "outcome", "processed".equals(result)? "processed" : "deferred_or_failed"));
             if ("idle".equals(result)) return false;
             if (!"processed".equals(result)) log.warn("Analytics event processing disposition={}",result);
         }
