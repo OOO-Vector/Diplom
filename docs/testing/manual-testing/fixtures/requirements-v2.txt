@@ -1,0 +1,7 @@
+# Library checkout
+
+Build a catalogue search and allow readers to reserve a book.
+
+# Reminders
+
+Notify readers two days before a reservation expires.

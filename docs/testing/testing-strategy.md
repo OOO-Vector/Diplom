@@ -1,5 +1,7 @@
 # Team AI Orchestrator - Comprehensive Testing Strategy
 
+The [manual testing package](manual-testing/README.md) covers the diploma's qualitative evaluation. Its [risk and requirements matrix](diploma-criteria.md) links the cases, exploratory sessions and execution report.
+
 ---
 
 ## 1. Objectives & Quality Scope
