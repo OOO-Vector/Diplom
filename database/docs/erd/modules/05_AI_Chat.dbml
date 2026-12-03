@@ -36,8 +36,11 @@ Table ai_operations {
   error_code varchar(80)
   error_retryable boolean
   error_correlation_id uuid
+  chat_session_id uuid
 
   indexes {
+    (project_id, question_message_id, id) [unique]
+    (project_id, decision_id, decision_version_id, id) [unique]
     (project_id, initiated_by, operation_type, id) [unique]
     (project_id, id) [unique]
   }
@@ -65,8 +68,15 @@ Table chat_messages {
   sender varchar(20) [not null]
   content text [not null]
   created_at timestamptz [not null, default: `now()`]
+  sequence integer [not null]
+  reply_to_message_id uuid
+  answer_status varchar(24)
+  source_ids "uuid[]"
 
   indexes {
+    (session_id, sequence) [unique]
+    (project_id, session_id, id) [unique]
+    (project_id, id, author_id) [unique]
     (project_id, id) [unique]
   }
 }
@@ -77,6 +87,7 @@ Table chat_message_sources {
   source_id uuid [not null]
   chunk_id uuid [not null]
   citation_order integer [not null]
+  source_version_id uuid
 
   indexes {
     (message_id, chunk_id) [pk]
@@ -100,3 +111,9 @@ Ref: chat_messages.(project_id, session_id) > chat_sessions.(project_id, id) // 
 
 Ref: ai_operations.(project_id, question_message_id) > chat_messages.(project_id, id)
 Ref: ai_operations.(project_id, initiated_by, operation_type, retry_of) > ai_operations.(project_id, initiated_by, operation_type, id)
+
+// Managed chat bindings through 022.
+Ref: ai_operations.(project_id, question_message_id, initiated_by) > chat_messages.(project_id, id, author_id)
+Ref: ai_operations.(project_id, chat_session_id, question_message_id) > chat_messages.(project_id, session_id, id)
+Ref: chat_messages.(project_id, session_id, reply_to_message_id) > chat_messages.(project_id, session_id, id)
+Ref: chat_messages.(project_id, reply_to_message_id, ai_operation_id) > ai_operations.(project_id, question_message_id, id)

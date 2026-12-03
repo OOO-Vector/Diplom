@@ -198,3 +198,7 @@ Before tagging the final MVP release (`1.0.0`), the QA Coordinator and Team Lead
 ## Memory and ADR verification
 
 Run the backend quality pipeline with Docker. MemorySchemaTests upgrades populated 018 fixtures and exercises database invariants. MemoryIntegrationTests uses real PostgreSQL and pgvector and test-only embedding and decomposition providers. MemoryUnavailableTests checks the default provider-free behavior. KnowledgeTokensTests covers tokenizer bounds and reproducibility. Test provider results verify deterministic behavior and persistence contracts. Live provider evaluation remains separate.
+
+## Conflict, ADR review and assistant
+
+ConflictAssistantTests exercises the production API, PostgreSQL, pgvector and durable workers with isolated providers. Contract checks cover responses and historical citations. ConflictChatSchemaTests verifies populated 020 upgrade and database constraints. ConflictAssistantUnavailableTests verifies the provider-free runtime. Run clean check bootJar with Docker to reproduce the pipeline. Provider fixtures do not measure live inference quality or preprocessing parity.

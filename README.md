@@ -17,8 +17,8 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 
 | Area | Status |
 | --- | --- |
-| PostgreSQL schema (43 application tables after 020) | Implemented through migration 020 |
-| Liquibase schema migrations (20 changesets) | 001–012 baseline, 013 refresh persistence, 014 durable operations, 015 backlog revisions, 016 Planning history and 017–018 GitHub remote effects and snapshot recovery, 019–020 ADR and Memory versions |
+| PostgreSQL schema (44 application tables after 023) | Implemented through migration 023 |
+| Liquibase schema migrations (23 changesets) | 001–012 baseline, 013 refresh persistence, 014 durable operations, 015 backlog revisions, 016 Planning history and 017–018 GitHub remote effects and snapshot recovery, 019–020 ADR and Memory versions, 021–022 conflict freshness and private chat, 023 model configuration revisions |
 | Database roles, permissions, constraints, and indexes | Implemented |
 | SQL integrity tests, audits, and query benchmarks | Executed and documented |
 | Clean Docker-volume database initialization | Verified |
@@ -162,7 +162,7 @@ Run from any directory with access to Docker:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('databasechangelog', 'databasechangeloglock');"
 ```
 
-The expected result after Liquibase has run through 020 is **43** application tables (27 in the historical 001–012 baseline).
+The expected result after Liquibase has run through 023 is **44** application tables (27 in the historical 001–012 baseline).
 
 To inspect the migration history:
 
@@ -170,7 +170,7 @@ To inspect the migration history:
 docker exec team-ai-postgres psql -U team_ai_admin -d team_ai_db -c "SELECT id, exectype FROM databasechangelog ORDER BY orderexecuted;"
 ```
 
-The expected current history contains **20** executed changesets (`001`–`020`).
+The expected current history contains **23** executed changesets (`001`–`023`).
 
 > **Data safety:** Do not use `docker compose down -v` on the development stack unless you intentionally want to delete its persisted PostgreSQL data.
 
@@ -191,9 +191,9 @@ The current schema is organized into seven logical modules:
 | Shared Project Memory | 9 |
 | GitHub Integration | 7 |
 | AI & Chat | 4 |
-| Conflict Detection & ML | 6 |
+| Conflict Detection & ML | 7 |
 | Analytics & Events | 7 |
-| **Total** | **43** |
+| **Total** | **44** |
 
 Database safeguards include foreign keys, unique and check constraints, project-ownership enforcement, cycle prevention for task dependencies, explicit application privileges, and indexes for frequently accessed queries.
 
@@ -302,3 +302,5 @@ For an **isolated** database-initialization check, the repository includes `comp
 
 **Active diploma development — not production-ready.** The database and deployment foundation is in place. REST APIs, application services, GitHub integration workflows, AI-assisted features, the trainable ML component, and the frontend remain areas of ongoing development.
 See [Shared Project Memory and ADRs](docs/architecture/Memory_ADR_MVP.md) for source snapshots, proposal versioning, indexing and retrieval. The default runtime saves knowledge as pending until an embedding provider is configured.
+
+See [Conflict checks, ADR review and private assistant](docs/architecture/Conflict_Assistant_MVP.md) for provider prerequisites and operation semantics.

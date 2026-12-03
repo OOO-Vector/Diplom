@@ -2375,7 +2375,7 @@ paths:
       tags: ["Operations"]
       operationId: "retryProjectOperation"
       summary: "Retry project operation"
-      description: "Create a new linked attempt for a retryable failed AI operation. Only the original active actor can retry. GitHub publication retries use the reconciliation resource. No request body. Replay returns the original acceptance even after settlement."
+      description: "Create a new linked attempt for a retryable failed AI operation. Only the original active actor can retry. GitHub publication retries use the reconciliation resource. A retried chat answer links to the original question even if newer messages exist. No request body. Replay returns the original acceptance even after settlement."
       security:
         - bearerAuth: []
       x-implementation-status: "IMPLEMENTED"
@@ -3989,8 +3989,7 @@ paths:
       description: "Owner reviews the named proposal under the decision ETag. Approval requires a fresh check for this exact version. Possible conflict requires written override. Insufficient context requires explicit acknowledgement. Reject or request revision requires a reason."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G04, API-G05, API-G06]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-009","FR-MEM-010","FR-CON-007","FR-CON-008","FR-CON-009","FR-CON-010","FR-CON-011"]
       x-roles: ["owner"]
       x-archived-project: "reject"
@@ -4033,7 +4032,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/DecisionVersion"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant9"}
@@ -4052,8 +4051,7 @@ paths:
       description: "Read version review and human resolution history by createdAt and ID descending."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G04, API-G06]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-009","FR-CON-007","FR-CON-008","FR-CON-009"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -4090,7 +4088,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/DecisionReviewPage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -4100,11 +4098,11 @@ paths:
       tags: ["Conflict"]
       operationId: "startConflictCheck"
       summary: "Start conflict check"
-      description: "Check this exact proposal against current eligible approved versions. Empty or insufficient evidence produces insufficient_context. Failed embeddings or inference fail the operation without producing a business result."
+      description: "Check this exact proposal against current eligible approved versions. A genuinely empty eligible set produces insufficient_context. Incomplete evidence, failed embeddings or failed inference produce a failed operation. A compatible provider and registered model are required."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G04, API-G05, API-G06]
+      x-implementation-status: "PLANNED"
+      x-provider-required: true
       x-requirements: ["FR-CON-001","FR-CON-002","FR-CON-003","FR-CON-004","FR-CON-005","FR-CON-006","FR-CON-010","FR-CON-011"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -4141,7 +4139,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ProjectOperation"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409"}
@@ -4155,8 +4153,7 @@ paths:
       description: "Read successful checks for this exact version, including explanation failures. Order by checkedAt then ID descending. Technical failures are available through the operation URI returned at submission."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G06]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-CON-005","FR-CON-006","FR-CON-007","FR-CON-008"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -4193,7 +4190,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ConflictCheckPage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -4206,8 +4203,7 @@ paths:
       description: "Read evidence, model version and threshold, check freshness and explanation status. Score is an uncalibrated model signal."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G05, API-G06]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-CON-003","FR-CON-004","FR-CON-005","FR-CON-006","FR-CON-007","FR-CON-008","FR-CON-010","FR-CON-011","FR-ML-009"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -4249,7 +4245,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ConflictCheck"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -4262,7 +4258,7 @@ paths:
       description: "Create a session owned by the authenticated actor. Project role confers no access to another user’s session."
       security:
         - bearerAuth: []
-      x-implementation-status: "PLANNED"
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-CHAT-001"]
       x-roles: ["session_owner"]
       x-archived-project: "reject"
@@ -4289,7 +4285,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ChatSession"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant4"}
@@ -4305,7 +4301,7 @@ paths:
       description: "List only the caller’s sessions by updatedAt and ID descending."
       security:
         - bearerAuth: []
-      x-implementation-status: "PLANNED"
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-CHAT-001","FR-CHAT-002"]
       x-roles: ["session_owner"]
       x-archived-project: "read_only"
@@ -4328,7 +4324,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ChatSessionPage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -4341,7 +4337,7 @@ paths:
       description: "Read one session owned by the caller. Foreign sessions are concealed."
       security:
         - bearerAuth: []
-      x-implementation-status: "PLANNED"
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-CHAT-001","FR-CHAT-002"]
       x-roles: ["session_owner"]
       x-archived-project: "read_only"
@@ -4369,7 +4365,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ChatSession"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -4382,8 +4378,7 @@ paths:
       description: "Read private messages by ascending sequence. An outstanding question links to its operation. Only persisted assistant answers have citations and answerStatus."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G07]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-CHAT-001","FR-CHAT-002","FR-CHAT-003","FR-CHAT-004","FR-CHAT-005","FR-CHAT-006","FR-CHAT-007","FR-CHAT-008"]
       x-roles: ["session_owner"]
       x-archived-project: "read_only"
@@ -4413,7 +4408,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ChatMessagePage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -4425,8 +4420,8 @@ paths:
       description: "Persist a question and enqueue its answer in one transaction. When sourceIds is present, restrict to those active project sources. At most one unfinished answer per session. Retry through the failed operation without inserting another question."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G05, API-G07]
+      x-implementation-status: "PLANNED"
+      x-provider-required: true
       x-requirements: ["FR-CHAT-001","FR-CHAT-002","FR-CHAT-003","FR-CHAT-004","FR-CHAT-005","FR-CHAT-006","FR-CHAT-007","FR-CHAT-008","FR-CE-01"]
       x-roles: ["session_owner"]
       x-archived-project: "reject"
@@ -4461,7 +4456,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ProjectOperation"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409Variant10"}

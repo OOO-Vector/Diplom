@@ -62,24 +62,24 @@ final class MemoryRequests {
                 || text.codePoints().anyMatch(c->c==0 || c>=0xd800 && c<=0xdfff)) throw CoreException.invalid();
     }
 
-    private static String text(JsonNode input,String name,int max) {
+    static String text(JsonNode input,String name,int max) {
         String value=string(input.get(name));
         validateText(value,max);
         return value;
     }
 
-    private static void fields(JsonNode input,Set<String> required,Set<String> optional) {
+    static void fields(JsonNode input,Set<String> required,Set<String> optional) {
         if (!input.isObject() || required.stream().anyMatch(k->!input.has(k))
                 || input.properties().stream().anyMatch(e->!required.contains(e.getKey()) && !optional.contains(e.getKey())))
             throw CoreException.invalid();
     }
 
-    private static String string(JsonNode value) {
+    static String string(JsonNode value) {
         if (!value.isString()) throw CoreException.invalid();
         return value.asString();
     }
 
-    private static UUID uuid(JsonNode node) {
+    static UUID uuid(JsonNode node) {
         String value=string(node);
         try {
             UUID id=UUID.fromString(value);

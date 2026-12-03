@@ -152,4 +152,8 @@ Created with JaCoCo 0.8.14.202510111229
 
 ## Shared Project Memory and ADR MVP
 
-Versioned source management, proposal versioning, citation resolution and durable indexing are implemented. PostgreSQL integration fixtures exercise cosine retrieval, scoped access, snapshot history and provider failures. Production embedding calls, conflict checking, Owner review and assistant evaluation are pending. See [Memory and ADR architecture](../architecture/Memory_ADR_MVP.md).
+Versioned source management, proposal versioning, citation resolution and durable indexing are implemented. PostgreSQL integration fixtures exercise cosine retrieval, scoped access, snapshot history and provider failures. Production embedding calls and live AI/ML evaluation are pending. See [Memory and ADR architecture](../architecture/Memory_ADR_MVP.md).
+
+## Conflict, ADR review and assistant
+
+Conflict orchestration and historical evidence, Owner review and private chat are implemented. PostgreSQL integration tests exercise reachable outcomes with test providers and explicit fallback states with no providers. Live embedding, assistant and explanation adapters and the exported ML service remain prerequisites for production activation.
