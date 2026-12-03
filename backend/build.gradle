@@ -19,6 +19,9 @@ repositories {
 }
 
 dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+	runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-liquibase'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -64,6 +67,17 @@ tasks.named('jacocoTestCoverageVerification') {
 	violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.70 } } }
 }
 
+tasks.register('jacocoBusinessCoverageVerification', JacocoCoverageVerification) {
+    dependsOn test
+    executionData tasks.named('test')
+    classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching {
+        ['core', 'operations', 'planning', 'github', 'memory', 'ai', 'analytics'].each {
+            include "com/teamai/orchestrator/${it}/**"
+        }
+    })
+    violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.80 } } }
+}
+
 tasks.register('openApiValidate', Exec) {
 	group = 'verification'
 	description = 'Validates the OpenAPI structure and references with pinned Redocly CLI (Node 22.12+ required).'
@@ -84,7 +98,7 @@ tasks.register('openApiValidate', Exec) {
 		}
 	}
 }
-tasks.named('check') { dependsOn 'securitySpike', 'schemaTest', 'openApiValidate', 'jacocoTestCoverageVerification' }
+tasks.named('check') { dependsOn 'securitySpike', 'schemaTest', 'openApiValidate', 'jacocoTestCoverageVerification', 'jacocoBusinessCoverageVerification' }
 
 // SET-01: isolated library/protocol experiment; never included in the application jar.
 sourceSets {
