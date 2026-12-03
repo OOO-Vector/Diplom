@@ -28,6 +28,11 @@ final class ProviderHttp {
     ProviderHttp(ObjectMapper json) { this.json=json; }
 
     JsonNode json(URI uri,Object body,String token,AiProviders.Budget budget,Duration max,int maxBytes) throws AiProviders.Failure {
+        return json(uri,body,token,budget,max,maxBytes,null);
+    }
+
+    JsonNode json(URI uri,Object body,String token,AiProviders.Budget budget,Duration max,int maxBytes,
+                  java.util.function.Consumer<JsonNode> rejected) throws AiProviders.Failure {
         budget.check();
         var remaining=budget.remaining();
         var timeout=remaining.compareTo(max)<0?remaining:max;
@@ -42,6 +47,14 @@ final class ProviderHttp {
             var response=pending.get(timeout.toNanos(),TimeUnit.NANOSECONDS);
             budget.check();
             int status=response.statusCode();
+            if (status!=200 && rejected!=null) {
+                try {
+                    var error=json.readTree(response.body());
+                    if (error!=null && error.isObject()) rejected.accept(error);
+                } catch (tools.jackson.core.JacksonException ignored) {
+                    // The HTTP status still determines the failure even if its body is not JSON.
+                }
+            }
             if (status==429) throw new AiProviders.Failure(RATE_LIMITED);
             if (status==408 || status==504) throw new AiProviders.Failure(TIMEOUT);
             if (status>=500) throw new AiProviders.Failure(UNAVAILABLE);

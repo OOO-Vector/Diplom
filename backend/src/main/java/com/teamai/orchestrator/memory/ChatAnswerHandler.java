@@ -43,7 +43,7 @@ class ChatAnswerHandler implements OperationHandler {
         var question=chats.question(work.project(),work.actor(),((Chat)work.input()).questionId());
         if (!chats.currentScope(work.project(),question.sourceIds())) throw new ClassifiedFailure(FailureCode.SOURCE_SCOPE_INVALID);
         AiProviders.Budget budget=work.deadline()::remaining;
-        AiProviders.TokenUsage usage=work.usage()::add;
+        AiProviders.TokenUsage usage=work.usage();
         try {
             var provider=assistant.orElseThrow(()->new ClassifiedFailure(FailureCode.PROVIDER_UNAVAILABLE));
             var evidence=context.retrieve(new ContextEngine.ContextQuery(work.project(),work.actor(),ContextEngine.Purpose.ASSISTANT,
@@ -55,8 +55,7 @@ class ChatAnswerHandler implements OperationHandler {
             }
             var input=new AiProviders.Question(question.text(),chats.history(work.project(),question),
                     WorkflowEvidence.input(evidence.passages()),evidence.evidenceStatus().name(),evidence.missingVersions());
-            var result=provider.answer(input,budget);
-            usage.record(result);
+            var result=provider.answer(input,budget,usage);
             budget.check();
             if (result==null || result.value()==null) throw WorkflowEvidence.invalid();
             var answer=result.value();

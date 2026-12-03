@@ -32,13 +32,13 @@ class DecompositionHandler implements OperationHandler {
         try {
             AiProviders.Budget budget = work.deadline()::remaining;
             budget.check();
-            var response = adapter.generate(spec,budget);
+            var response = adapter.generate(spec,budget,work.usage());
             budget.check();
             if (response == null) throw new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE);
             try {
                 var graph = BacklogGraph.generated(response.value());
                 return new Result(() -> store.install(work.project(),spec.id(),work.id(),graph),
-                        response.inputTokens(),response.outputTokens(),response.provider(),response.model());
+                        null,null,response.provider(),response.model());
             } catch (BacklogGraph.Invalid | IllegalArgumentException e) {
                 throw new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE);
             }

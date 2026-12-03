@@ -81,7 +81,7 @@ public class ContextEngine {
     }
 
     public record Passage(UUID sourceId,UUID sourceVersionId,UUID chunkId,String excerpt,
-                          int tokenCount,double cosineDistance) {}
+                          int tokenCount,double cosineDistance,String sourceType) {}
     public record ContextPackage(List<Passage> passages,EvidenceStatus evidenceStatus,int missingVersions,
                                  String embeddingModel,int embeddingDimensions) {}
     private record Scope(int versions,int missing,int candidates) {}
@@ -177,7 +177,7 @@ public class ContextEngine {
                 WHERE NOT ? OR version_rank=1
                 ORDER BY CASE WHEN ? AND source_type='decision' THEN 0 ELSE 1 END,distance,source_id,source_version_id,chunk_index,id LIMIT ?
                 """,(r,n)->new Passage(uuid(r,"source_id"),uuid(r,"source_version_id"),uuid(r,"id"),
-                r.getString("content"),r.getInt("token_count"),r.getDouble("distance")),ranking);
+                r.getString("content"),r.getInt("token_count"),r.getDouble("distance"),r.getString("source_type")),ranking);
         var passages=new ArrayList<Passage>();
         int remaining=query.budget.maxContextTokens;
         for (var row : rows) {

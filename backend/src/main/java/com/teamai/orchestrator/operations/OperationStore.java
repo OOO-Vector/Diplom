@@ -331,9 +331,8 @@ class OperationStore {
         addUsage(c, usage);
         db.update("""
             UPDATE ai_operations SET status='completed',stage='complete',result_id=?,finished_at=clock_timestamp(),
-              duration_ms=greatest(0,extract(epoch from (clock_timestamp()-started_at))*1000)::bigint,
-              provider=?,model_name=? WHERE id=?
-            """, id, result.provider(), result.model(), c.job());
+              duration_ms=greatest(0,extract(epoch from (clock_timestamp()-started_at))*1000)::bigint WHERE id=?
+            """, id,c.job());
     }
 
     void failure(Claim c, String code, boolean transientFailure, int maxAttempts, int delay,
@@ -348,11 +347,12 @@ class OperationStore {
     }
 
     private void addUsage(Claim c, OperationHandler.Usage.Counts usage) {
-        if (usage == null || usage.input() == null && usage.output() == null) return;
+        if (usage == null || usage.input() == null && usage.output() == null && usage.provider() == null) return;
         db.update("""
             UPDATE ai_operations SET input_tokens=coalesce(input_tokens+?,input_tokens,?),
-              output_tokens=coalesce(output_tokens+?,output_tokens,?) WHERE id=?
-            """,usage.input(),usage.input(),usage.output(),usage.output(),c.job());
+              output_tokens=coalesce(output_tokens+?,output_tokens,?),provider=coalesce(?,provider),
+              model_name=coalesce(?,model_name) WHERE id=?
+            """,usage.input(),usage.input(),usage.output(),usage.output(),usage.provider(),usage.model(),c.job());
     }
 
     int budget(Claim c) {
