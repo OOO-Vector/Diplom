@@ -27,8 +27,8 @@ class AnalyticsSchemaTests {
                     """.formatted(project,owner));
                 sql(c,"""
                     INSERT INTO ai_operations(id,project_id,initiated_by,operation_type,status,created_at,started_at,finished_at,input_tokens)
-                    VALUES ('%s','%s','%s','context_chat','completed',TIMESTAMPTZ '2022-01-01',TIMESTAMPTZ '2022-01-01',
-                      TIMESTAMPTZ '2022-01-02',21)
+                    VALUES ('%s','%s','%s','context_chat','completed',TIMESTAMPTZ '2022-01-01 00:00:00+00',TIMESTAMPTZ '2022-01-01 00:00:00+00',
+                      TIMESTAMPTZ '2022-01-02 00:00:00+00',21)
                     """.formatted(operation,project,owner));
                 c.commit();
             }
@@ -50,7 +50,7 @@ class AnalyticsSchemaTests {
                 assertEquals("1",scalar(c,"SELECT revision FROM analytics_revisions"));
                 assertEquals("21",scalar(c,"SELECT input_tokens FROM analytics_operation_facts"));
                 assertNull(scalar(c,"SELECT output_tokens FROM analytics_operation_facts"));
-                assertEquals("2022-01-02",scalar(c,"SELECT (finished_at AT TIME ZONE 'UTC')::date FROM analytics_operation_facts"));
+                assertEquals("true",scalar(c,"SELECT (finished_at=TIMESTAMPTZ '2022-01-02 00:00:00+00')::text FROM analytics_operation_facts"));
                 sql(c,"UPDATE analytics_events SET processed_at=NULL");
                 assertEquals("processed",scalar(c,"SELECT analytics_project_one()"));
                 assertEquals("1",scalar(c,"SELECT revision FROM analytics_revisions"));
