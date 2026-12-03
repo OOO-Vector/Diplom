@@ -18,7 +18,7 @@ API-G01 database persistence is available through migration 014 for DB-OPS (#32)
 | Conflict | 2 | 1 | 0 | 0 |
 | Chat | 4 | 1 | 0 | 0 |
 | Analytics | 0 | 0 | 1 | 0 |
-| Internal ML | 0 | 3 | 0 | 0 |
+| Internal ML | 3 | 0 | 0 | 0 |
 
 The 19 original Core and Specification operations are IMPLEMENTED. The two Operations routes also have runtime support. OpenAPI retains their paths, schemas, statuses, headers and security and adds the readiness annotation. Core evidence routes through `CoreContractTests` and dedicated auth, project and membership tests. Specification evidence routes through `SpecificationTests`, `SpecificationMultipartHttpTests` and `SpecificationExtractorTests`. The requirement links on those operations are preserved.
 
@@ -81,10 +81,10 @@ GitHub exposes ten operations backed by Liquibase 017 and the durable jobs worke
 | listChatMessages | GET {project}/chat-sessions/{sessionId}/messages | IMPLEMENTED | API-G07 | FR-CHAT-001, FR-CHAT-002, FR-CHAT-003, FR-CHAT-004, FR-CHAT-005, FR-CHAT-006, FR-CHAT-007, FR-CHAT-008 |
 | askChatQuestion | POST {project}/chat-sessions/{sessionId}/messages | PLANNED | API-G01, API-G05, API-G07 | FR-CHAT-001, FR-CHAT-002, FR-CHAT-003, FR-CHAT-004, FR-CHAT-005, FR-CHAT-006, FR-CHAT-007, FR-CHAT-008, FR-CE-01 |
 | getProjectAnalytics | GET {project}/analytics | REQUIRES_SCHEMA_CHANGES | API-G01, API-G02, API-G08, API-D04 (resolved) | FR-ANL-001, FR-ANL-002, FR-ANL-003, FR-ANL-004, FR-ANL-005, FR-ANL-006, FR-ANL-007, FR-ANL-008, FR-ANL-009 |
-| getMlHealth | GET /health (internal) | PLANNED | — | FR-ML-008, NFR-MNT-006 |
-| getMlReadiness | GET /ready (internal) | PLANNED | — | FR-ML-006, FR-ML-008, NFR-ML-008 |
-| predictDecisionConflict | POST /predict (internal) | PLANNED | — | FR-ML-002, FR-ML-006, FR-ML-008, FR-ML-009, FR-ML-011 |
+| getMlHealth | GET /health (internal) | IMPLEMENTED | — | FR-ML-008, NFR-MNT-006 |
+| getMlReadiness | GET /ready (internal) | IMPLEMENTED | — | FR-ML-006, FR-ML-008, NFR-ML-008 |
+| predictDecisionConflict | POST /predict (internal) | IMPLEMENTED | — | FR-ML-002, FR-ML-006, FR-ML-008, FR-ML-009, FR-ML-011 |
 
 See [permissions and requirements beyond REST](API_Review.md), [schema gaps](API_Database_Mapping.md) and [resolved or pending decisions](API_Decisions.md).
 
-[Memory and ADR MVP](../architecture/Memory_ADR_MVP.md) implements source and proposal management. Indexing and the internal Context Engine run with an embedding provider. Hitting the explicit indexing route in the default deployment returns the documented 503. Owner review validates settled, fresh evidence. Conflict submission and assistant answers await real providers. See [Conflict and Assistant MVP](../architecture/Conflict_Assistant_MVP.md).
+[Memory and ADR MVP](../architecture/Memory_ADR_MVP.md) implements source and proposal management. Indexing and the internal Context Engine run with an embedding provider. Hitting the explicit indexing route in the default deployment returns the documented 503. Owner review validates settled, fresh evidence. Conflict submission can use the configured EXP-15 and Java embedding providers. Assistant generation awaits a generative provider. See [Conflict and Assistant MVP](../architecture/Conflict_Assistant_MVP.md).

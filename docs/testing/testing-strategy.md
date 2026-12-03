@@ -202,3 +202,7 @@ Run the backend quality pipeline with Docker. MemorySchemaTests upgrades populat
 ## Conflict, ADR review and assistant
 
 ConflictAssistantTests exercises the production API, PostgreSQL, pgvector and durable workers with isolated providers. Contract checks cover responses and historical citations. ConflictChatSchemaTests verifies populated 020 upgrade and database constraints. ConflictAssistantUnavailableTests verifies the provider-free runtime. Run clean check bootJar with Docker to reproduce the pipeline. Provider fixtures do not measure live inference quality or preprocessing parity.
+
+## Frozen EXP-15 release
+
+The ML quality workflow verifies artifact integrity, private API behavior and the actual ONNX graph with controlled NLI inputs. The separate opt-in workflow verifies the pinned NLI weights, held-out parity and the CPU runtime. Java adapter tests use controlled HTTP endpoints. Live end-to-end testing requires an explicitly enabled OpenAI key.
