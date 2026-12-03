@@ -1,5 +1,7 @@
 # Team AI Orchestrator
 
+Project analytics serves committed AI-operation and final-review metrics over REST and authenticated SSE. See the [expertise evidence](docs/expertise/REAL_TIME_ANALYTICS.md), [backend verification](docs/testing/REAL_TIME_ANALYTICS_E2E_REPORT.md) and [frontend handoff](docs/frontend/REAL_TIME_ANALYTICS_HANDOFF.md).
+
 **Team AI Orchestrator** is a diploma project for coordinating AI-assisted software development in a shared project context. The intended workflow starts with a project specification, produces a structured task backlog, and supports subsequent synchronization with GitHub Issues.
 
 The project is being developed incrementally. **The PostgreSQL database foundation is implemented and tested; the application-level orchestration and user-facing functionality are still under development.** Features described below as planned should not be interpreted as implemented.

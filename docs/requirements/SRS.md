@@ -103,7 +103,7 @@ Core & Access; Planning; Shared Project Memory/Context Engine; GitHub Integratio
 | Semantic Conflict Detection | Check a new decision version against current approved decisions; three system outcomes; explanation/evidence; human approval and justified override. |
 | Custom ML | Independently trained MLP, comparison with Logistic Regression, dataset, report and reproducible inference. This is a later approved diploma requirement, not an algorithm choice from the BA. |
 | AI Assistant | Chat, history, answers based on relevant project context, verifiable citations and explicit indication of missing information. |
-| Analytics | Basic metrics for supported AI operations, accepted/modified/rejected outcomes, durations and correction counts; updates through polling. |
+| Analytics | Basic metrics for supported AI operations, accepted/modified/rejected outcomes, durations and correction counts; live updates through SSE. |
 | UI & verification | Web interface for core scenarios, loading/empty/error/success states; automated tests, documentation, reproducible deployment and prototype evaluation. |
 
 ### 3.2 Should / Post-MVP
@@ -251,7 +251,7 @@ All use cases trace directly to the Business Analysis (`UC-01`, `UC-02`, `US-01`
 * **Main Success Flow:**
   1. **View Metrics:** User opens `[ANALYTICS]` (`SCR-04`) and selects a time range filter.
   2. **Inspect Breakdown:** The dashboard displays KPI summary cards and Recharts visualizations: final backlog review outcomes (`Accepted`, `Modified`, `Rejected` with explicit denominator), mean/median AI generation duration, active human review time, `corrections_count`, and token usage.
-  3. **Live Polling Update:** When a background AI job finishes, the dashboard automatically polls and refreshes metrics within $\le 5\text{ s}$ (`NFR-PER-005`) without requiring a full page reload.
+  3. **Live Analytics Update:** When a background AI job finishes, the dashboard receives an analytics snapshot update through Server-Sent Events within $\le 5\text{ s}$ (`NFR-PER-005`) without requiring a full page reload.
 * **Alternative & Exception Flows:**
   * **A1 — Missing / Unmeasured Metrics:** When an AI provider does not return token counts or active review time was not instrumented, the UI renders `N/A` rather than `0`, with a tooltip explaining that unrecorded measurements are excluded from averages (`FR-ANL-008`).
 
@@ -443,7 +443,7 @@ Each ID is retained in the backlog and tests. The Verification column defines th
 | FR-ANL-004 | M | Calculate durations of executed AI operations. | Recorded timestamps/durations are used; missing values are indicated. |
 | FR-ANL-005 | M | Measure active human review time when measurement is available. | Unmeasured duration is N/A, not zero. |
 | FR-ANL-006 | M | Display basic analytics in the web interface. | Owner and Member see correct project-scoped aggregates and the selected period. |
-| FR-ANL-007 | M | Update analytics and statuses automatically through status polling. | After job completion, the dashboard updates without a manual reload within the specified interval. |
+| FR-ANL-007 | M | Stream committed analytics updates using SSE. Individual asynchronous operation statuses continue to use polling. | After job completion, the dashboard updates without a manual reload within the specified interval. |
 | FR-ANL-008 | M | Track corrections_count and distinguish missing measurements from zero. | For an empty sample, count=0 and ratio/mean are undefined (N/A); missing duration is N/A. |
 | FR-ANL-009 | M | Limit metrics to operations performed by the system. | Do not claim tracking of external Copilot/IDE activities without a separate integration. |
 
@@ -469,7 +469,7 @@ Each requirement below defines verifiable client-side behavior observable throug
 | `FR-UI-006` | M | **Shared Project Memory & Decision Lifecycle:** The `[DECISIONS]` view (`SCR-06`) shall display `accepted` decisions separately from `proposed`/`rejected`/`superseded` versions, allow viewing immutable historical versions, provide a decision proposal form, and expose `Owner`-only controls for `Approve`, `Request Revision`, and `Reject`. | Approving v2 moves v1 to the expandable "Superseded History" list; `Member` cannot see or trigger approval controls. |
 | `FR-UI-007` | M | **Conflict Detection & Override Rationale Modal:** Before decision approval, the interface shall allow running an on-demand conflict check and render distinct visual badges and evidence cards for `possible_conflict` (amber/red warning + cited ADR snippets + ML score disclaimer), `no_conflict` (green + checked ADRs), and `insufficient_context` (neutral info badge). Overriding `possible_conflict` shall require a non-empty written rationale in a confirmation dialog. | Submitting an empty override rationale is blocked client-side and server-side; `insufficient_context` never renders as `no_conflict`. |
 | `FR-UI-008` | M | **Grounded RAG Chat & Citation Drawer:** The `[CHAT]` view (`SCR-03`) shall support private per-user chat threads, message history, optional (Should) specification filtering in a Document Manager panel, explicit insufficient-context responses, and clickable source citation chips that open the exact referenced ADR version or specification chunk. | Clicking a citation chip displays the exact source title, version number, and quoted chunk text; refreshing the page preserves the user's private thread. |
-| `FR-UI-009` | M | **Analytics Dashboard & Missing-Data Representation:** The `[ANALYTICS]` view (`SCR-04`) shall render review outcome ratios (`accepted`, `modified`, `rejected`) with explicit denominators, operation durations, `corrections_count`, and token usage charts, displaying `N/A` for null/unmeasured metrics and auto-refreshing via polling when jobs complete. | When `active_review_time` or `tokens` is `null` in the API response, the UI displays `N/A` instead of `0`. |
+| `FR-UI-009` | M | **Analytics Dashboard & Missing-Data Representation:** The `[ANALYTICS]` view (`SCR-04`) shall render review outcome ratios (`accepted`, `modified`, `rejected`) with explicit denominators, operation durations, `corrections_count`, and token usage charts, displaying `N/A` for null/unmeasured metrics and auto-refreshing from the analytics event stream when metrics change. | When `active_review_time` or `tokens` is `null` in the API response, the UI displays `N/A` instead of `0`. |
 | `FR-UI-010` | M | **Archived Project Read-Only Enforcement:** When a project's status is `archived`, the interface shall display a persistent top banner (*"This project is archived and read-only"*) and disable all creation, editing, AI generation, approval, and publication controls across all screens. | Opening an archived project disables all mutation buttons and form inputs across `SCR-01`–`SCR-06`. |
 | `FR-UI-011` | M | **Manual Knowledge Source Management:** For supported project documents, the UI shall provide upload/list/details for project knowledge sources, display exact source/version and `pending`/`processing`/`indexed`/`failed` indexing status, and expose permitted retry action without hiding failures. | A member can inspect an indexed source and its version-correct citation; nonmembers cannot access it and archived projects cannot add sources. |
 | `FR-UI-012` | M | **Explicit Backlog Rejection & Review Evidence:** The Owner shall be able to reject an AI-generated draft and record a single final outcome (`rejected`); approved reviews distinguish unchanged `accepted` from edited `modified`, with unavailable review time rendered as `N/A`. | Rejected draft is never publishable; report denominators count one final result per generated backlog; no unmeasured time is recorded as zero. |
@@ -490,7 +490,7 @@ Thresholds are target criteria agreed by the Team Lead, not achieved results. `T
 | NFR-PER-002 | Target | Support 20 concurrently active users in the pilot environment. | Test profile with documented workload; not a production SLA (DEC-12). |
 | NFR-PER-003 | Must | Long-running AI/remote operations do not block the interface or the primary HTTP request. | Initiation returns an identifier and status; the UI remains available. |
 | NFR-PER-004 | Target | p95 local retrieval over the previously embedded corpus ≤ 500 ms, including SQL but excluding external query embedding. | Separate retrieval and end-to-end metrics; fixture corpus and conditions are fixed (DEC-12). |
-| NFR-PER-005 | Target | New events/statuses are visible on the dashboard within 5 s of recording under normal load. | Measure elapsed time with polling; select a polling interval consistent with the 5 s target. |
+| NFR-PER-005 | Target | New events/statuses are visible on the dashboard within 5 s of recording under normal load. | Measure from domain commit to receipt of the updated analytics snapshot under the normal pilot workload. |
 | NFR-PER-006 | Must | Retrieval of potentially large lists supports bounded pagination. | Unbounded lists are prohibited; page-size limits are defined in OpenAPI. |
 | NFR-PER-007 | BA target | The complete duration of a core interactive UI CRUD operation is within 1–2 seconds. | Measure from user action to final UI state, separately from PER-001. Target ≤ 2 s; the percentile is specified in the protocol before testing. |
 
@@ -632,7 +632,7 @@ All interfaces below describe agreed behaviour, not a completed API. Paths and D
 4. **Network & Polling Behavior:**
    * Communicates exclusively with the Spring Boot REST API (`/api/v1/...`) over HTTPS in remote deployments (`NFR-SEC-007`).
    * Asynchronous AI jobs (`/operations/{operationId}`) use bounded exponential/bounded polling (initial interval around $2\text{ s}$, maximum $5\text{ s}$) that automatically terminates on `completed`/`failed` or component unmount.
-   * Analytics dashboard polling operates at a period shorter than $5\text{ s}$ under the target latency profile while active (`NFR-PER-005`) and pauses when the browser tab is hidden (`document.visibilityState === 'hidden'`).
+   * The analytics dashboard uses an authenticated SSE subscription and targets updates within $5\text{ s}$ under the target latency profile while active (`NFR-PER-005`). It can suspend the subscription while hidden and resynchronize on return.
 5. **Security in Browser:**
    * No secrets, API keys, or persistent JWTs stored in `localStorage`, `sessionStorage`, or non-HttpOnly cookies (`DEC-02`).
    * All user-supplied text and LLM/Markdown outputs rendered via React's default XSS-safe escaping or sanitized Markdown rendering (no `dangerouslySetInnerHTML` on untrusted strings, `NFR-SEC-006`, `NFR-SEC-010`).
@@ -857,7 +857,7 @@ Existing SQL enum values shown exactly; permitted transitions below are agreed a
 
 ```mermaid
 flowchart TB
-    U[React TypeScript Web UI] -->|REST and polling| B
+    U[React TypeScript Web UI] -->|REST, operation polling and analytics SSE| B
     subgraph B[Spring Boot modular monolith]
       A[Core and Access]
       P[Planning]
@@ -910,6 +910,7 @@ Two students and fixed academic period (BA: early January 2027; exact final dead
 | DEC-12 | p95 REST CRUD ≤500 ms; core UI CRUD ≤2 s; 20 concurrent active users; p95 SQL vector retrieval ≤500 ms excluding embedding call; analytics freshness ≤5 s; 3–5 usability participants target; 100% defined access/provenance tests; ≥70% core backend line coverage. |
 | DEC-13 (original experiment design) | English labelled pairs, target 2,000 reviewed examples; group split 70/15/15; feature dimension 6145; MLP 128/64 ReLU, dropout 0.2, Adam lr 0.001, batch 32, BCEWithLogitsLoss, ≤100 epochs with early stopping. Starting parameters, tune on validation; Accuracy ≥.85, Recall ≥.85, F1 ≥.80, Precision ≥.80 target; p95 CPU inference ≤200 ms for prepared features. Google Colab training, FastAPI REST CPU inference. |
 | DEC-13-R1 (frozen release) | Preserve the original baseline and evaluation protocol. Deploy EXP-15 checkpoint 2cf3734af56d1ce76156 as an advisory MVP. The frozen pipeline retains pair-6145-v1 as base features and builds 301 final features from PCA, bidirectional NLI, scope and interactions. The 301 → 32 → 16 → 1 CPU ONNX model averages AB and BA scores and applies threshold 0.36858537793159485. The Test split meets the Recall target only. Independent review of the predominantly synthetic labels remains pending. |
+| DEC-14-R1 | Analytics uses a durable PostgreSQL journal, committed projections and authenticated SSE as the primary live delivery. Keep the REST snapshot and operation status polling. The 5 s freshness target and all DEC-14 denominator and measurement semantics still apply. See the [analytics architecture](../expertise/REAL_TIME_ANALYTICS.md). |
 | DEC-14 | One final review per AI-generated backlog; intermediate events separate. Accepted unchanged / Modified accepted after edits / Rejected not accepted; denominator all completed final reviews. Corrections distinct changed/added/deleted tasks, active review time when measured, unavailable N/A. Token counts when provider supplies them. |
 | DEC-15 | GitHub Actions PR CI; JUnit 5, Mockito, Testcontainers, MockMvc/REST Assured, JaCoCo; frontend Vitest/React Testing Library/Playwright; Python Pytest/coverage.py. Detailed Testing Strategy and per-test cases by colleague; both write domain tests. |
 | DEC-16 | Single VPS, Docker Compose, Nginx HTTPS; initial sizing 2–4 vCPU/8 GB RAM/40 GB SSD subject to measurement. DB and ML private network; secrets outside Git; daily backup, isolated restore test. Synthetic/sanitized data until data handling policy approved. |
@@ -953,7 +954,7 @@ These scenarios supplement section 6; test cases and evidence are created in tes
 | AC-09 | Conflict pair, compatible pair, no corpus, provider failure | Request checks | Correctly distinguished expected statuses for controlled fixtures; failure not falsely no_conflict; evidence accurate | US-07, FR-CON |
 | AC-10 | possible_conflict warning | Member tries override; Owner tries without, then with rationale | Unauthorized/missing rationale rejected; authorized justification and evidence saved | US-08 |
 | AC-11 | Question with known approved answer; question lacking facts | Query assistant | Correctly sourced grounded response; insufficient context clearly stated; no unrelated project data | US-11, FR-CE-01 |
-| AC-12 | Recorded operations with accepted/modified/rejected and missing timing | Open dashboard and complete another operation | Correct counts/ratios/durations, N/A, automatic update via polling | US-13/14 |
+| AC-12 | Recorded operations with accepted/modified/rejected and missing timing | Open dashboard and complete another operation | Correct counts/ratios/durations, N/A, automatic update via SSE | US-13/14 |
 | AC-13 | Invalid inputs, expired session, asynchronous waiting, provider error | Use primary UI screens | Visible feedback, no misleading success; correct retry/error behavior | US-14 |
 | AC-14 | Frozen labelled dataset, documented feature transform | Train both models, compare and load artifact | Own MLP weights exist and reproducible training documented; independent metrics and inference version traceable | FR-ML, KPI-03 |
 | AC-15 | Empty isolated Docker volume + supported environment | Initialize roles, migrate, start backend/ML/frontend | Current schema, health/ready endpoints, application smoke flow; existing dev data unaffected | NFR-MNT-003/005/006 |

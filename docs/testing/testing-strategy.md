@@ -123,7 +123,7 @@ Known gaps include real HTTPS session and upload verification with PostgreSQL, a
   - `E2E-03` (`AC-07`): Connect mock GitHub repo $\rightarrow$ Publish approved tasks $\rightarrow$ Verify Issue `#` links $\rightarrow$ Trigger duplicate publish / simulated timeout $\rightarrow$ Verify reconciliation without duplicate Issues.
   - `E2E-04` (`AC-08`, `AC-09`, `AC-10`): Propose ADR v2 conflicting with ADR v1 $\rightarrow$ Run ML Conflict Check $\rightarrow$ Verify `possible_conflict` & cited ADR v1 $\rightarrow$ Member blocked from approving $\rightarrow$ Owner approves with mandatory override rationale $\rightarrow$ Verify v1 moves to `superseded` history.
   - `E2E-05` (`AC-11`, `AC-20`): Query RAG Chat (`SCR-03`) $\rightarrow$ Click source citation chip $\rightarrow$ Verify exact ADR version text $\rightarrow$ Query unknown topic $\rightarrow$ Verify explicit `insufficient_context` response.
-  - `E2E-06` (`AC-12`): Open Analytics (`SCR-04`) $\rightarrow$ Verify `Accepted`/`Modified`/`Rejected` counts, `N/A` for unmeasured timings, and live polling update after completing a review.
+  - `E2E-06` (`AC-12`): Open Analytics (`SCR-04`) $\rightarrow$ Verify `Accepted`/`Modified`/`Rejected` counts, `N/A` for unmeasured timings, and live SSE update after completing a review. The [backend analytics pilot](REAL_TIME_ANALYTICS_E2E_REPORT.md) uses real HTTP streams and committed test-container data; browser validation remains separate.
 
 ### 3.6 Negative, Security & Resilience Testing
 The following negative scenarios are release targets (`NFR-SEC-003`, `NFR-REL-008`, `AC-02`, `AC-05`, `AC-18`, `AC-19`). Track implementation and run evidence separately for each scenario.

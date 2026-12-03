@@ -158,6 +158,10 @@ Versioned source management, proposal versioning, citation resolution and durabl
 
 Conflict orchestration and historical evidence, Owner review and private chat are implemented. PostgreSQL integration tests exercise reachable outcomes with test providers and explicit fallback states with no providers. Production OpenAI embeddings, grounded answers, optional generative explanations and frozen EXP-15 inference have configuration gates. See the [live smoke report](GENERATIVE_LLM_LIVE_E2E_REPORT.md) for observed production responses and remaining limits.
 
+## Project analytics
+
+Migration 025 and the analytics module project real terminal operations and effective review events. REST and authenticated SSE use a consistent project revision. Backend HTTP acceptance, PostgreSQL recovery and measured SSE delivery are recorded in the [analytics report](REAL_TIME_ANALYTICS_E2E_REPORT.md). Browser chart integration remains pending.
+
 ## EXP-15 conflict inference
 
 The optional private CPU service and Java embedding and inference adapters are implemented. The [ML deployment guide](../../ml/README.md) records archived metrics, local parity, and live activation prerequisites. Assistant and conflict explanation generation remain separate integrations.
