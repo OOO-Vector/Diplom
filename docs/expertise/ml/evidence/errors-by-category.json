@@ -1,0 +1,76 @@
+{
+  "test": {
+    "API": {
+      "n": 204,
+      "fp": 39,
+      "fn": 10
+    },
+    "Architecture": {
+      "n": 164,
+      "fp": 18,
+      "fn": 23
+    },
+    "Business Logic": {
+      "n": 254,
+      "fp": 40,
+      "fn": 20
+    },
+    "Database": {
+      "n": 254,
+      "fp": 41,
+      "fn": 23
+    },
+    "Infrastructure": {
+      "n": 204,
+      "fp": 30,
+      "fn": 2
+    },
+    "Security": {
+      "n": 204,
+      "fp": 12,
+      "fn": 20
+    },
+    "Technology": {
+      "n": 206,
+      "fp": 48,
+      "fn": 4
+    }
+  },
+  "challenge": {
+    "API": {
+      "n": 2,
+      "fp": 1,
+      "fn": 0
+    },
+    "Architecture": {
+      "n": 4,
+      "fp": 1,
+      "fn": 0
+    },
+    "Business Logic": {
+      "n": 4,
+      "fp": 2,
+      "fn": 0
+    },
+    "Database": {
+      "n": 4,
+      "fp": 0,
+      "fn": 1
+    },
+    "Infrastructure": {
+      "n": 4,
+      "fp": 1,
+      "fn": 0
+    },
+    "Security": {
+      "n": 4,
+      "fp": 0,
+      "fn": 1
+    },
+    "Technology": {
+      "n": 2,
+      "fp": 0,
+      "fn": 0
+    }
+  }
+}
