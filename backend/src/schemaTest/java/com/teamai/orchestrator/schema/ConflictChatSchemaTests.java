@@ -5,6 +5,8 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
@@ -87,7 +89,7 @@ class ConflictChatSchemaTests {
     @Test void populatedUpgradeKeepsOldChecksMessagesAndChecksums() throws Exception {
         try (var conn=admin(database)) {
             assertEquals(history,checksum(conn,20));
-            assertEquals("23",scalar(conn,"SELECT count(*) FROM databasechangelog"));
+            assertEquals("24",scalar(conn,"SELECT count(*) FROM databasechangelog"));
             assertEquals("44",scalar(conn,tableCount()));
             assertEquals("1",scalar(conn,"SELECT generation FROM approved_decision_generations WHERE project_id='"+PROJECT+"'"));
             assertEquals("1",scalar(conn,"SELECT sequence FROM chat_messages WHERE id='"+FIRST+"'"));
@@ -147,6 +149,24 @@ class ConflictChatSchemaTests {
             rejected(conn,"42501",null,"UPDATE ml_models SET is_active=false");
             rejected(conn,"42501",null,"DELETE FROM conflict_checks WHERE id='"+CHECK+"'");
             conn.rollback();
+        }
+    }
+
+    @Test void exp15RegistrationRequiresVerifiedBundleAndIsIdempotent() throws Exception {
+        String bundle="94b0c1ae6b4d3105c496b8911156b5193ba39b367f3e20d85cd84059ce68a16a";
+        String script=Files.readString(Path.of("../ml/register-exp15.sql"))
+                .lines().filter(line->!line.startsWith("\\set")).collect(java.util.stream.Collectors.joining("\n"));
+        try (var conn=admin(database)) {
+            assertThrows(SQLException.class,()->sql(conn,script.replace(":'ready_bundle'","'wrong-bundle'")));
+            sql(conn,"ROLLBACK");
+            String activation=script.replace(":'ready_bundle'","'"+bundle+"'");
+            sql(conn,activation);
+            sql(conn,activation);
+            assertEquals("1",scalar(conn,"SELECT count(*) FROM ml_models WHERE is_active AND version='2cf3734af56d1ce76156'"));
+            assertEquals("1",scalar(conn,"SELECT configuration_revision FROM ml_models WHERE version='2cf3734af56d1ce76156'"));
+            assertEquals(bundle,scalar(conn,"""
+                    SELECT conflict_model_identity(m)->>'bundleSha256' FROM ml_models m WHERE version='2cf3734af56d1ce76156'
+                    """));
         }
     }
 
