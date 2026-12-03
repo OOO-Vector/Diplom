@@ -4,6 +4,8 @@
 
 The project is being developed incrementally. **The PostgreSQL database foundation is implemented and tested; the application-level orchestration and user-facing functionality are still under development.** Features described below as planned should not be interpreted as implemented.
 
+**[Machine Learning — University Expertise](docs/expertise/MACHINE_LEARNING.md)**
+
 ## Project Goals
 
 - Turn project requirements into a reviewable, dependency-aware task backlog.
@@ -30,7 +32,7 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 | GitHub App connection, publication, reconciliation and webhooks | Backend implemented and HTTP-fixture verified. Live installation verification pending |
 | Project-memory services | Planned |
 | Specification import and immutable version history | Implemented for UTF-8 TXT and text-layer PDF |
-| Trainable ML component | Planned |
+| Trainable ML component | Frozen EXP-15 integrated and verified in a local live deployment |
 | End-user interface | Initial Core and Specification flows, see frontend documentation |
 
 The backend implements Core authentication, project and membership endpoints, and Specification import and history. The [API review guide](docs/api/API_Review.md) links to the operation register, current public contract, and proposed internal ML contract.
