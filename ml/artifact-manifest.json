@@ -1,0 +1,18 @@
+{
+  "archiveSha256": "f59c50d3cb415f9b4c95f64e5a1a47d8421edc444844e722c637a31a171d590c",
+  "files": {
+    "model/model.onnx": "ccb67bb7ed841df77e7021059a349fbb8fe373fca2f1c70b3ae403eaee7be59d",
+    "model/model_config.json": "8df5b98b6eeb3bae7c047d20512505b3eec430d334bf06e7b4197a8e467ffa4b",
+    "preprocessing/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "preprocessing/clean_nli_scaler.joblib": "3ac88a323bc22d07d3cb567eb4002db84adff8eb628a191aaf3139b96876fcab",
+    "preprocessing/embedding_contract.json": "0903c4e939160bfede659cc99915f0e1532f484cfb273519c147c466300daa90",
+    "preprocessing/embedding_pca.joblib": "97902ff0f78df4b7efcddac70235a316cee284300960c673a6cf40eff775821f",
+    "preprocessing/embedding_reference.py": "cc124ae9d69f2ba3f2e05470ce17e2751a18dcfe4de5ee672f7a1b72c2319a8a",
+    "preprocessing/embedding_scaler.joblib": "dff4806fa197bdb3342bee0a67f58f8e456a9778be0990fa5d015d8fee7f3383",
+    "preprocessing/feature_contract.json": "15bf5918a2b40a173789abf6fd68b000a00b195907fcd5d2f0757acd1092ff18",
+    "preprocessing/feature_engineering.py": "cd3504bf520b539f57913982912700da679fe2f7cc5bcdbda1c5a7a5584de3a1",
+    "preprocessing/inference_pipeline.py": "5d792b878c9fbcd6587a8c9b406f2e9b510913a51ec8a4ef68822359eb564517",
+    "preprocessing/interaction_scaler.joblib": "8a4f48e5de72bb30e58d75830934b73bea81e7f00668dbae38322ef9a35f2778"
+  },
+  "nliRevision": "fa2804872c3b4bd748f38c0185cc85775361e735"
+}

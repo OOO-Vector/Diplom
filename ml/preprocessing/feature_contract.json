@@ -1,0 +1,57 @@
+{
+  "feature_schema_version": "semantic-interaction-301-v1",
+  "base_feature_schema": "pair-6145-v1",
+  "embedding_dimensions": 1536,
+  "input_dimensions": 301,
+  "feature_groups": [
+    {
+      "name": "PCA Embeddings",
+      "start": 0,
+      "end_exclusive": 256
+    },
+    {
+      "name": "Clean NLI",
+      "start": 256,
+      "end_exclusive": 262
+    },
+    {
+      "name": "Scope",
+      "start": 262,
+      "end_exclusive": 268
+    },
+    {
+      "name": "NLI Symmetric Statistics",
+      "start": 268,
+      "end_exclusive": 283
+    },
+    {
+      "name": "NLI Scope Interactions",
+      "start": 283,
+      "end_exclusive": 301
+    }
+  ],
+  "nli_class_order": [
+    "contradiction",
+    "entailment",
+    "neutral"
+  ],
+  "nli_model": "cross-encoder/nli-deberta-v3-small",
+  "nli_revision": "fa2804872c3b4bd748f38c0185cc85775361e735",
+  "nli_max_length": 512,
+  "scope_features": [
+    "scope_known",
+    "same_scope",
+    "scope_intersects",
+    "scope_disjoint",
+    "scope_jaccard",
+    "scope_containment"
+  ],
+  "symmetric_inference": true,
+  "threshold": 0.36858537793159485,
+  "onnx_inputs": [
+    "features_ab",
+    "features_ba"
+  ],
+  "onnx_output": "conflict_score",
+  "score_calibrated": false
+}

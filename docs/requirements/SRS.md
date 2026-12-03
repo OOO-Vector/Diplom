@@ -421,7 +421,7 @@ Each ID is retained in the backlog and tests. The Verification column defines th
 | ID | Priority | Requirement | Verification / acceptance |
 |---|---|---|---|
 | FR-ML-001 | M | Prepare and validate labelled pairs of technical statements. | Each pair has non-empty statements, a label and a split; source and provenance are recorded. |
-| FR-ML-002 | M | Use the same 6,145-dimensional feature transform for training and inference (§18.2). | Identical inputs produce compatible features; label leakage is excluded. |
+| FR-ML-002 | M | Use the same versioned feature transform for training and inference (§18.2). EXP-15 uses 6,145 base features and 301 final features. | Identical inputs produce compatible features; label leakage is excluded. |
 | FR-ML-003 | M | Train the Logistic Regression baseline on the fixed training split. | Configuration, validation/test metrics and data version are retained. |
 | FR-ML-004 | M | Independently train an MLP in PyTorch on labelled data. | Training code updates parameters; loss history and trained weights are saved. |
 | FR-ML-005 | M | Evaluate both models on comparable train/validation/test splits. | Test data is not used to select hyperparameters; the comparison is fair. |
@@ -668,7 +668,7 @@ The published OpenAPI specification will contain HTTP methods, schemas, field li
 
 ### 8.3 Backend ↔ OpenAI API
 
-Agreed: OpenAI API; GPT-6 Luna (`gpt-6-luna`); Spring AI 2.0.x; `text-embedding-3-small`. This is the team's choice, not confirmation of actual model availability, API ID or compatibility of specific versions in the working environment. Dependency version, API mode and structured output serialisation are verified through a small spike (DEC-10); model IDs are configurable.
+Agreed providers: OpenAI API; GPT-6 Luna (`gpt-6-luna`); `text-embedding-3-small`. The EXP-15 embedding adapter uses the existing Java HTTP approach for exact ordering, deadline and usage handling. Spring AI 2.0.x remains the recorded candidate for generative integration. This is the team's choice, not confirmation of actual model availability, API ID or compatibility of specific versions in the working environment. Dependency version, API mode and structured output serialisation are verified through a small spike (DEC-10); model IDs are configurable.
 
 LLM operations: decomposition (schema-bound task proposal), grounded assistant (answer + references), conflict explanation (based on specific comparisons and evidence). Embedding generation is a separate operation. Proposed Java port contract `LlmProvider` / `EmbeddingProvider`: input (operation type, validated instructions, bounded context, model config), output (typed result, model/provider ID, available usage/duration, error). The module has no authority to approve backlogs or publish GitHub Issues directly.
 
@@ -684,21 +684,9 @@ Webhooks (mandatory for the MVP): verify the signature over the original raw bod
 
 ### 8.5 Backend ↔ Python ML service
 
-Internal REST API using FastAPI, without public access. Spring Boot handles authorisation, retrieval, embedding calls and domain data persistence; the ML service neither approves decisions nor writes directly to PostgreSQL. Java sends two compatible embedding vectors (1,536 dimensions each); Python applies the same feature transform as during training. Vectors, model ID and feature schema are validated. Java is responsible for embeddings; Python does not call the provider to generate them again.
+Internal REST API using FastAPI on the private Compose network. Spring Boot authorizes requests, selects two exact ADR versions, constructs the shared context, obtains the two 1,536-dimensional embeddings and persists results. The EXP-15 request carries the exact model and runtime bundle identity, the two bounded decision texts, their shared bounded project context and the two vectors. Python validates the request and runs frozen preprocessing and inference. The service receives no project IDs or user credentials and holds no database or OpenAI credential.
 
-Working endpoints for OpenAPI: `/health` (liveness), `/ready` (weights loaded, compatible config), `/predict` (single pair/bounded batch — DEC-13). Example response (illustration, not a prediction from a trained model):
-
-```json
-{
-  "modelVersion": "scdm-vX",
-  "featureSchemaVersion": "vX",
-  "prediction": "conflict",
-  "score": 0.82,
-  "threshold": 0.75
-}
-```
-
-`score` is the classifier output for the positive class under the agreed interpretation; `threshold` defines the current policy, not claimed accuracy. `INSUFFICIENT_CONTEXT` is produced by the Java orchestrator, not the MLP. Health/readiness endpoints do not expose private models, text or credentials. Unsupported versions, missing artefacts, incorrect dimensions and nonfinite values produce controlled rejection; if ML is unavailable, do not return `no_conflict`.
+The deployed endpoints are `/health` for liveness, `/ready` for verified model and CPU startup readiness and `/predict` for one ordered pair. The response identifies the exact model and supplies `predictedClass`, `score` and the frozen threshold. The pair-level class is conflict or no_conflict. The score is an uncalibrated classifier signal. The Java orchestrator produces the application-level possible_conflict and insufficient_context outcomes. Unavailable or incompatible inference produces an explicit failure. See the [private contract](../api/ml-inference.openapi.yaml).
 
 ### 8.6 Persistence, deployment and optional MCP
 
@@ -919,7 +907,8 @@ Two students and fixed academic period (BA: early January 2027; exact final dead
 | DEC-10 | Spring AI, Java agent components + PostgreSQL durable outbox, Spring Scheduler and bounded worker pool; REST/OpenAPI, Problem Details, status polling. SSE optional; no Kafka/RabbitMQ/Redis required. |
 | DEC-11 | React/TypeScript, Vite, React Router, TanStack Query, Zustand if needed, React Hook Form, Zod, Recharts; English UI, desktop first. Detailed UX/frontend architecture by colleague (reserved sections). |
 | DEC-12 | p95 REST CRUD ≤500 ms; core UI CRUD ≤2 s; 20 concurrent active users; p95 SQL vector retrieval ≤500 ms excluding embedding call; analytics freshness ≤5 s; 3–5 usability participants target; 100% defined access/provenance tests; ≥70% core backend line coverage. |
-| DEC-13 | English labelled pairs, target 2,000 reviewed examples; group split 70/15/15; feature dimension 6145; MLP 128/64 ReLU, dropout 0.2, Adam lr 0.001, batch 32, BCEWithLogitsLoss, ≤100 epochs with early stopping. Starting parameters, tune on validation; Accuracy ≥.85, Recall ≥.85, F1 ≥.80, Precision ≥.80 target; p95 CPU inference ≤200 ms for prepared features. Google Colab training, FastAPI REST CPU inference. |
+| DEC-13 (original experiment design) | English labelled pairs, target 2,000 reviewed examples; group split 70/15/15; feature dimension 6145; MLP 128/64 ReLU, dropout 0.2, Adam lr 0.001, batch 32, BCEWithLogitsLoss, ≤100 epochs with early stopping. Starting parameters, tune on validation; Accuracy ≥.85, Recall ≥.85, F1 ≥.80, Precision ≥.80 target; p95 CPU inference ≤200 ms for prepared features. Google Colab training, FastAPI REST CPU inference. |
+| DEC-13-R1 (frozen release) | Preserve the original baseline and evaluation protocol. Deploy EXP-15 checkpoint 2cf3734af56d1ce76156 as an advisory MVP. The frozen pipeline retains pair-6145-v1 as base features and builds 301 final features from PCA, bidirectional NLI, scope and interactions. The 301 → 32 → 16 → 1 CPU ONNX model averages AB and BA scores and applies threshold 0.36858537793159485. The Test split meets the Recall target only. Independent review of the predominantly synthetic labels remains pending. |
 | DEC-14 | One final review per AI-generated backlog; intermediate events separate. Accepted unchanged / Modified accepted after edits / Rejected not accepted; denominator all completed final reviews. Corrections distinct changed/added/deleted tasks, active review time when measured, unavailable N/A. Token counts when provider supplies them. |
 | DEC-15 | GitHub Actions PR CI; JUnit 5, Mockito, Testcontainers, MockMvc/REST Assured, JaCoCo; frontend Vitest/React Testing Library/Playwright; Python Pytest/coverage.py. Detailed Testing Strategy and per-test cases by colleague; both write domain tests. |
 | DEC-16 | Single VPS, Docker Compose, Nginx HTTPS; initial sizing 2–4 vCPU/8 GB RAM/40 GB SSD subject to measurement. DB and ML private network; secrets outside Git; daily backup, isolated restore test. Synthetic/sanitized data until data handling policy approved. |
@@ -1100,7 +1089,8 @@ Example draft (not yet created in GitHub):
 - Annotation policy: `conflict` if both statements cannot simultaneously hold under the same specified scope/constraints; `no_conflict` for compatible statements, paraphrases, different scopes where compatible; ambiguous pairs reviewed or excluded/tagged outside binary dataset. Record topic, family, label rationale, origin and review. Use independent manual review of holdout; no evaluation solely by the LLM that generated training pairs.
 - Agreed group split 70/15/15, stratified by label when feasible. Prevent exact, reversed, paraphrased and templated pairs and shared scenario families from crossing splits. Freeze test set and version before training; do not tune using test scores. Fit scalers/feature transforms only on train. Log split counts/groups/class balances.
 - Embedding features: agreed `text-embedding-3-small` for both texts, concatenation of A (1536), B (1536), |A−B| (1536), A⊙B (1536), cosine similarity (1) = 6145 features. Verify invariance to reversal on validation; reversed examples stay in the same group. Additional features require new feature schema version. Standardisation and feature dimensions documented. Use cached versioned features to avoid API cost and inconsistent vectors. Compare baseline and MLP with a common feature set; alternative feature experiments recorded.
-- Initial MLP: 6145 → 128 → 64 → 1 logit; ReLU, dropout 0.2, BCEWithLogitsLoss, Adam lr 0.001, batch size 32, maximum 100 epochs with early stopping. Tune hyperparameters and class weighting only on validation. Logistic Regression C/regularization and threshold tuned on validation. These are approved starting settings, not fixed optimal hyperparameters.
+- Frozen runtime EXP-15 uses train-fitted embedding standardization and PCA to 256 components, six clean bidirectional NLI features, six scope features, fifteen symmetric NLI statistics and eighteen NLI-scope interactions. Its final input is 301-dimensional in each direction and its ONNX graph averages AB and BA scores. See the [deployment and evaluation guide](../../ml/README.md).
+- Historical initial MLP: 6145 → 128 → 64 → 1 logit; ReLU, dropout 0.2, BCEWithLogitsLoss, Adam lr 0.001, batch size 32, maximum 100 epochs with early stopping. Tune hyperparameters and class weighting only on validation. Logistic Regression C/regularization and threshold tuned on validation. These are approved starting settings, not fixed optimal hyperparameters.
 - Evaluation: positive class conflict. `Precision = TP/(TP+FP)`, `Recall = TP/(TP+FN)`, `F1 = 2PR/(P+R)`, `Accuracy = (TP+TN)/N`. Explicit undefined denominators; report class distribution, confusion matrix, calibration/score limitations and inference timing. If thresholds not met, record failure and agree corrective action without redefining holdout after the fact. Report results for both models; own MLP is the planned deployed model, changes require approval.
 - Artifact: dataset manifest/checksum, code/notebooks, fixed requirements, feature config/scaler, model weights, threshold, model version, hashes, metrics.json, plots, training duration/hardware, seed. Load model in FastAPI at startup, CPU inference, ready only after validation. Shared cloud session not a deployment requirement. Record exact model and version in DB.
 

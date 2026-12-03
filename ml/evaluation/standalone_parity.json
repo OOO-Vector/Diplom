@@ -1,0 +1,17 @@
+{
+  "validation": {
+    "samples": 1490,
+    "max_difference": 0.0,
+    "classification_agreement": 1.0
+  },
+  "test": {
+    "samples": 1490,
+    "max_difference": 0.0,
+    "classification_agreement": 1.0
+  },
+  "challenge": {
+    "samples": 24,
+    "max_difference": 0.0,
+    "classification_agreement": 1.0
+  }
+}
