@@ -1,0 +1,12 @@
+{
+  "platform": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "processor": "x86_64",
+  "torch": "2.14.1+cpu",
+  "onnx": "1.23.2",
+  "onnxruntime": "1.32.0",
+  "device": "CPU",
+  "threads": 1,
+  "warmup": 30,
+  "repeats": 200,
+  "benchmark_scope": "Symmetric MLP inference only; excludes embeddings, NLI, preprocessing and network latency."
+}

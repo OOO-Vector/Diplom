@@ -1,0 +1,76 @@
+{
+  "release_files_verified": 208,
+  "dataset_archive_sha256": "fbdc027dbb10d77e3821f56cee43510025e2ebdb3e46192c1d819a870a3f0730",
+  "dataset_manifest_sha256": "536a531548b82130709cbfde38497b771cf8d158aeeacfe5fbaa5f56c9ab4e64",
+  "checks_passed_for_all_splits": [
+    "split checksum, row count, label distribution and group count",
+    "unique pair IDs and required input and source fields",
+    "unique normalized unordered pairs with context and consistent labels",
+    "disjoint scenario groups and normalized pairs across splits",
+    "one provenance row per pair with matching split and group"
+  ],
+  "splits": {
+    "train": {
+      "rows": 7060,
+      "labels": {
+        "0": 3530,
+        "1": 3530
+      },
+      "groups": 166
+    },
+    "validation": {
+      "rows": 1490,
+      "labels": {
+        "0": 745,
+        "1": 745
+      },
+      "groups": 36
+    },
+    "test": {
+      "rows": 1490,
+      "labels": {
+        "0": 745,
+        "1": 745
+      },
+      "groups": 36
+    },
+    "challenge": {
+      "rows": 24,
+      "labels": {
+        "0": 12,
+        "1": 12
+      },
+      "groups": 12
+    }
+  },
+  "recomputed_metrics_from_archived_scores": {
+    "test": {
+      "tn": 517,
+      "fp": 228,
+      "fn": 102,
+      "tp": 643,
+      "accuracy": 0.7785234899328859,
+      "precision": 0.7382319173363949,
+      "recall": 0.8630872483221477,
+      "f1": 0.7957920792079208,
+      "roc_auc": 0.8745696139813522
+    },
+    "challenge": {
+      "tn": 7,
+      "fp": 5,
+      "fn": 2,
+      "tp": 10,
+      "accuracy": 0.7083333333333334,
+      "precision": 0.6666666666666666,
+      "recall": 0.8333333333333334,
+      "f1": 0.7407407407407407,
+      "roc_auc": 0.8680555555555556
+    }
+  },
+  "exp14_error_export_id_overlap": {
+    "train": 0,
+    "validation": 1490,
+    "test": 0,
+    "challenge": 0
+  }
+}

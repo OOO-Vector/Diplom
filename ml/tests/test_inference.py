@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from pathlib import Path
 import shutil
@@ -11,7 +12,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from app import MAX_BYTES, create_app
+from app import LOGGER, MAX_BYTES, create_app
 from model_identity import MODEL, THRESHOLD
 from runtime import open_predictor, verify_artifacts
 
@@ -145,7 +146,14 @@ def test_overload_holds_native_slot_until_return_and_errors_are_safe(caplog):
         assert result.status_code==500
         assert "PRIVATE ADR" not in result.text and "PRIVATE ADR" not in caplog.text
         assert result.json()["correlationId"]
-        assert "ml_inference_failed" in caplog.text
+        entries = [json.loads(record.message) for record in caplog.records if record.name == LOGGER.name]
+        assert [(entry["httpStatus"], entry["errorCode"]) for entry in entries] == [
+            (429, "ML_BUSY"), (500, "ML_INFERENCE_FAILED"),
+        ]
+        assert entries[-1]["correlationId"] == result.json()["correlationId"]
+        assert entries[-1]["runtimeStatus"] == "failed"
+        assert entries[-1]["durationMs"] >= 0
+        assert entries[-1]["vectorADimensions"] == 1536
 
 
 def test_model_startup_failure_stays_unavailable(caplog):
@@ -175,3 +183,75 @@ def test_private_openapi_matches_runtime_identity_request_and_response(predictor
     assert response.status_code==200
     assert set(response.json())==set(schemas["Prediction"]["required"])
     assert response.json()["predictedClass"] in schemas["Prediction"]["properties"]["predictedClass"]["enum"]
+
+
+def test_success_and_validation_logs_exclude_request_values(predictor, caplog):
+    caplog.set_level(logging.INFO, logger=LOGGER.name)
+    input_pair = pair() | {"projectContext": "Private text", "decisionB": "Unique decision"}
+    with TestClient(create_app(lambda _: predictor)) as client:
+        wait_ready(client)
+        result = client.post("/predict", json=input_pair, headers={"Authorization": "Bearer secret-token"})
+        invalid = client.post("/predict", json=input_pair | {"vectorA": [1.0]})
+    assert result.status_code == 200 and invalid.status_code == 400
+    success, failure = (json.loads(record.message) for record in caplog.records if record.name == LOGGER.name)
+    assert set(success) == {
+        "event", "correlationId", "modelVersion", "featureSchemaVersion", "durationMs", "runtimeStatus",
+        "decisionALength", "decisionBLength", "projectContextLength", "vectorADimensions",
+        "vectorBDimensions", "httpStatus", "predictionClass", "score",
+    }
+    assert success["runtimeStatus"] == "completed" and success["httpStatus"] == 200
+    assert success["modelVersion"] == MODEL["modelVersion"]
+    assert success["featureSchemaVersion"] == MODEL["featureSchemaVersion"]
+    assert success["score"] == result.json()["score"]
+    assert success["predictionClass"] == result.json()["predictedClass"]
+    assert success["projectContextLength"] == len(input_pair["projectContext"])
+    assert failure["errorCode"] == "ML_INVALID_INPUT"
+    assert failure["correlationId"] == invalid.json()["correlationId"]
+    assert "vectorADimensions" not in failure
+    for private_value in ("Private text", "Unique decision", "secret-token"):
+        assert private_value not in caplog.text
+
+
+def test_integrity_rejects_missing_model(tmp_path):
+    shutil.copyfile(ROOT / "artifact-manifest.json", tmp_path / "artifact-manifest.json")
+    with pytest.raises(FileNotFoundError):
+        verify_artifacts(tmp_path)
+
+
+@pytest.mark.parametrize(("invalid", "error"), [
+    ([1.0], "wrong dimensions"), ([True] + A[1:], "numeric coordinates"),
+    ([float("inf")] + A[1:], "nonfinite coordinates"), ([0.0] * len(A), "invalid vector norm"),
+])
+def test_frozen_feature_reference_rejects_bad_vectors(invalid, error):
+    from preprocessing.embedding_reference import features
+
+    with pytest.raises(ValueError, match=error):
+        features(invalid, B)
+
+
+def test_known_scope_features_are_symmetric_and_keep_nli_text_separate():
+    from preprocessing.feature_engineering import clean_decision, scope_features
+
+    north = "Use remote storage. Applicability: North deployment."
+    south = "Use local storage. Applicability: South deployment."
+    both = "Use local storage. Applicability: Both North and South deployments."
+    context = "The policies govern independent deployments."
+    assert scope_features(north, south, context) == scope_features(south, north, context) == [1, 0, 0, 1, 0, 0]
+    assert scope_features(north, both, context) == [1, 0, 1, 0, 0.5, 1]
+    assert scope_features(north, south, "No explicit applicability.") == [0] * 6
+    assert clean_decision(north) == "Use remote storage."
+
+
+def test_invalid_runtime_response_is_rejected(caplog):
+    class IncompatiblePredictor:
+        def predict(self, *_args):
+            return {"conflict_score": float("nan")}
+
+    with TestClient(create_app(lambda _: IncompatiblePredictor())) as client:
+        wait_ready(client)
+        response = client.post("/predict", json=pair())
+    assert response.status_code == 500
+    entry = json.loads(caplog.records[-1].message)
+    assert entry["correlationId"] == response.json()["correlationId"]
+    assert entry["errorCode"] == "ML_INFERENCE_FAILED"
+    assert "score" not in entry
