@@ -33,6 +33,7 @@ public abstract class PostgresTestSupport {
     static final PostgreSQLContainer DATABASE = new PostgreSQLContainer(
             DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"))
             .withDatabaseName("team_ai_db").withUsername("team_ai_admin").withPassword(UUID.randomUUID().toString())
+            .withCommand("postgres","-c","track_commit_timestamp=on")
             .withEnv("DB_APP_PASSWORD", APP_PASSWORD)
             .withCopyFileToContainer(MountableFile.forHostPath(
                     Path.of("../database/security/002-init-roles.sh").toAbsolutePath(), 0755),
@@ -50,7 +51,7 @@ public abstract class PostgresTestSupport {
                 statement.execute("set constraints all deferred");
                 // Operation fixtures commit durable records protected by retention/immutability triggers.
                 // This is the disposable test container, never the configured application database.
-                statement.execute("truncate table ai_operations, github_jobs, chat_sessions, outbox_events, job_idempotency, github_connections, github_authorization_attempts, github_webhook_deliveries, knowledge_sources, architectural_decisions, approved_decision_generations, ml_datasets cascade");
+                statement.execute("truncate table analytics_events, analytics_revisions, analytics_operation_facts, analytics_review_facts, ai_operations, github_jobs, chat_sessions, outbox_events, job_idempotency, github_connections, github_authorization_attempts, github_webhook_deliveries, knowledge_sources, architectural_decisions, approved_decision_generations, ml_datasets cascade");
                 statement.executeUpdate("delete from refresh_sessions");
                 statement.executeUpdate("delete from refresh_token_families");
                 statement.executeUpdate("delete from project_members");
