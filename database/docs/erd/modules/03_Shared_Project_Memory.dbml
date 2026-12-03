@@ -129,6 +129,8 @@ Table adr_version_reviews {
   outcome varchar(24) [not null]
   reason text
   reviewed_at timestamptz [not null, default: `clock_timestamp()`]
+  override_justification text
+  acknowledged_insufficient_context boolean [not null, default: false]
 }
 
 Table knowledge_source_versions {
@@ -148,6 +150,7 @@ Table knowledge_source_versions {
   active_generation_id uuid
 
   indexes {
+    (project_id, source_id, id, decision_id, decision_version_id) [unique]
     (source_id, version) [unique]
     (project_id, source_id, id) [unique]
   }

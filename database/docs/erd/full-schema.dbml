@@ -288,8 +288,11 @@ Table ai_operations {
   error_code varchar(80)
   error_retryable boolean
   error_correlation_id uuid
+  chat_session_id uuid
 
   indexes {
+    (project_id, question_message_id, id) [unique]
+    (project_id, decision_id, decision_version_id, id) [unique]
     (project_id, specification_id, id) [unique]
     (project_id, initiated_by, operation_type, id) [unique]
     (project_id, id) [unique]
@@ -318,8 +321,15 @@ Table chat_messages {
   sender varchar(20) [not null]
   content text [not null]
   created_at timestamptz [not null, default: `now()`]
+  sequence integer [not null]
+  reply_to_message_id uuid
+  answer_status varchar(24)
+  source_ids "uuid[]"
 
   indexes {
+    (session_id, sequence) [unique]
+    (project_id, session_id, id) [unique]
+    (project_id, id, author_id) [unique]
     (project_id, id) [unique]
   }
 }
@@ -330,6 +340,7 @@ Table chat_message_sources {
   source_id uuid [not null]
   chunk_id uuid [not null]
   citation_order integer [not null]
+  source_version_id uuid
 
   indexes {
     (message_id, chunk_id) [pk]
@@ -399,6 +410,14 @@ Table conflict_checks {
   result varchar(30) [not null]
   explanation text
   checked_at timestamptz [not null, default: `now()`]
+  approved_generation bigint
+  model_id uuid
+  model_identity jsonb
+  managed_operation_id uuid [note: 'Derived for managed results']
+  explanation_status varchar(24)
+  explanation_error_code varchar(80)
+  explanation_error_retryable boolean
+  explanation_error_id uuid
 
   indexes {
     (project_id, id) [unique]
@@ -413,6 +432,9 @@ Table conflict_evidence {
   related_decision_id uuid [not null]
   decision_version_id uuid [not null]
   evidence_text text [not null]
+  source_id uuid
+  source_version_id uuid
+  chunk_id uuid
 
   indexes {
     (conflict_check_id, decision_version_id) [unique]
@@ -427,8 +449,9 @@ Table ml_predictions {
   compared_version_id uuid [not null]
   model_id uuid [not null]
   prediction varchar(20) [not null]
-  confidence_score numeric(5,4)
+  confidence_score "double precision"
   created_at timestamptz [not null, default: `now()`]
+  threshold "double precision"
 
   indexes {
     (conflict_check_id, compared_version_id, model_id) [unique]
@@ -587,6 +610,7 @@ TableGroup Conflict_Detection_ML {
   ml_training_examples
   ml_models
   conflict_checks
+  approved_decision_generations
   conflict_evidence
   ml_predictions
 }
@@ -855,6 +879,8 @@ Table adr_version_reviews {
   outcome varchar(24) [not null]
   reason text
   reviewed_at timestamptz [not null, default: `clock_timestamp()`]
+  override_justification text
+  acknowledged_insufficient_context boolean [not null, default: false]
 }
 
 Table knowledge_source_versions {
@@ -874,6 +900,7 @@ Table knowledge_source_versions {
   active_generation_id uuid
 
   indexes {
+    (project_id, source_id, id, decision_id, decision_version_id) [unique]
     (source_id, version) [unique]
     (project_id, source_id, id) [unique]
   }
@@ -925,3 +952,20 @@ Ref: knowledge_source_versions.created_by > users.id
 Ref: knowledge_sources.(project_id, backlog_id) > backlogs.(project_id, id)
 Ref: knowledge_index_generations.(project_id, source_id, source_version_id, id) > ai_operations.(project_id, source_id, source_version_id, id)
 Ref: ai_operations.(project_id, source_id, source_version_id) > knowledge_source_versions.(project_id, source_id, id)
+
+// Conflict freshness and private chat through 022.
+Table approved_decision_generations {
+  project_id uuid [pk, not null]
+  generation bigint [not null]
+}
+
+Ref: ai_operations.(project_id, question_message_id, initiated_by) > chat_messages.(project_id, id, author_id)
+Ref: ai_operations.(project_id, chat_session_id, question_message_id) > chat_messages.(project_id, session_id, id)
+Ref: chat_messages.(project_id, session_id, reply_to_message_id) > chat_messages.(project_id, session_id, id)
+Ref: chat_messages.(project_id, reply_to_message_id, ai_operation_id) > ai_operations.(project_id, question_message_id, id)
+Ref: conflict_checks.model_id > ml_models.id
+Ref: approved_decision_generations.project_id > projects.id
+Ref: chat_message_sources.(project_id, source_id, source_version_id, chunk_id) > knowledge_chunks.(project_id, source_id, source_version_id, id)
+Ref: conflict_checks.(project_id, proposed_decision_id, proposed_version_id, managed_operation_id) > ai_operations.(project_id, decision_id, decision_version_id, id)
+Ref: conflict_evidence.(project_id, source_id, source_version_id, chunk_id) > knowledge_chunks.(project_id, source_id, source_version_id, id)
+Ref: conflict_evidence.(project_id, source_id, source_version_id, related_decision_id, decision_version_id) > knowledge_source_versions.(project_id, source_id, id, decision_id, decision_version_id)

@@ -76,7 +76,7 @@ class DurableJobSchemaTests {
             SELECT jsonb_build_array(
                 (SELECT jsonb_agg(to_jsonb(a) - ARRAY['specification_id','question_message_id','decision_id',
                  'decision_version_id','source_id','source_version_id','result_id','stage','retry_of','error_code',
-                 'error_retryable','error_correlation_id'] ORDER BY id) FROM ai_operations a WHERE to_jsonb(a)->>'stage' IS NULL),
+                 'error_retryable','error_correlation_id','chat_session_id'] ORDER BY id) FROM ai_operations a WHERE to_jsonb(a)->>'stage' IS NULL),
                 (SELECT jsonb_agg(to_jsonb(e) - ARRAY['ai_operation_id','github_job_id','claim_owner','lease_until',
                  'claim_generation','max_attempts','failure_code'] ORDER BY id)
                  FROM outbox_events e WHERE event_type='legacy.fixture')
@@ -139,9 +139,10 @@ class DurableJobSchemaTests {
         try (var c = admin(database)) {
             assertEquals(baselineHistory, fullHistory(c));
             assertEquals(legacyRows, legacyRows(c));
+            assertEquals("0",scalar(c,"SELECT count(*) FROM ai_operations WHERE stage IS NULL AND chat_session_id IS NOT NULL"));
             assertEquals("1", count(c, "refresh_sessions", "id", legacySession));
-            assertEquals("20", scalar(c, "SELECT count(*) FROM databasechangelog"));
-            assertEquals("43", scalar(c, tableCount()));
+            assertEquals("22", scalar(c, "SELECT count(*) FROM databasechangelog"));
+            assertEquals("44", scalar(c, tableCount()));
             assertEquals("014-durable-jobs", scalar(c, "SELECT id FROM databasechangelog WHERE orderexecuted=14"));
             assertEquals("1", scalar(c, """
                 SELECT count(*) FROM outbox_events WHERE event_type='legacy.fixture'
