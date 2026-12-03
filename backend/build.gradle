@@ -44,6 +44,7 @@ tasks.named('test') {
 	useJUnitPlatform()
 	// Runtime parity tests load the public contract directly from the repository.
 	inputs.file('../docs/api/openapi.yaml').withPathSensitivity(PathSensitivity.RELATIVE)
+	inputs.file('../ml/contracts/canonical-pairs.json').withPathSensitivity(PathSensitivity.RELATIVE)
 	maxParallelForks = 1
 	systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
 	finalizedBy 'jacocoTestReport'

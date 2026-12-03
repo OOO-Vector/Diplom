@@ -57,17 +57,12 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
         @Bean AiProviders.ConflictInferenceProvider workflowInference(Control c) {
             return new AiProviders.ConflictInferenceProvider() {
                 @Override public AiProviders.ModelIdentity model() { return MODEL; }
-                @Override public AiProviders.Embedding encode(AiProviders.DecisionStatement statement,AiProviders.Budget budget)
+                @Override public AiProviders.Prediction predict(AiProviders.DecisionPair input,AiProviders.Budget budget)
                         throws AiProviders.Failure {
                     budget.check();
-                    assertNotNull(statement.versionId());
-                    return vector();
-                }
-                @Override public AiProviders.Prediction predict(AiProviders.InferenceInput input,AiProviders.Budget budget)
-                        throws AiProviders.Failure {
-                    budget.check();
-                    assertEquals(1536,input.vectorA().length);
-                    assertEquals(1536,input.vectorB().length);
+                    assertNotNull(input.existing().versionId());
+                    assertNotNull(input.proposed().versionId());
+                    assertNotEquals(input.existing().versionId(),input.proposed().versionId());
                     if (c.predictions.incrementAndGet()==c.failPair)
                         throw new AiProviders.Failure(AiProviders.Reason.UNAVAILABLE);
                     c.onInference.run();
