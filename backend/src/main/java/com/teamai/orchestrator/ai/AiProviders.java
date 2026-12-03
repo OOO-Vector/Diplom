@@ -56,8 +56,12 @@ public final class AiProviders {
     public record Embedding(float[] vector) {
         public Embedding {
             if (vector == null || vector.length != EMBEDDING_DIMENSIONS) throw new IllegalArgumentException("Invalid embedding size");
-            for (float value : vector)
+            boolean nonzero=false;
+            for (float value : vector) {
                 if (!Float.isFinite(value)) throw new IllegalArgumentException("Invalid embedding coordinate");
+                nonzero |= value!=0;
+            }
+            if (!nonzero) throw new IllegalArgumentException("Embedding has zero norm");
             vector = vector.clone();
         }
         @Override public float[] vector() { return vector.clone(); }

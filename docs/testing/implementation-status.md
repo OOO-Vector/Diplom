@@ -149,3 +149,7 @@ com.teamai.orchestrator.planning.persistence	  | 188	   |              | 100% |	
 Total	                                          | 235 of 5,120	        | 95%	 | 70 of 402	       | 82%	| 87	   | 507	| 32	   | 732	 | 21   	| 306	    | 0	     | 65      |
  - ---------------------------------------------|-----------------------|------|-------------------|------|--------|------|--------|-------|--------|---------|--------|---------|
 Created with JaCoCo 0.8.14.202510111229
+
+## Shared Project Memory and ADR MVP
+
+Versioned source management, proposal versioning, citation resolution and durable indexing are implemented. PostgreSQL integration fixtures exercise cosine retrieval, scoped access, snapshot history and provider failures. Production embedding calls, conflict checking, Owner review and assistant evaluation are pending. See [Memory and ADR architecture](../architecture/Memory_ADR_MVP.md).

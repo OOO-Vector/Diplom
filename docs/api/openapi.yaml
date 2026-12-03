@@ -3435,8 +3435,7 @@ paths:
       description: "List sources by newest version createdAt then source ID, descending. A type filter is optional."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-001","FR-MEM-002","FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3466,7 +3465,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/KnowledgeSourcePage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -3475,11 +3474,10 @@ paths:
       tags: ["Memory"]
       operationId: "createKnowledgeSource"
       summary: "Create knowledge source"
-      description: "Store a manual text document and its first immutable version. Enqueue indexing atomically. Use strict UTF-8 JSON with a 1 MiB request cap, 200000 code points after extraction and a nonblank document."
+      description: "Store a manual text document and its first immutable version. Enqueue indexing atomically when an embedding provider is configured. Otherwise the version remains pending. Use strict UTF-8 JSON with a 1 MiB request cap, 200000 code points after extraction and a nonblank document."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-001","FR-MEM-002","FR-MEM-003","FR-MEM-004","FR-MEM-005","FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3507,7 +3505,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/KnowledgeSource"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409"}
@@ -3524,8 +3522,7 @@ paths:
       description: "Read one source and latest version metadata."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-001","FR-MEM-002","FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3553,7 +3550,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/KnowledgeSource"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -3566,8 +3563,7 @@ paths:
       description: "Read immutable source metadata history in decreasing version order."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3597,7 +3593,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/KnowledgeSourceVersionPage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -3610,8 +3606,7 @@ paths:
       description: "Resolve an exact historical source. A citation may request one retained chunk. No fallback to a different source or chunk. Return 410 only for a known unavailable item in authorized scope."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-012","FR-MEM-013"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3653,7 +3648,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/KnowledgeSourceVersionDetail"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "410": {"$ref": "#/components/responses/FutureProblem410"}
@@ -3664,11 +3659,11 @@ paths:
       tags: ["Memory"]
       operationId: "indexKnowledgeSourceVersion"
       summary: "Index knowledge source version"
-      description: "Retry a failed index or build a new generation of a source version. Keep historical chunk IDs resolvable. Only eligible versions may enter active retrieval."
+      description: "Retry a failed index or build a new generation of a source version. Keep historical chunk IDs resolvable. Only eligible versions may enter active retrieval. Returns 503 until an embedding provider is configured."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G01, API-G05]
+      x-implementation-status: "PLANNED"
+      x-provider-required: true
       x-requirements: ["FR-MEM-003","FR-MEM-004","FR-MEM-005","FR-MEM-006","FR-MEM-012","FR-MEM-013","FR-MEM-014","FR-MEM-015"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3705,7 +3700,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/ProjectOperation"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409"}
@@ -3720,8 +3715,7 @@ paths:
       description: "Create a decision identity and its first proposal atomically. Server allocates the project-local decision key."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G04, API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-007","FR-MEM-008"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3749,7 +3743,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/DecisionVersion"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409"}
@@ -3765,8 +3759,7 @@ paths:
       description: "List decision identities by updatedAt and ID descending. currentOnly limits results to identities with a current approved version."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G04, API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3796,7 +3789,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/DecisionPage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -3809,8 +3802,7 @@ paths:
       description: "Read identity and exact current approved and latest version pointers. ETag is the decision aggregate revision."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G04, API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3839,7 +3831,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/DecisionSummary"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -3852,8 +3844,7 @@ paths:
       description: "Append a proposal without modifying earlier content or the current approved version. If-Match is the decision ETag."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G04, API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "reject"
@@ -3889,7 +3880,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/DecisionVersion"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "409": {"$ref": "#/components/responses/FutureProblem409"}
@@ -3907,8 +3898,7 @@ paths:
       description: "Read decision history by version descending."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G04, API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3938,7 +3928,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/DecisionVersionPage"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -3951,8 +3941,7 @@ paths:
       description: "Read one exact version and its independent review status."
       security:
         - bearerAuth: []
-      x-implementation-status: "REQUIRES_SCHEMA_CHANGES"
-      x-schema-gaps: [API-G04, API-G05]
+      x-implementation-status: "IMPLEMENTED"
       x-requirements: ["FR-MEM-007","FR-MEM-008","FR-MEM-009","FR-MEM-010"]
       x-roles: ["owner","member"]
       x-archived-project: "read_only"
@@ -3987,7 +3976,7 @@ paths:
             "application/json":
               schema: {"$ref":"#/components/schemas/DecisionVersion"}
         "400": {"$ref": "#/components/responses/FutureProblem400"}
-        "401": {"$ref": "#/components/responses/FutureProblem401"}
+        "401": {"$ref": "#/components/responses/OperationAuthRequired"}
         "403": {"$ref": "#/components/responses/FutureProblem403"}
         "404": {"$ref": "#/components/responses/FutureProblem404"}
         "429": {"$ref": "#/components/responses/FutureProblem429"}
@@ -6206,6 +6195,8 @@ components:
           maxLength: 12000
         rationale:
           type: "string"
+          nullable: true
+          description: Null only for legacy versions without a recorded rationale.
           minLength: 1
           maxLength: 12000
         consequences:
@@ -6217,7 +6208,8 @@ components:
           type: "array"
           items: {"$ref":"#/components/schemas/ProposalSourceReference"}
           maxItems: 20
-          minItems: 1
+          minItems: 0
+          description: Historical proposals created before source references were recorded may have an empty list.
         status:
           type: "string"
           enum: ["proposed","accepted","rejected","revision_requested","superseded"]
@@ -6262,6 +6254,8 @@ components:
         latestVersionId:
           type: "string"
           format: "uuid"
+          nullable: true
+          description: Null for legacy decision identities without a recorded version.
         updatedAt:
           type: "string"
           format: "date-time"
