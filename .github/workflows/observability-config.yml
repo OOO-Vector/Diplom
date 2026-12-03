@@ -68,4 +68,6 @@ jobs:
         if: always()
         with:
           name: backend-observability-smoke
-          path: ml/local/backend-expertise-ci/smoke-result.json
+          path: |
+            ml/local/backend-expertise-ci/smoke-result.json
+            ml/local/backend-expertise-ci/smoke-diagnostic.json

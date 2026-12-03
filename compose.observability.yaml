@@ -43,7 +43,7 @@ services:
   grafana:
     profiles: [observability]
     image: grafana/grafana:13.3.0
-    networks: [observability]
+    networks: [observability, grafana-access]
     ports:
       - "127.0.0.1:${GRAFANA_HOST_PORT:-3001}:3000"
     environment:
@@ -89,6 +89,7 @@ services:
 networks:
   observability:
     internal: true
+  grafana-access: {}
 
 volumes:
   prometheus_data:

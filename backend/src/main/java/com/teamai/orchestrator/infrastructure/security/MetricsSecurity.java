@@ -29,6 +29,9 @@ class MetricsSecurity {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .requestCache(cache -> cache.disable())
                 .csrf(csrf -> csrf.disable())
+                .exceptionHandling(errors -> errors
+                        .authenticationEntryPoint((request, response, failure) -> response.setStatus(403))
+                        .accessDeniedHandler((request, response, failure) -> response.setStatus(403)))
                 .authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.GET, "/actuator/prometheus")
                         .access((authentication, context) -> {
                             var headers = context.getRequest().getHeaders("Authorization");

@@ -19,7 +19,7 @@ function Native([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Program failed ($LASTEXITCODE)." }
 }
-function Wait-For([scriptblock]$Probe, [int]$Seconds = 120) {
+function Wait-For([string]$Stage, [scriptblock]$Probe, [int]$Seconds = 120) {
     $clock = [Diagnostics.Stopwatch]::StartNew()
     do {
         try {
@@ -28,7 +28,7 @@ function Wait-For([scriptblock]$Probe, [int]$Seconds = 120) {
         } catch { }
         Start-Sleep -Seconds 2
     } while ($clock.Elapsed.TotalSeconds -lt $Seconds)
-    throw 'Readiness deadline exceeded.'
+    throw ("Readiness deadline exceeded at stage '{0}'." -f $Stage)
 }
 
 New-Item -ItemType Directory -Force "$work/keys","$work/logs" | Out-Null
@@ -78,19 +78,27 @@ $headers = @{ Authorization = "Basic $basic" }
 function Proxy([string]$Path) {
     Invoke-RestMethod -Uri "$grafana/api/datasources/proxy/uid/$Path" -Headers $headers -TimeoutSec 5
 }
+function Internal-Get([string]$Uri) {
+    $body = & docker @compose exec -T prometheus wget -qO- $Uri 2>$null
+    if ($LASTEXITCODE -ne 0) { throw 'Private monitoring query failed.' }
+    $body | ConvertFrom-Json
+}
 function Prom([string]$Query) {
     $encoded = [uri]::EscapeDataString($Query)
-    (Proxy "teamai-prometheus/api/v1/query?query=$encoded").data.result
+    (Internal-Get "http://127.0.0.1:9090/api/v1/query?query=$encoded").data.result
 }
 
 try {
     Native docker ($compose + @('config','--quiet'))
     Native docker ($compose + @('up','-d','--no-build'))
-    $null = Wait-For { (Prom 'sum(up{job=~"backend|ml"})').value[1] -eq '2' } 180
+    $null = Wait-For 'Prometheus targets' { (Prom 'sum(up{job=~"backend|ml"})').value[1] -eq '2' } 180
+    $null = Wait-For 'Grafana authenticated datasource' {
+        (Proxy 'teamai-prometheus/api/v1/query?query=up').status -eq 'success'
+    }
     $response = Invoke-WebRequest "$backend/api/v1/users/me" -SkipHttpErrorCheck -TimeoutSec 10
     if ($response.StatusCode -ne 401) { throw 'Expected an unauthorized response.' }
     $correlation = $response.Headers['X-Correlation-ID'][0]
-    $line = Wait-For {
+    $line = Wait-For 'correlated backend log in Loki' {
         $filter = [uri]::EscapeDataString(('{service="backend"} |= "' + $correlation + '"'))
         $result = Proxy "teamai-loki/loki/api/v1/query_range?query=$filter&limit=5"
         @($result.data.result | ForEach-Object { $_.values } | ForEach-Object { $_ } |
@@ -113,12 +121,13 @@ with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/predic
         & docker @compose exec -T ml-inference python -c $payload
     if ($LASTEXITCODE -ne 0) { throw 'Archived ML inference failed.' }
     $prediction = $result | ConvertFrom-Json
-    $null = Wait-For { (Prom 'sum(teamai_ml_inference_duration_seconds_count{status="200"})').value[1] -ge 1 }
-    $null = Wait-For { (Proxy ('teamai-loki/loki/api/v1/query_range?limit=1&query=' +
+    $null = Wait-For 'ML prediction histogram' { (Prom 'sum(teamai_ml_inference_duration_seconds_count{status="200"})').value[1] -ge 1 }
+    $null = Wait-For 'ML prediction log in Loki' { (Proxy ('teamai-loki/loki/api/v1/query_range?limit=1&query=' +
             [uri]::EscapeDataString('{service="ml"} |= "ml_prediction"'))).data.result.Count -gt 0 }
-    $null = Wait-For {
-        if ($record.traceId) { (Proxy "teamai-tempo/api/traces/$($record.traceId)").batches.Count -gt 0 }
-        else { (Proxy 'teamai-tempo/api/search?limit=10').traces.Count -gt 0 }
+    if (!$record.traceId) { throw 'The backend request log has no trace ID.' }
+    $null = Wait-For 'matching Tempo trace' {
+        $trace = Proxy "teamai-tempo/api/traces/$($record.traceId)"
+        $trace.batches.Count -gt 0
     }
     $dashboards = Invoke-RestMethod "$grafana/api/search?type=dash-db" -Headers $headers -TimeoutSec 10
     if (@($dashboards).Count -lt 5) { throw 'Expected five provisioned dashboards.' }
@@ -131,6 +140,22 @@ with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/predic
         mlPrediction = $prediction
         grafanaDashboards = @($dashboards).Count
     } | ConvertTo-Json | Tee-Object "$work/smoke-result.json"
+} catch {
+    $message = $_.Exception.Message
+    $reason = if ($message -like "Readiness deadline exceeded at stage*") { $message }
+        else { $_.Exception.GetType().Name }
+    $summary = [ordered]@{ failedStage = $reason }
+    try {
+        $summary.targets = @((Internal-Get 'http://127.0.0.1:9090/api/v1/targets').data.activeTargets |
+            ForEach-Object {
+                $errorClass = if ($_.lastError -match 'status code (\d{3})') { "HTTP $($Matches[1])" }
+                elseif ($_.lastError -match 'connection refused|deadline exceeded|no such host') { $Matches[0] }
+                elseif ($_.lastError) { "scrape error" } else { "" }
+                @{ job = $_.labels.job; health = $_.health; errorClass = $errorClass }
+            })
+    } catch { $summary.targets = @() }
+    $summary | ConvertTo-Json -Depth 4 | Tee-Object "$work/smoke-diagnostic.json"
+    throw "Monitoring smoke failed. See the sanitized stage diagnostic."
 } finally {
     if (!$LeaveRunning) { Native docker ($compose + @('stop')) }
 }

@@ -69,7 +69,7 @@ tasks.named('jacocoTestCoverageVerification') {
 
 tasks.register('jacocoBusinessCoverageVerification', JacocoCoverageVerification) {
     dependsOn test
-    executionData tasks.named('test')
+    executionData.from(layout.buildDirectory.file('jacoco/test.exec'))
     classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching {
         ['core', 'operations', 'planning', 'github', 'memory', 'ai', 'analytics'].each {
             include "com/teamai/orchestrator/${it}/**"
