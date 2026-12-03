@@ -212,6 +212,8 @@ For detailed design and evidence, see:
 
 ## Testing and Reproducibility
 
+The [manual testing runbook](docs/testing/manual-testing/README.md) covers the local frontend demo. It links the diploma test design, manual cases, exploratory sessions and execution report template.
+
 Specification import is implemented under `planning/` on the existing `specifications` table (migration 004; grants 011).
 POST `/api/v1/projects/{projectId}/specifications` accepts `multipart/form-data` with one required `file` (UTF-8 TXT or
 text-layer PDF) and one required UTF-8 `title` field. The original filename comes from the file part; query parameters and
@@ -305,8 +307,11 @@ For an **isolated** database-initialization check, the repository includes `comp
 ## Project Status
 
 **Active diploma development — not production-ready.** The database and deployment foundation is in place. REST APIs, application services, GitHub integration workflows, AI-assisted features, the trainable ML component, and the frontend remain areas of ongoing development.
+<<<<<<< HEAD
+=======
 See [Shared Project Memory and ADRs](docs/architecture/Memory_ADR_MVP.md) for source snapshots, proposal versioning, indexing and retrieval. The default runtime saves knowledge as pending until an embedding provider is configured.
 
 See [Conflict checks, ADR review and private assistant](docs/architecture/Conflict_Assistant_MVP.md) for operation semantics and [generative OpenAI configuration](docs/architecture/Generative_LLM_Integration.md) for decomposition, chat and optional conflict explanations.
 
 The optional EXP-15 Compose profile serves frozen conflict inference on the private network. See the [ML deployment and verification guide](ml/README.md).
+>>>>>>> origin/develop
