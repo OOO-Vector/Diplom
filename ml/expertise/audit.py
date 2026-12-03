@@ -117,8 +117,22 @@ def verify(release_path, dataset_path):
             for split in ("test", "challenge")
         }
         exp14_ids = {row["id"] for row in csv_rows(release.read("research/EXP-14/error_analysis.csv"))}
-        return {"release_files_verified": len(entries), "splits": counts, "metrics": evaluation,
-                "exp14_error_export_id_overlap": {split: len(exp14_ids & corpus[split].keys()) for split in SPLITS}}
+        return {
+            "release_files_verified": len(entries),
+            "dataset_archive_sha256": DATASET_SHA,
+            "dataset_manifest_sha256": hashlib.sha256(release.read("research/dataset_manifest.json")).hexdigest(),
+            "checks_passed_for_all_splits": [
+                "split checksum, row count, label distribution and group count",
+                "unique pair IDs and required input and source fields",
+                "unique normalized unordered pairs with context and consistent labels",
+                "disjoint scenario groups and normalized pairs across splits",
+                "one provenance row per pair with matching split and group",
+            ],
+            "splits": counts,
+            "recomputed_metrics_from_archived_scores": evaluation,
+            "exp14_error_export_id_overlap": {split: len(exp14_ids & corpus[split].keys()) for split in SPLITS},
+        }
+
 
 
 if __name__ == "__main__":
