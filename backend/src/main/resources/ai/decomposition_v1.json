@@ -1,0 +1,93 @@
+{
+  "type": "object",
+  "properties": {
+    "tasks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "epic",
+              "story",
+              "task"
+            ]
+          },
+          "parentId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "acceptanceCriteria": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priority": {
+            "type": "integer"
+          },
+          "sortOrder": {
+            "type": "integer"
+          },
+          "requirementReferences": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "parentId",
+          "title",
+          "description",
+          "acceptanceCriteria",
+          "priority",
+          "sortOrder",
+          "requirementReferences"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "blockingId": {
+            "type": "string"
+          },
+          "blockedId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "blockingId",
+          "blockedId"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "tasks",
+    "dependencies"
+  ],
+  "additionalProperties": false
+}

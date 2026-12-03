@@ -201,7 +201,7 @@ Run the backend quality pipeline with Docker. MemorySchemaTests upgrades populat
 
 ## Conflict, ADR review and assistant
 
-ConflictAssistantTests exercises the production API, PostgreSQL, pgvector and durable workers with isolated providers. Contract checks cover responses and historical citations. ConflictChatSchemaTests verifies populated 020 upgrade and database constraints. ConflictAssistantUnavailableTests verifies the provider-free runtime. Run clean check bootJar with Docker to reproduce the pipeline. Provider fixtures do not measure live inference quality or preprocessing parity.
+ConflictAssistantTests exercises the production API, PostgreSQL, pgvector and durable workers with isolated providers. Contract checks cover responses and historical citations. ConflictChatSchemaTests verifies populated 020 upgrade and database constraints. ConflictAssistantUnavailableTests verifies the provider-free runtime. Run clean check bootJar with Docker to reproduce the pipeline. Provider fixtures do not measure live inference quality or preprocessing parity. `OpenAiResponsesTests` checks activation, exact structured requests, maximum-size specification transport, malformed, incomplete and refused output, usage, timeouts, overload and adversarial citations on an isolated HTTP server. The separate [generative live smoke](GENERATIVE_LLM_LIVE_E2E_REPORT.md) uses disposable data and bounded production calls.
 
 ## Frozen EXP-15 release
 

@@ -20,7 +20,7 @@ final class WorkflowEvidence {
     }
 
     static List<AiProviders.Passage> input(List<ContextEngine.Passage> passages) {
-        return passages.stream().map(p->new AiProviders.Passage(p.chunkId(),p.excerpt())).toList();
+        return passages.stream().map(p->new AiProviders.Passage(p.chunkId(),p.excerpt(),p.sourceType())).toList();
     }
 
     static List<ContextEngine.Passage> selected(List<UUID> ids,List<ContextEngine.Passage> supplied) {

@@ -26,7 +26,7 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 | Registration, login, JWT, current user, refresh rotation/replay and logout | CORE-02–04 merged |
 | Project CRUD, scoped membership and ownership transfer | Implemented on the existing schema |
 | Backlog graph, approval and task workflow | Implemented with durable history and revision preconditions |
-| AI decomposition | Durable workflow verified with test providers. Production requests return 503 until a provider is configured |
+| AI decomposition | Optional GPT-6 Luna provider generates validated drafts. Owner review remains separate |
 | GitHub App connection, publication, reconciliation and webhooks | Backend implemented and HTTP-fixture verified. Live installation verification pending |
 | Project-memory services | Planned |
 | Specification import and immutable version history | Implemented for UTF-8 TXT and text-layer PDF |
@@ -45,7 +45,7 @@ The backend implements Core authentication, project and membership endpoints, an
 | Database migrations | Liquibase |
 | Local infrastructure | Docker Compose |
 | Architecture | Modular monolith (planned application structure) |
-| Frontend, AI/LLM provider, ML implementation | To be finalized and implemented |
+| Generative OpenAI and frozen EXP-15 inference | Available through explicitly enabled providers |
 
 ## Repository Structure
 
@@ -303,6 +303,6 @@ For an **isolated** database-initialization check, the repository includes `comp
 **Active diploma development — not production-ready.** The database and deployment foundation is in place. REST APIs, application services, GitHub integration workflows, AI-assisted features, the trainable ML component, and the frontend remain areas of ongoing development.
 See [Shared Project Memory and ADRs](docs/architecture/Memory_ADR_MVP.md) for source snapshots, proposal versioning, indexing and retrieval. The default runtime saves knowledge as pending until an embedding provider is configured.
 
-See [Conflict checks, ADR review and private assistant](docs/architecture/Conflict_Assistant_MVP.md) for provider prerequisites and operation semantics.
+See [Conflict checks, ADR review and private assistant](docs/architecture/Conflict_Assistant_MVP.md) for operation semantics and [generative OpenAI configuration](docs/architecture/Generative_LLM_Integration.md) for decomposition, chat and optional conflict explanations.
 
 The optional EXP-15 Compose profile serves frozen conflict inference on the private network. See the [ML deployment and verification guide](ml/README.md).

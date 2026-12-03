@@ -62,6 +62,8 @@ Stop the isolated services after use. This retains the database volume, cache an
 docker compose --env-file ml/local/teamai-ml-smoke/compose.env --project-name teamai-ml-smoke --profile ml stop
 ```
 
+Use `-RunGenerative -UseCachedNli` for the additional bounded GPT-6 Luna scenarios. See the [provider integration guide](../docs/architecture/Generative_LLM_Integration.md).
+
 Without an authorized key the smoke reports the missing live verification explicitly. Local offline inference, registration and auth provide separate evidence.
 
 The [completed live EXP-15 smoke report](evaluation/LIVE_E2E_REPORT.md) records the operation IDs, PostgreSQL evidence, model identity and measured token usage.

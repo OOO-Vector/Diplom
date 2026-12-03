@@ -5,9 +5,11 @@ param(
     [ValidateRange(1024, 65535)][int]$BackendPort = 18082,
     [ValidateRange(1024, 65535)][int]$PostgresPort = 15434,
     [switch]$UseCachedNli,
-    [switch]$RunLive
+    [switch]$RunLive,
+    [switch]$RunGenerative
 )
 $ErrorActionPreference = 'Stop'
+if ($RunGenerative) { $RunLive = $true }
 if ($RunLive -and [string]::IsNullOrWhiteSpace($env:OPENAI_API_KEY)) {
     throw 'Set OPENAI_API_KEY in this PowerShell process before explicitly requesting -RunLive.'
 }
@@ -17,7 +19,7 @@ function RunNative([string]$Program, [string[]]$CommandArgs) {
     if ($LASTEXITCODE -ne 0) { throw "$Program exited with code $LASTEXITCODE." }
 }
 
-function Api([string]$Method, [string]$Path, [hashtable]$Headers = @{}, [hashtable]$Data) {
+function Api([string]$Method, [string]$Path, [hashtable]$Headers = @{}, [hashtable]$Data, [Net.Http.MultipartFormDataContent]$Multipart) {
     if (!$Path.StartsWith('/api/v1/') -or $Path.StartsWith('//')) { throw 'Expected a local API path.' }
     $options = @{
         Uri = "$base$Path"; Method = $Method; Headers = $Headers; TimeoutSec = 10
@@ -27,6 +29,7 @@ function Api([string]$Method, [string]$Path, [hashtable]$Headers = @{}, [hashtab
         $options.ContentType = 'application/json; charset=utf-8'
         $options.Body = $Data | ConvertTo-Json -Depth 10 -Compress
     }
+    if ($null -ne $Multipart) { $options.Body = $Multipart }
     $response = Invoke-WebRequest @options
     if ([int]$response.StatusCode -ge 400) {
         $problem = $response.Content | ConvertFrom-Json
@@ -81,7 +84,22 @@ function AwaitIndex([string]$ProjectPath, [string]$VersionId) {
 Push-Location (Split-Path -Parent $PSScriptRoot)
 $previousEmbedding = $env:TEAMAI_EMBEDDING_ENABLED
 $previousJar = $env:BACKEND_JAR
+$liveSettings = @{
+    TEAMAI_LLM_ENABLED='true'; TEAMAI_LLM_DECOMPOSITION_ENABLED='true'; TEAMAI_LLM_ASSISTANT_ENABLED='true'
+    TEAMAI_LLM_EXPLANATION_ENABLED='true'; TEAMAI_LLM_MODEL='gpt-6-luna'; TEAMAI_LLM_REASONING_EFFORT='none'
+    TEAMAI_LLM_DECOMPOSITION_INPUT_BYTES='8000'; TEAMAI_LLM_DECOMPOSITION_OUTPUT_TOKENS='4000'
+    TEAMAI_LLM_ASSISTANT_INPUT_BYTES='8000'; TEAMAI_LLM_ASSISTANT_OUTPUT_TOKENS='800'
+    TEAMAI_LLM_EXPLANATION_INPUT_BYTES='16000'; TEAMAI_LLM_EXPLANATION_OUTPUT_TOKENS='800'
+    TEAMAI_OPERATIONS_MAX_ATTEMPTS='1'
+}
+$previousSettings = @{}
 try {
+    if ($RunGenerative) {
+        foreach ($name in $liveSettings.Keys) {
+            $previousSettings[$name] = [Environment]::GetEnvironmentVariable($name,'Process')
+            [Environment]::SetEnvironmentVariable($name,$liveSettings[$name],'Process')
+        }
+    }
     $local = Join-Path $PSScriptRoot "local/$Project"
     $keys = Join-Path $local 'keys'
     New-Item -ItemType Directory -Force $keys | Out-Null
@@ -195,7 +213,7 @@ try {
     $firstCheck = (Api GET $firstOp.result $bearer).Data
     if ($firstCheck.result -ne 'insufficient_context') { throw 'Expected an empty approved ADR set.' }
     $decision = Api GET "$projectPath/decisions/$($first.Data.decisionId)" $bearer
-    $null = Api POST "$firstPath/reviews" (Idempotent @{'If-Match' = [string]$decision.Headers.ETag[0]}) @{
+    $approvedAdrReview = Api POST "$firstPath/reviews" (Idempotent @{'If-Match' = [string]$decision.Headers.ETag[0]}) @{
         outcome = 'approve'; conflictCheckId = $firstCheck.id; acknowledgeInsufficientContext = $true
     }
     AwaitIndex $projectPath $first.Data.id
@@ -211,8 +229,12 @@ try {
     if ($check.result -notin @('possible_conflict','no_conflict') -or $check.freshness -ne 'current' -or
         @($check.evidence).Count -ne 1 -or $pair.versionId -ne $first.Data.id -or
         $pair.modelVersion -ne '2cf3734af56d1ce76156' -or $pair.featureSchemaVersion -ne 'semantic-interaction-301-v1' -or
-        $pair.threshold -ne 0.36858537793159485 -or $op.inputTokens -le 0 -or $null -ne $op.outputTokens) {
+        $pair.threshold -ne 0.36858537793159485 -or $op.inputTokens -le 0 -or (!$RunGenerative -and $null -ne $op.outputTokens)) {
         throw 'Live result did not have the expected frozen identity, evidence or reported token usage.'
+    }
+    if ($RunGenerative) {
+        . (Join-Path $PSScriptRoot 'generative-smoke.ps1')
+        return
     }
     [pscustomobject]@{
         operationId = $op.id; checkId = $check.id; result = $check.result; evidenceVersionId = $pair.versionId
@@ -220,6 +242,7 @@ try {
         outputTokens = $op.outputTokens; explanationStatus = $check.explanationStatus
     }
 } finally {
+    foreach ($name in $previousSettings.Keys) { [Environment]::SetEnvironmentVariable($name,$previousSettings[$name],'Process') }
     $env:TEAMAI_EMBEDDING_ENABLED = $previousEmbedding
     $env:BACKEND_JAR = $previousJar
     Pop-Location

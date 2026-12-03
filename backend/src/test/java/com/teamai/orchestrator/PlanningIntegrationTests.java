@@ -38,7 +38,7 @@ class PlanningIntegrationTests extends ProjectApiTestSupport {
     @TestConfiguration(proxyBeanMethods = false)
     static class FixtureConfiguration {
         @Bean AiProviders.DecompositionProvider decompositionFixture() {
-            return (spec, budget) -> {
+            return (spec, budget, usage) -> {
                 budget.check();
                 if (spec.text().equals("fixture-timeout")) throw new AiProviders.Failure(AiProviders.Reason.TIMEOUT);
                 boolean invalid = spec.text().equals("fixture-invalid");
@@ -47,6 +47,7 @@ class PlanningIntegrationTests extends ProjectApiTestSupport {
                         node("story","story","epic",0),node("epic","epic",null,0));
                 var edges = new ArrayList<>(List.of(new AiProviders.Edge("a","b")));
                 if (invalid) edges.add(new AiProviders.Edge("b","a"));
+                usage.record(21,13);
                 return new AiProviders.Result<>(new AiProviders.Decomposition(tasks,edges),"fixture","fixture-v1",21,13);
             };
         }

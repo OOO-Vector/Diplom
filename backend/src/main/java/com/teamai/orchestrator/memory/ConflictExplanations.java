@@ -38,8 +38,8 @@ class ConflictExplanations {
     }
 
     ConflictRecords.Explanation explain(AiProviders.DecisionStatement proposal,String outcome,
-                                        List<ContextEngine.Passage> passages,Deadline operation,AiProviders.TokenUsage usage) {
-        if (passages.isEmpty()) return new ConflictRecords.Explanation("not_applicable",null,null);
+                                        List<ConflictRecords.Pair> comparisons,Deadline operation,AiProviders.TokenUsage usage) {
+        if (comparisons.isEmpty()) return new ConflictRecords.Explanation("not_applicable",null,null);
         if (provider.isEmpty()) return failure(FailureCode.PROVIDER_UNAVAILABLE);
         // Keep time for the handler to hand the classification back to the fenced settlement.
         long allotted=Math.min(timeout.toNanos(),operation.remaining().minusSeconds(1).toNanos());
@@ -47,14 +47,18 @@ class ConflictExplanations {
         var deadline=new Deadline(System.nanoTime()+allotted);
         AiProviders.Budget bounded=deadline::remaining;
         try {
+            var passages=comparisons.stream().map(ConflictRecords.Pair::passage).toList();
+            var evidence=new AiProviders.ConflictEvidence(proposal.decision(),outcome,comparisons.stream()
+                    .map(pair->new AiProviders.ConflictComparison(pair.approved().content().decision(),
+                            new AiProviders.Passage(pair.passage().chunkId(),pair.passage().excerpt()),
+                            pair.prediction().predictedClass(),pair.prediction().score(),pair.prediction().threshold()))
+                    .toList());
             var future=executor.submit(()->{
                 bounded.check();
-                return provider.orElseThrow().explain(
-                        new AiProviders.ConflictEvidence(proposal.decision(),outcome,WorkflowEvidence.input(passages)),bounded);
+                return provider.orElseThrow().explain(evidence,bounded,usage);
             });
             try {
                 var response=future.get(deadline.remaining().toNanos(),TimeUnit.NANOSECONDS);
-                usage.record(response);
                 bounded.check();
                 if (response==null || response.value()==null) throw WorkflowEvidence.invalid();
                 MemoryRequests.validateText(response.value().text(),12000);

@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "properties": {
+    "text": {
+      "type": "string"
+    },
+    "insufficientContext": {
+      "type": "boolean"
+    },
+    "evidenceIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "text",
+    "insufficientContext",
+    "evidenceIds"
+  ],
+  "additionalProperties": false
+}

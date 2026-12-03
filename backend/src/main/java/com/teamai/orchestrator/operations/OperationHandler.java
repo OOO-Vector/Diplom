@@ -1,5 +1,7 @@
 package com.teamai.orchestrator.operations;
 
+import com.teamai.orchestrator.ai.AiProviders;
+
 import java.time.Duration;
 import java.util.Objects;
 import java.util.UUID;
@@ -48,25 +50,37 @@ public interface OperationHandler {
     record Work(UUID id, UUID project, UUID actor, Input input, long attempt, Deadline deadline, Usage usage) {}
 
     /** One execution attempt's provider-reported subtotals, including work before a classified failure. */
-    final class Usage {
+    final class Usage implements AiProviders.TokenUsage {
         private Integer input;
         private Integer output;
+        private String provider;
+        private String model;
+
+        @Override public void record(Integer input, Integer output) { add(input,output); }
+
+        @Override public synchronized void identify(String provider, String model) {
+            if (Result.validIdentity(provider,80) && Result.validIdentity(model,100)) {
+                this.provider=provider;
+                this.model=model;
+            }
+        }
 
         public synchronized void add(Integer inputTokens, Integer outputTokens) {
             input = sum(input, inputTokens);
             output = sum(output, outputTokens);
         }
 
-        synchronized Counts snapshot() { return new Counts(input, output); }
+        synchronized Counts snapshot() { return new Counts(input, output, provider, model); }
 
         private static Integer sum(Integer current, Integer reported) {
             if (reported == null || reported < 0) return current;
             return current == null ? reported : Math.addExact(current, reported);
         }
 
-        record Counts(Integer input, Integer output) {
+        record Counts(Integer input, Integer output, String provider, String model) {
             Counts plus(Result result) {
-                return new Counts(sum(input,result.inputTokens()),sum(output,result.outputTokens()));
+                return new Counts(sum(input,result.inputTokens()),sum(output,result.outputTokens()),
+                        provider==null?result.provider():provider,model==null?result.model():model);
             }
         }
     }

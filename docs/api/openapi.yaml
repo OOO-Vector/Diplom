@@ -2424,7 +2424,7 @@ paths:
       description: "Queue generation from this immutable specification version. Successful validation creates a new draft and leaves prior backlogs intact. Returns 503 until a production provider is configured."
       security:
         - bearerAuth: []
-      x-implementation-status: "PLANNED"
+      x-implementation-status: "IMPLEMENTED"
       x-provider-required: true
       x-requirements: ["FR-DEC-004","FR-DEC-005","FR-DEC-006","FR-DEC-007","FR-DEC-010","FR-DEC-011","FR-DEC-012","FR-DEC-016","FR-AGT-001","FR-AGT-002","FR-AGT-003","FR-AGT-004","FR-AGT-005","FR-AGT-006","FR-AGT-007"]
       x-roles: ["owner","member"]
@@ -3662,7 +3662,7 @@ paths:
       description: "Retry a failed index or build a new generation of a source version. Keep historical chunk IDs resolvable. Only eligible versions may enter active retrieval. Returns 503 until an embedding provider is configured."
       security:
         - bearerAuth: []
-      x-implementation-status: "PLANNED"
+      x-implementation-status: "IMPLEMENTED"
       x-provider-required: true
       x-requirements: ["FR-MEM-003","FR-MEM-004","FR-MEM-005","FR-MEM-006","FR-MEM-012","FR-MEM-013","FR-MEM-014","FR-MEM-015"]
       x-roles: ["owner","member"]
@@ -4101,7 +4101,7 @@ paths:
       description: "Check this exact proposal against current eligible approved versions. A genuinely empty eligible set produces insufficient_context. Incomplete evidence, failed embeddings or failed inference produce a failed operation. A compatible provider and registered model are required."
       security:
         - bearerAuth: []
-      x-implementation-status: "PLANNED"
+      x-implementation-status: "IMPLEMENTED"
       x-provider-required: true
       x-requirements: ["FR-CON-001","FR-CON-002","FR-CON-003","FR-CON-004","FR-CON-005","FR-CON-006","FR-CON-010","FR-CON-011"]
       x-roles: ["owner","member"]
@@ -4420,7 +4420,7 @@ paths:
       description: "Persist a question and enqueue its answer in one transaction. When sourceIds is present, restrict to those active project sources. At most one unfinished answer per session. Retry through the failed operation without inserting another question."
       security:
         - bearerAuth: []
-      x-implementation-status: "PLANNED"
+      x-implementation-status: "IMPLEMENTED"
       x-provider-required: true
       x-requirements: ["FR-CHAT-001","FR-CHAT-002","FR-CHAT-003","FR-CHAT-004","FR-CHAT-005","FR-CHAT-006","FR-CHAT-007","FR-CHAT-008","FR-CE-01"]
       x-roles: ["session_owner"]
@@ -5333,13 +5333,13 @@ components:
           format: "int64"
           minimum: 0
           nullable: true
-          description: "Reported input-token subtotal for the operation. For conflict checks and chat, includes available provider usage across settled attempts. Null when unreported."
+          description: "Reported input-token subtotal for the operation. For generation, conflict checks and chat, includes available provider usage across settled attempts. Null when unreported."
         outputTokens:
           type: "integer"
           format: "int64"
           minimum: 0
           nullable: true
-          description: "Reported output-token subtotal for the operation. For conflict checks and chat, includes available provider usage across settled attempts. Null when unreported."
+          description: "Reported output-token subtotal for the operation. For generation, conflict checks and chat, includes available provider usage across settled attempts. Null when unreported."
         provider:
           type: "string"
           minLength: 1

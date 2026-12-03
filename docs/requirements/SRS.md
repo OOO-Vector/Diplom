@@ -668,7 +668,7 @@ The published OpenAPI specification will contain HTTP methods, schemas, field li
 
 ### 8.3 Backend ↔ OpenAI API
 
-Agreed providers: OpenAI API; GPT-6 Luna (`gpt-6-luna`); `text-embedding-3-small`. The EXP-15 embedding adapter uses the existing Java HTTP approach for exact ordering, deadline and usage handling. Spring AI 2.0.x remains the recorded candidate for generative integration. This is the team's choice, not confirmation of actual model availability, API ID or compatibility of specific versions in the working environment. Dependency version, API mode and structured output serialisation are verified through a small spike (DEC-10); model IDs are configurable.
+Agreed providers: OpenAI API; GPT-6 Luna (`gpt-6-luna`); `text-embedding-3-small`. The OpenAI adapters use the existing bounded Java 21 HTTP transport. GPT-6 Luna availability was confirmed for the configured project. DEC-10-R1 records the Responses API and strict structured-output design used by the generative components. Model IDs remain configurable.
 
 LLM operations: decomposition (schema-bound task proposal), grounded assistant (answer + references), conflict explanation (based on specific comparisons and evidence). Embedding generation is a separate operation. Proposed Java port contract `LlmProvider` / `EmbeddingProvider`: input (operation type, validated instructions, bounded context, model config), output (typed result, model/provider ID, available usage/duration, error). The module has no authority to approve backlogs or publish GitHub Issues directly.
 
@@ -843,7 +843,7 @@ Existing SQL enum values shown exactly; permitted transitions below are agreed a
 | Architecture | Spring Boot Modular Monolith | Agreed |
 | Database | PostgreSQL 16, pgvector (0.8.7 observed), Liquibase | Existing verified schema foundation |
 | Frontend | React + TypeScript | Agreed stack baseline §11.4; implementation details by colleague |
-| LLM | OpenAI API, GPT-6 Luna (`gpt-6-luna`), Spring AI 2.0.x | Agreed, spike needed |
+| LLM | OpenAI Responses API, GPT-6 Luna (`gpt-6-luna`), bounded Java 21 HTTP adapter | Implemented behind configuration; see DEC-10-R1 |
 | Embeddings | `text-embedding-3-small`; RAG + PostgreSQL/pgvector | Agreed; tuning pending |
 | ML | Own MLP conflict classifier (PyTorch) and Logistic Regression baseline (Scikit-learn) | Agreed; not yet trained |
 | ML training | Google Colab/Jupyter or compatible local Python, notebooks + reproducible dependencies | Agreed approach |
@@ -904,7 +904,8 @@ Two students and fixed academic period (BA: early January 2027; exact final dead
 | DEC-07 | Epic → Story (optional) → Task → Subtask (task nested under task); epic → task is allowed. No cycles or multiple parents; priority 1–5. Draft editable; approved changes invalidate approval; published structure frozen for MVP. |
 | DEC-08 | Immutable ADR content versions, ≤1 accepted version per decision, superseded retained; current approved versions in RAG. text-embedding-3-small 1536, cosine, chunk 500 tokens / overlap 100, Top-K 5, exact vector search initially. Index readiness and model/version checks; tuning on labelled pilot before holdout. |
 | DEC-09 | Check each proposal before approval; possible_conflict/no_conflict/insufficient_context. Owner can acknowledge insufficient context; override requires written rationale. Provider outage blocks successful check; stale context requires recheck. |
-| DEC-10 | Spring AI, Java agent components + PostgreSQL durable outbox, Spring Scheduler and bounded worker pool; REST/OpenAPI, Problem Details, status polling. SSE optional; no Kafka/RabbitMQ/Redis required. |
+| DEC-10 | Original choice of Spring AI with Java components, PostgreSQL durable outbox, Spring Scheduler, bounded worker pool, REST/OpenAPI, Problem Details and status polling. |
+| DEC-10-R1 | Use OpenAI Responses API with native strict JSON Schema over the existing bounded Java 21 HTTP transport. Spring AI 2.0.2 lacks the Responses adapter and the 2.1 line is built on Spring Boot 4.2. Preserve existing orchestration, human approval and usage reporting. See the [provider integration](../architecture/Generative_LLM_Integration.md). |
 | DEC-11 | React/TypeScript, Vite, React Router, TanStack Query, Zustand if needed, React Hook Form, Zod, Recharts; English UI, desktop first. Detailed UX/frontend architecture by colleague (reserved sections). |
 | DEC-12 | p95 REST CRUD ≤500 ms; core UI CRUD ≤2 s; 20 concurrent active users; p95 SQL vector retrieval ≤500 ms excluding embedding call; analytics freshness ≤5 s; 3–5 usability participants target; 100% defined access/provenance tests; ≥70% core backend line coverage. |
 | DEC-13 (original experiment design) | English labelled pairs, target 2,000 reviewed examples; group split 70/15/15; feature dimension 6145; MLP 128/64 ReLU, dropout 0.2, Adam lr 0.001, batch 32, BCEWithLogitsLoss, ≤100 epochs with early stopping. Starting parameters, tune on validation; Accuracy ≥.85, Recall ≥.85, F1 ≥.80, Precision ≥.80 target; p95 CPU inference ≤200 ms for prepared features. Google Colab training, FastAPI REST CPU inference. |
@@ -1131,7 +1132,7 @@ The detailed, status-aware joint backlog (including the completed/reported datab
 - `Diplom-develop (4).zip` — static implementation snapshot: `backend/build.gradle`, `application.properties`, Liquibase changes 001–012, database schema exports and SQL, `database/docs/Database_Test_Report.md`, `database/README.md`. Archive is not the final implementation or live repository state.
 - Team discussion, 17.11.2026 — explicitly selected OpenAI API, GPT-6 Luna, Spring AI 2.0.x, embeddings, RAG, pgvector, own MLP, Logistic Regression baseline, PyTorch/Scikit-learn, FastAPI REST, Spring Boot orchestration, optional MCP, Docker Compose, Colab for ML training. All sixteen decision groups and proposed database improvements approved by Team Lead in follow-up; actual implementation and colleague/supervisor sign-off remain distinct.
 - OpenAI, [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna), [text-embedding-3-small](https://developers.openai.com/api/docs/models/text-embedding-3-small), [Embeddings guide](https://developers.openai.com/api/docs/guides/embeddings), reference for implementation verification.
-- Spring, [Spring AI Getting Started](https://docs.spring.io/spring-ai/reference/getting-started.html), reference for version compatibility spike; integration not executed.
+- Spring, [Spring AI Getting Started](https://docs.spring.io/spring-ai/reference/getting-started.html), reference evaluated during the DEC-10-R1 compatibility spike.
 
 ### 19.2 Related repository documentation
 

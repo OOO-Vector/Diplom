@@ -31,6 +31,8 @@ public final class AiProviders {
         /** Report each provider response once, with null for an unreported direction. */
         void record(Integer input, Integer output);
 
+        default void identify(String provider, String model) {}
+
         default void record(Result<?> result) {
             if (result != null) record(result.inputTokens(), result.outputTokens());
         }
@@ -53,7 +55,7 @@ public final class AiProviders {
 
     @FunctionalInterface
     public interface DecompositionProvider {
-        Result<Decomposition> generate(Specification specification, Budget budget) throws Failure;
+        Result<Decomposition> generate(Specification specification, Budget budget, TokenUsage usage) throws Failure;
     }
 
     public record Specification(UUID id, int version, String title, String text) {}
@@ -96,9 +98,11 @@ public final class AiProviders {
 
     @FunctionalInterface
     public interface AssistantProvider {
-        Result<Answer> answer(Question question, Budget budget) throws Failure;
+        Result<Answer> answer(Question question, Budget budget, TokenUsage usage) throws Failure;
     }
-    public record Passage(UUID id, String text) {}
+    public record Passage(UUID id, String text, String sourceType) {
+        public Passage(UUID id,String text) { this(id,text,"decision"); }
+    }
     public record ConversationTurn(String sender,String text) {}
     public record Question(String text,List<ConversationTurn> history,List<Passage> passages,
                            String evidenceStatus,int missingVersions) {}
@@ -134,8 +138,12 @@ public final class AiProviders {
 
     @FunctionalInterface
     public interface ConflictExplanationProvider {
-        Result<Explanation> explain(ConflictEvidence evidence, Budget budget) throws Failure;
+        Result<Explanation> explain(ConflictEvidence evidence, Budget budget, TokenUsage usage) throws Failure;
     }
-    public record ConflictEvidence(String left, String right, List<Passage> evidence) {}
+    public record ConflictComparison(String approvedDecision, Passage evidence, String predictedClass,
+                                     double score, double threshold) {}
+    public record ConflictEvidence(String proposedDecision, String outcome, List<ConflictComparison> comparisons) {
+        public List<Passage> evidence() { return comparisons.stream().map(ConflictComparison::evidence).toList(); }
+    }
     public record Explanation(String text, List<UUID> evidenceIds) {}
 }

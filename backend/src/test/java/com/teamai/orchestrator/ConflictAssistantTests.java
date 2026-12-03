@@ -75,16 +75,17 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
             };
         }
         @Bean AiProviders.ConflictExplanationProvider workflowExplanation(Control c) {
-            return (input,budget)->{
+            return (input,budget,usage)->{
                 budget.check();
                 c.onExplanation.run();
                 if (c.explanationUnavailable) throw new AiProviders.Failure(AiProviders.Reason.UNAVAILABLE);
                 var cite=c.badExplanationCitation?UUID.randomUUID():input.evidence().getFirst().id();
+                usage.record(3,2);
                 return new AiProviders.Result<>(new AiProviders.Explanation("Fixture explanation",List.of(cite)),"fixture","fixture-v1",3,2);
             };
         }
         @Bean AiProviders.AssistantProvider workflowAssistant(Control c) {
-            return (question,budget)->{
+            return (question,budget,usage)->{
                 budget.check();
                 c.assistantCalls.incrementAndGet();
                 c.lastQuestion=question;
@@ -93,6 +94,7 @@ class ConflictAssistantTests extends ProjectApiTestSupport {
                 assertEquals(0,question.missingVersions());
                 assertTrue(question.history().size()<=6);
                 var cite=c.badAnswerCitation?UUID.randomUUID():question.passages().getFirst().id();
+                usage.record(4,2);
                 return new AiProviders.Result<>(new AiProviders.Answer("Fixture answer for "+question.text(),false,List.of(cite)),
                         "fixture","fixture-v1",4,2);
             };

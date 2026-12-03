@@ -50,7 +50,7 @@ class ConflictCheckHandler implements OperationHandler {
         var model=provider.model();
         var binding=records.activeModel(model).orElseThrow(()->new ClassifiedFailure(FailureCode.PROVIDER_UNAVAILABLE));
         AiProviders.Budget budget=work.deadline()::remaining;
-        AiProviders.TokenUsage usage=work.usage()::add;
+        AiProviders.TokenUsage usage=work.usage();
         try {
             provider.checkReady(budget);
             var query=tokens.retrievalQuery(proposed.content().title()+"\n"+proposed.content().decision());
@@ -78,7 +78,8 @@ class ConflictCheckHandler implements OperationHandler {
                 throw new ClassifiedFailure(FailureCode.INDEX_NOT_READY);
             }
             String result=outcome;
-            var explanation=explanations.explain(proposed.content(),result,pack.passages(),work.deadline(),usage);
+            var explanation=explanations.explain(proposed.content(),result,evaluated,work.deadline(),usage);
+
             return new Result(()->records.save(work.project(),input,work.id(),generation,binding,model,result,explanation,evaluated),
                     null,null,evaluated.isEmpty()?null:"ml-inference",evaluated.isEmpty() || model.modelVersion().length()>100
                         ?null:model.modelVersion());
