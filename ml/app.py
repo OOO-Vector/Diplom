@@ -8,6 +8,7 @@ import math
 import os
 from pathlib import Path
 import threading
+from time import perf_counter
 from typing import Annotated
 from uuid import uuid4
 
@@ -18,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StringConstraint
 from model_identity import MODEL, THRESHOLD
 from runtime import production_predictor
 
-LOGGER = logging.getLogger("ml_inference")
+LOGGER = logging.getLogger("uvicorn.error.ml_inference")
 MAX_BYTES = 256 * 1024
 ROOT = Path(__file__).resolve().parent
 Vector = Annotated[list[StrictFloat], Field(min_length=1536, max_length=1536)]
@@ -99,7 +100,10 @@ def create_app(loader=production_predictor, concurrency=None):
             try:
                 app.state.predictor = await asyncio.to_thread(loader, ROOT)
             except Exception:
-                LOGGER.error("ml_startup_failed")
+                LOGGER.error(json.dumps({"event": "ml_startup_failed", "runtimeStatus": "unavailable",
+                                         "modelVersion": MODEL["modelVersion"],
+                                         "featureSchemaVersion": MODEL["featureSchemaVersion"],
+                                         "errorCode": "ML_NOT_READY"}))
 
         startup = asyncio.create_task(initialize())
         try:
@@ -125,31 +129,56 @@ def create_app(loader=production_predictor, concurrency=None):
     @app.post("/predict")
     async def predict(request: Request):
         correlation = str(uuid4())
+        started = perf_counter()
+        input_metadata = {}
+
+        def log_prediction(level, status, **outcome):
+            LOGGER.log(level, json.dumps({
+                "event": "ml_prediction",
+                "correlationId": correlation,
+                "modelVersion": MODEL["modelVersion"],
+                "featureSchemaVersion": MODEL["featureSchemaVersion"],
+                "durationMs": round((perf_counter() - started) * 1000, 3),
+                "runtimeStatus": status,
+                **input_metadata,
+                **outcome,
+            }, allow_nan=False))
+
+        def failure(status, code, title):
+            log_prediction(logging.WARNING, "failed" if status >= 500 else "rejected",
+                           httpStatus=status, errorCode=code)
+            return problem(status, code, title, correlation)
+
         if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
-            return problem(415, "ML_UNSUPPORTED_MEDIA_TYPE", "Expected application/json", correlation)
+            return failure(415, "ML_UNSUPPORTED_MEDIA_TYPE", "Expected application/json")
         try:
             length = request.headers.get("content-length")
             if length is not None and (not length.isascii() or not length.isdecimal() or len(length) > 12):
                 raise ValueError("Invalid length")
             if length is not None and int(length) > MAX_BYTES:
-                return problem(413, "ML_PAYLOAD_TOO_LARGE", "Inference body exceeds its limit", correlation)
+                return failure(413, "ML_PAYLOAD_TOO_LARGE", "Inference body exceeds its limit")
             raw = bytearray()
             async for chunk in request.stream():
                 if len(raw) + len(chunk) > MAX_BYTES:
-                    return problem(413, "ML_PAYLOAD_TOO_LARGE", "Inference body exceeds its limit", correlation)
+                    return failure(413, "ML_PAYLOAD_TOO_LARGE", "Inference body exceeds its limit")
                 raw.extend(chunk)
             obj = json.loads(raw.decode("utf-8"), object_pairs_hook=unique_json, parse_constant=reject_constant)
             pair = Pair.model_validate(obj)
         except (ValueError, ValidationError, RecursionError):
-            return problem(400, "ML_INVALID_INPUT", "Malformed inference request", correlation)
+            return failure(400, "ML_INVALID_INPUT", "Malformed inference request")
 
+        input_metadata.update(
+            decisionALength=len(pair.decisionA), decisionBLength=len(pair.decisionB),
+            projectContextLength=len(pair.projectContext),
+            vectorADimensions=len(pair.vectorA), vectorBDimensions=len(pair.vectorB),
+        )
         predictor = app.state.predictor
         if predictor is None:
-            return problem(503, "ML_NOT_READY", "Compatible model is unavailable", correlation)
+            return failure(503, "ML_NOT_READY", "Compatible model is unavailable")
         if pair.model.model_dump() != MODEL:
-            return problem(409, "ML_MODEL_INCOMPATIBLE", "Model identity is incompatible", correlation)
+            return failure(409, "ML_MODEL_INCOMPATIBLE", "Model identity is incompatible")
         if not app.state.permits.acquire(blocking=False):
-            return problem(429, "ML_BUSY", "Inference capacity is occupied", correlation)
+            return failure(429, "ML_BUSY", "Inference capacity is occupied")
 
         def infer():
             try:
@@ -162,7 +191,7 @@ def create_app(loader=production_predictor, concurrency=None):
             pending = app.state.executor.submit(infer)
         except RuntimeError:
             app.state.permits.release()
-            return problem(503, "ML_NOT_READY", "Inference is stopping", correlation)
+            return failure(503, "ML_NOT_READY", "Inference is stopping")
 
         try:
             # Await the execution without transferring request cancellation to the native computation.
@@ -174,11 +203,13 @@ def create_app(loader=production_predictor, concurrency=None):
                     or result["feature_schema_version"] != MODEL["featureSchemaVersion"]
                     or result["classification"] != expected):
                 raise ValueError("Incompatible model output")
-            return {"model": MODEL, "predictedClass": "conflict" if expected == "possible_conflict" else "no_conflict",
-                    "score": score, "threshold": THRESHOLD}
+            score = float(score)
         except Exception:
-            LOGGER.warning("ml_inference_failed correlation_id=%s", correlation)
-            return problem(500, "ML_INFERENCE_FAILED", "Inference could not be completed", correlation)
+            return failure(500, "ML_INFERENCE_FAILED", "Inference could not be completed")
+        predicted_class = "conflict" if expected == "possible_conflict" else "no_conflict"
+        log_prediction(logging.INFO, "completed", httpStatus=200,
+                       predictionClass=predicted_class, score=score)
+        return {"model": MODEL, "predictedClass": predicted_class, "score": score, "threshold": THRESHOLD}
 
     return app
 

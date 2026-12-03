@@ -20,7 +20,18 @@ jobs:
       - run: docker build --target test -t team-ai-ml-test:exp15 ml
       - name: Artifact integrity, private contract and actual ONNX tests
         run: |
+          mkdir -p ml-coverage
           docker run --rm --network none \
             -e ML_OPENAPI_PATH=/contract/ml-inference.openapi.yaml \
             -v "$PWD/docs/api/ml-inference.openapi.yaml:/contract/ml-inference.openapi.yaml:ro" \
-            team-ai-ml-test:exp15
+            -v "$PWD/ml-coverage:/reports" \
+            team-ai-ml-test:exp15 python -m pytest \
+            --cov=app --cov=runtime --cov=model_identity --cov=preprocessing \
+            --cov-report=term-missing --cov-report=xml:/reports/coverage.xml \
+            --cov-report=html:/reports/html --cov-fail-under=70
+      - name: Upload ML coverage
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-coverage
+          path: ml-coverage/
