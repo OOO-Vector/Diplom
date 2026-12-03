@@ -32,8 +32,12 @@ class OpenAiGenerative {
     @ConditionalOnProperty(prefix="teamai.llm",name="assistant-enabled",havingValue="true")
     AiProviders.AssistantProvider assistantProvider(OpenAiResponses client,Environment env) {
         var limits=limits(env,"assistant",48_000,2_000,20_000);
-        var template=OpenAiResponses.Template.load("assistant_v1");
-        return (question,budget,usage)->GenerativeMemory.answer(client,template,limits,question,budget,usage);
+        var templates=new java.util.EnumMap<AssistantScenario, OpenAiResponses.Template>(AssistantScenario.class);
+        for (var scenario : AssistantScenario.values()) {
+            templates.put(scenario, OpenAiResponses.Template.load(scenario.template(),"assistant_policy_v2","assistant_v1"));
+        }
+        return (question,budget,usage)->GenerativeMemory.answer(
+                client,templates.get(AssistantScenario.select(question.text())),limits,question,budget,usage);
     }
 
     @Bean

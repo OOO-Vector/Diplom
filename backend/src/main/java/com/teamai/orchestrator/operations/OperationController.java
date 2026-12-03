@@ -36,7 +36,8 @@ class OperationController {
                     .location(URI.create(OperationStore.path(project, accepted.id()))).body(accepted);
         } catch (CoreException e) {
             if (e.status() != 429) throw e;
-            return ResponseEntity.status(429).cacheControl(CacheControl.noStore()).header("Retry-After", "1")
+            long retryAfter=e instanceof AssistantRateLimit.Limited limited ? limited.retryAfterSeconds() : 1;
+            return ResponseEntity.status(429).cacheControl(CacheControl.noStore()).header("Retry-After", Long.toString(retryAfter))
                     .contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problems.body(e.status(), e.code(), e.getMessage()));
         }
     }

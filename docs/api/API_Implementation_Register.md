@@ -89,3 +89,5 @@ GitHub exposes ten operations backed by Liquibase 017 and the durable jobs worke
 See [permissions and requirements beyond REST](API_Review.md), [schema gaps](API_Database_Mapping.md) and [resolved or pending decisions](API_Decisions.md).
 
 [Memory and ADR MVP](../architecture/Memory_ADR_MVP.md) implements source and proposal management. Indexing and the internal Context Engine run with an embedding provider. Hitting the explicit indexing route in the default deployment returns the documented 503. Owner review validates settled, fresh evidence. Conflict submission can use the configured EXP-15 and Java embedding providers. Assistant generation and optional explanations can use the configured generative provider. See [Conflict and Assistant MVP](../architecture/Conflict_Assistant_MVP.md).
+
+The assistant's new question and explicit retry routes share a per-user, per-project and instance-wide admission limit. The question and operation still commit together. See the [assistant API guide](../expertise/assistant/USER_GUIDE.md#api-workflow).
