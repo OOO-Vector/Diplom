@@ -1,3 +1,5 @@
 # Runtime verification
 
 The [production smoke](../../../deployment/verify.sh) uses disposable credentials, loopback HTTPS and its own Compose project. It checks API routing, SPA fallback, Actuator concealment, private ports, a database restore and persistence after recreation. Results and case scope are attached to the [CI workflow](../../../.github/workflows/containerization.yml). Full-stack acceptance must be repeated after the frontend integration is accepted. Public HTTPS and provider-based workflows require authorized infrastructure and credentials.
+
+The hosted smoke on revision `d62a4a35f25cd1dddc486672e68c29ba8de520e9` verified authenticated HTTPS, project creation and receipt of an SSE snapshot through Caddy. HTTPS startup took 21 seconds. The restored database matched 25 Liquibase records, pgvector availability, probe value 42 and one real project. PostgreSQL recreation preserved these records, and ML readiness recovered after restart. GitHub rejected the first artifact upload because report filenames contained a colon. [Runtime job log](https://github.com/OOO-Vector/Diplom/actions/runs/47239373271/job/144726612881)

@@ -43,8 +43,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/deployment-evidence"
           for image in teamai/backend:verify teamai/edge:verify teamai/postgres:verify team-ai-ml:exp15; do
             if ! docker image inspect "$image" >/dev/null 2>&1; then continue; fi
+            report="${image##*/}"
+            report="${report//:/-}"
             docker save "$image" -o "$RUNNER_TEMP/image.tar"
-            docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 image --input /scan/image.tar --scanners vuln --timeout 5m --format json > "$RUNNER_TEMP/deployment-evidence/${image##*/}.json"
+            docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 image --input /scan/image.tar --scanners vuln --timeout 5m --format json > "$RUNNER_TEMP/deployment-evidence/$report.json"
             rm "$RUNNER_TEMP/image.tar"
           done
       - uses: actions/upload-artifact@v4
