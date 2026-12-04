@@ -1,3 +1,5 @@
+import Markdown from "react-markdown";
+import "./ReleaseWorkspace.css";
 import { operationReadRetry } from "../features/projects/api/useProjectOperation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -355,7 +357,15 @@ function Conversation({
                   {message.answerStatus === "insufficient_context" && (
                     <strong>Insufficient context</strong>
                   )}
-                  <p>{message.content}</p>
+                  <div className="release-markdown">
+                    <Markdown
+                      skipHtml
+                      disallowedElements={["a", "img"]}
+                      unwrapDisallowed
+                    >
+                      {message.content}
+                    </Markdown>
+                  </div>
                   {message.citations.length > 0 && (
                     <div aria-label="Sources">
                       {message.citations.map((citation) => (

@@ -2,6 +2,7 @@ package com.teamai.orchestrator.core.api;
 
 import com.teamai.orchestrator.core.application.RefreshSessionService;
 import com.teamai.orchestrator.infrastructure.security.ApiProblems;
+import com.teamai.orchestrator.infrastructure.telemetry.RequestTelemetry;
 import jakarta.servlet.http.*;
 import org.springframework.http.*;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
@@ -28,8 +29,9 @@ public class RefreshSessionController {
             csrf.saveToken(null, request, response);
             var problem = problems.body(401, "REFRESH_INVALID", "Refresh credential invalid");
             if (result.replayedFamily() != null) {
-                log.atWarn().addKeyValue("event", "refresh_replay").addKeyValue("familyId", result.replayedFamily())
-                        .addKeyValue("correlationId", problem.get("correlationId")).log("Refresh family revoked after replay");
+                RequestTelemetry.correlation(log.atWarn(), problem.get("correlationId"))
+                        .addKeyValue("event", "refresh_replay").addKeyValue("familyId", result.replayedFamily())
+                        .log("Refresh family revoked after replay");
             }
             return ResponseEntity.status(401).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(problem);
         }

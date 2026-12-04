@@ -65,6 +65,22 @@ if [[ "$monitoring" == observability ]]; then
   done
   [[ "$ready" == yes ]]
   printf 'monitoring_ready_seconds=%s\n' "$(($(date +%s)-start))" > "$output/monitoring.txt"
+  tempo="$("${compose[@]}" ps -q tempo)"
+  [[ "$(docker inspect -f '{{.HostConfig.Memory}} {{.HostConfig.MemorySwap}} {{.HostConfig.RestartPolicy.Name}}' "$tempo")" == "1073741824 1073741824 unless-stopped" ]]
+  before="$(docker inspect -f '{{.State.StartedAt}}' "$tempo")"
+  "${compose[@]}" restart tempo
+  [[ "$(docker inspect -f '{{.State.StartedAt}}' "$tempo")" != "$before" ]]
+  tempo_ready=
+  for attempt in $(seq 1 24); do
+    if "${compose[@]}" exec -T prometheus wget -qO- -T 5 'http://tempo:3200/ready' >/dev/null 2>&1; then
+      tempo_ready=yes
+      break
+    fi
+    sleep 5
+  done
+  [[ "$tempo_ready" == yes ]]
+  printf 'tempo_limits_and_restart=passed\n' >> "$output/monitoring.txt"
+
 fi
 printf 'https_startup_seconds=%s\n' "$https_seconds" | tee "$output/summary.txt"
 docker image inspect --format '{{.Id}} {{.Size}} {{json .RepoTags}}' "$BACKEND_RELEASE_IMAGE" "$FRONTEND_RELEASE_IMAGE" "$POSTGRES_RELEASE_IMAGE" "$ML_RELEASE_IMAGE" > "$output/images.txt"

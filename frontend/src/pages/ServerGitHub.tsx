@@ -98,7 +98,7 @@ export function GitHubCallback() {
     data.code.length <= 512 &&
     /^[A-Za-z0-9_-]{43}$/.test(data.state);
   return (
-    <section className="project-github">
+    <section className="project-github release-workspace">
       <h1>GitHub App authorization</h1>
       {valid && !connect.isSuccess ? (
         <button
@@ -216,7 +216,7 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
     });
   }
   return (
-    <section className="project-github">
+    <section className="project-github release-workspace">
       <h1>GitHub integration</h1>
       {connection.isPending && <p role="status">Loading connection…</p>}
       {connection.isError && (
@@ -239,6 +239,18 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
           <form onSubmit={start}>
             <fieldset disabled={authorize.isPending || disconnect.isPending}>
               <legend>GitHub App repository</legend>
+              <p>
+                Choose the repository in your GitHub App installation settings,
+                then enter its installation and repository IDs. GitHub verifies
+                access during authorization.
+              </p>
+              <a
+                href="https://github.com/settings/installations"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open GitHub App installations
+              </a>
               <label>
                 Installation ID{" "}
                 <input

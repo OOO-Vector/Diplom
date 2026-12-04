@@ -1,5 +1,6 @@
 package com.teamai.orchestrator.operations;
 
+import com.teamai.orchestrator.infrastructure.telemetry.RequestTelemetry;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
@@ -20,8 +21,9 @@ class OperationTelemetry {
         String correlation = org.slf4j.MDC.get("correlationId");
         afterCommit(() -> {
             metrics.counter("teamai.operations.submitted", "type", kind.name()).increment();
-            LOG.atInfo().addKeyValue("event", "operation_submitted").addKeyValue("operationId", operation)
-                    .addKeyValue("operationType", kind.name()).addKeyValue("correlationId", correlation)
+            RequestTelemetry.correlation(LOG.atInfo(), correlation)
+                    .addKeyValue("event", "operation_submitted").addKeyValue("operationId", operation)
+                    .addKeyValue("operationType", kind.name())
                     .log("Operation admitted");
         });
     }

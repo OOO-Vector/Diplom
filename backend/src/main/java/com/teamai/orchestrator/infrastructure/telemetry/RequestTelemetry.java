@@ -21,6 +21,11 @@ public class RequestTelemetry extends OncePerRequestFilter {
     private static final org.slf4j.Logger LOG = LoggerFactory.getLogger(RequestTelemetry.class);
     public static final String CORRELATION_KEY = "correlationId";
 
+    public static org.slf4j.spi.LoggingEventBuilder correlation(org.slf4j.spi.LoggingEventBuilder event, Object fallback) {
+        if (MDC.get(CORRELATION_KEY) == null && fallback != null) event.addKeyValue(CORRELATION_KEY, fallback);
+        return event;
+    }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return !request.getRequestURI().startsWith(request.getContextPath() + "/api/");

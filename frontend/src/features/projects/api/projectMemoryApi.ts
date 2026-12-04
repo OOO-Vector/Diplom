@@ -37,7 +37,13 @@ export const operationSchema = z.object({
   status: z.enum(["queued", "running", "completed", "failed"]),
   stage: z.string().min(1),
   result: z.string().optional(),
-  error: z.object({ message: z.string(), retryable: z.boolean() }).optional(),
+  error: z
+    .object({
+      code: z.string().optional(),
+      message: z.string(),
+      retryable: z.boolean(),
+    })
+    .optional(),
 });
 export const operationActive = (operation: z.infer<typeof operationSchema>) =>
   operation.status === "queued" || operation.status === "running";

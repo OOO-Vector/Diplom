@@ -1,5 +1,6 @@
 package com.teamai.orchestrator.infrastructure.security;
 
+import com.teamai.orchestrator.infrastructure.telemetry.RequestTelemetry;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.stereotype.Component;
@@ -21,8 +22,8 @@ public class ApiProblems {
     public Map<String, Object> unexpected(Exception exception) {
         var problem = body(500, "INTERNAL_ERROR", "Unexpected server failure");
         // Exception messages/causes and request metadata can contain credentials. Log only safe identifiers.
-        log.atError().addKeyValue("event", "unexpected_server_error")
-                .addKeyValue("correlationId", problem.get("correlationId"))
+        RequestTelemetry.correlation(log.atError(), problem.get("correlationId"))
+                .addKeyValue("event", "unexpected_server_error")
                 .addKeyValue("exceptionType", exception.getClass().getName())
                 .addKeyValue("status", 500).log("Unexpected server failure");
         return problem;

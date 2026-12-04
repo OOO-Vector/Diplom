@@ -46,7 +46,9 @@ export function MemoryCitation({
           {source.isError && (
             <p role="alert">This source version is unavailable.</p>
           )}
-          <blockquote>{source.data?.chunk.text ?? citation.excerpt}</blockquote>
+          <blockquote className="release-excerpt">
+            {source.data?.chunk.text ?? citation.excerpt}
+          </blockquote>
           {source.data && <p>Source version {source.data.version.version}</p>}
         </>
       )}

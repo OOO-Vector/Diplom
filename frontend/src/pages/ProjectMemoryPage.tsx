@@ -15,11 +15,13 @@ import {
   useProjectOperation,
 } from "../features/projects/api/useProjectOperation";
 import "./ProjectDecisionsPage.css";
+import "./ReleaseWorkspace.css";
 
 const version = z.object({
   id: z.string().uuid(),
   version: z.number().int().positive(),
   title: z.string(),
+  indexOperationId: z.string().uuid().nullish(),
   indexStatus: z.enum(["pending", "processing", "indexed", "failed"]),
 });
 const detail = z.object({ version, text: z.string() });
@@ -90,7 +92,7 @@ function ProjectMemory({ projectId }: { projectId: string }) {
     );
   }
   return (
-    <section className="project-decisions">
+    <section className="project-decisions release-workspace">
       <header className="project-decisions__heading">
         <h1>Project memory</h1>
         <Link to={project + "/decisions"}>Decisions</Link>
@@ -161,12 +163,10 @@ function SourceVersions({
 }) {
   const { archived } = useWorkspace();
   const client = useQueryClient();
-  const [jobId, setJobId] = useState<string | null>(null);
-  const job = useProjectOperation(project, jobId);
-  const index = useOperationSubmission(setJobId);
-  const active = Boolean(
-    jobId && (job.isPending || (job.data && operationActive(job.data))),
-  );
+  const [submitted, setSubmitted] = useState<{
+    version: string;
+    operation: string;
+  }>();
   const [selected, setSelected] = useState<string>();
   const id = selected ?? latest;
   const versions = useQuery({
@@ -184,6 +184,17 @@ function SourceVersions({
         : false;
     },
   });
+  const jobId =
+    (submitted?.version === id
+      ? submitted.operation
+      : source.data?.version.indexOperationId) ?? null;
+  const job = useProjectOperation(project, jobId);
+  const index = useOperationSubmission((operation) =>
+    setSubmitted({ version: id, operation }),
+  );
+  const active = Boolean(
+    jobId && (job.isPending || (job.data && operationActive(job.data))),
+  );
   useEffect(() => {
     if (job.data?.status === "completed" || job.data?.status === "failed") {
       void client.invalidateQueries({ queryKey: [url] });
@@ -193,7 +204,7 @@ function SourceVersions({
     }
   }, [client, job.data?.id, job.data?.status, project, url]);
   return (
-    <section aria-label="Source versions">
+    <section className="release-panel" aria-label="Source versions">
       {versions.isError && <p role="alert">{versions.error.message}</p>}
       {versions.isPending && <p role="status">Loading versions…</p>}
       {versions.data && (
@@ -233,7 +244,7 @@ function SourceVersions({
               disabled={
                 active ||
                 index.isPending ||
-                job.isError ||
+                (submitted?.version === id && job.isError) ||
                 source.data.version.indexStatus === "processing"
               }
               onClick={() =>
@@ -242,12 +253,12 @@ function SourceVersions({
             >
               {source.data.version.indexStatus === "indexed"
                 ? "Reindex source"
-                : "Index source"}
+                : source.data.version.indexStatus === "failed"
+                  ? "Retry indexing"
+                  : "Index source"}
             </button>
           )}
-          <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-            {source.data.text}
-          </p>
+          <p className="release-excerpt">{source.data.text}</p>
         </>
       )}
       {active && (
@@ -260,7 +271,13 @@ function SourceVersions({
         </p>
       )}
       {index.isError && <p role="alert">{index.error.message}</p>}
-      {job.data?.error && <p role="alert">{job.data.error.message}</p>}
+      {source.data?.version.indexStatus === "failed" && (
+        <p role="alert">
+          {job.data?.error?.message ?? "Indexing failed."} Retry this version
+          after resolving the indexing error. If the provider rejected the
+          request, ask the deployment operator to check its configuration.
+        </p>
+      )}
       {job.isError && (
         <p role="alert">
           {job.error.message}{" "}
