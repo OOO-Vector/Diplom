@@ -5,7 +5,7 @@
 Reviewed application revision: `9fd7a0208a1e48b89d443b4636c8176e53f48733`.
 Local documentation branch: `docs/backend-expertise-submission`; remote PR branch: `docs-backend-expertise-submission`; target: `develop`. The remote already has a `docs` branch, so Git rejects the requested slash-prefixed branch name. The existing branch was preserved.
 
-This report evaluates implemented backend engineering using source inspection, historical CI artifacts and explicitly attributed operator evidence. It supports assessment toward the requested 7/10 target; it does not predict or certify a grade. Public accessibility and a strictly unit-only coverage threshold remain unproven. Start with [EXPERT_README](EXPERT_README.md), consult the [evidence index](EVIDENCE_INDEX.md), and use the [submission checklist](SUBMISSION_CHECKLIST.md) before examination.
+This report evaluates implemented backend engineering using source inspection, historical CI artifacts and explicitly attributed operator evidence. It supports assessment toward the requested 7/10 target; it does not predict or certify a grade. Public accessibility remains unverified. The measured unit-only business-logic coverage of 23.94% is below the mandatory 70% threshold. Start with [EXPERT_README](EXPERT_README.md), consult the [evidence index](EVIDENCE_INDEX.md), and use the [submission checklist](SUBMISSION_CHECKLIST.md) before examination.
 
 ## 1. Project overview
 
@@ -123,9 +123,9 @@ Downloaded JUnit XML was recounted and JaCoCo XML was independently summarized. 
 | Business modules | 3,776 / 4,120 | 91.65% |
 | Core | 334 / 345 | 96.81% |
 
-Business scope is all production classes in `core`, `operations`, `planning`, `github`, `memory`, `ai` and `analytics`, including their transport/persistence code. Generic bootstrap and `infrastructure` are outside that aggregate. The business minimum is 80%; Core has an independent 70% gate. Coverage comes from **the combined main `test` task**, not a unit-only run; schema/security suites are not included in `test.exec`. Therefore the advanced combined business-coverage criterion is evidenced, while the literal mandatory **unit-test business coverage >=70%** criterion is **partial/unverified**. No unit-only percentage can be inferred from these counters.
+Business scope is all production classes in `core`, `operations`, `planning`, `github`, `memory`, `ai` and `analytics`, including their transport/persistence code. Generic bootstrap and `infrastructure` are outside that aggregate. The business minimum is 80%; Core has an independent 70% gate. Coverage comes from **the combined main `test` task**, not a unit-only run; schema/security suites are not included in `test.exec`. This historical run evidences the advanced combined business coverage criterion. At tested code revision `f3113fb01bfdd61b4f254308af11809ebabd3472`, the independent unit suite passed 98 cases. It covered **909/3,797 lines (23.94%)** and **539/2,573 branches (20.95%)** under the reviewed business-responsibility inventory. In the unchanged seven-module scope it covered **918/4,120 lines (22.28%)**. The mandatory unit criterion is unmet. See the [scope, per-module results, and remaining gap](evidence/BUSINESS_LOGIC_REMEDIATION.md).
 
-The `backend/` tree and `docs/api/` tree at `c530b01` equal those at reviewed/deployed `9fd7a02`; hashes are preserved in the provenance record. This supports relevance of the historical tests to unchanged source. It does not turn a previous CI run into a new deployment or end-to-end live-provider test. No new Gradle test run was performed for this documentation change. Existing historical 267-test/91.60% figures describe an earlier run and are retained only with that revision context.
+The `backend/` tree and `docs/api/` tree at `c530b01` equal those at reviewed/deployed `9fd7a02`; hashes are preserved in the provenance record. This supports relevance of the historical tests to unchanged source. It does not turn a previous CI run into a new deployment or end-to-end live-provider test. Current local JaCoCo unit reporting, the seven security spike cases, OpenAPI validation and the executable JAR succeeded. The full local check stalled in Testcontainers while waiting for Docker, so current PostgreSQL tests and combined coverage gates remain unverified locally. Existing historical 267-test/91.60% figures describe an earlier run and are retained only with that revision context.
 
 ## 11. CI/CD and container registry
 
@@ -163,7 +163,7 @@ Boundaries remain: external alert notification receivers are not configured; pri
 | Centralized error handling | Complete | Advice, shared Problem Details and security handlers |
 | Structured logging | Complete, scoped | Fixed JSON events, correlation regression and historical Loki evidence |
 | Production and external accessibility | Partial | Google Cloud/IAP operator-verified; public HTTPS and examiner access pending |
-| Business logic unit-test coverage >=70% | Partial | Combined suite 91.65%; unit-only coverage not measured |
+| Business logic unit-test coverage >=70% | Unmet | 23.94% isolated business-logic line coverage (909/3,797) |
 
 | Advanced criterion | Status | Assessment |
 | --- | --- | --- |
@@ -180,7 +180,7 @@ Boundaries remain: external alert notification receivers are not configured; pri
 
 ## 15. Known limitations
 
-Public access is pending security approval and residual-vulnerability disposition. Live GitHub OAuth/installation/publication remains unverified. Unit-only business coverage is missing. CI artifacts expire and private repository/package permissions must be arranged. No new production measurement, complete distributed tracing or external alert delivery is claimed.
+Public access is pending security approval and residual-vulnerability disposition. Live GitHub OAuth/installation/publication remains unverified. Unit-only business-logic coverage is 23.94%, which leaves 1,749 additional covered lines to reach 70% on the measured scope. CI artifacts expire and private repository/package permissions must be arranged. No new production measurement, complete distributed tracing or external alert delivery is claimed.
 
 The operator identifies an ongoing decomposition reliability incident; the local fix branch contains uncommitted changes. This submission does not treat those changes as tested, merged, deployed or resolved. Available committed evidence includes an earlier successful small live-provider example and a separate historical failed manual error/recovery scenario; neither proves resolution of the current incident. Exact production symptoms/root cause and a post-fix acceptance record are not established in the supplied materials. [Incident register](evidence/PRODUCTION_AND_INCIDENT.md) preserves these evidence limits. The examiner should avoid relying on a successful live decomposition demonstration until a separately reviewed fix has revision-matched regression and authorized acceptance evidence.
 
@@ -194,7 +194,7 @@ bash ./gradlew clean check bootJar --console=plain
 python3 tools/coverage_summary.py build/reports/jacoco/test/jacocoTestReport.xml
 ```
 
-On Windows use `./gradlew.bat clean check bootJar`. Inspect `build/test-results/{test,schemaTest,securitySpike}` separately. A failure is not a new successful measurement. The mixed-suite limitation persists unless a separately reviewed unit-only measurement is produced.
+On Windows use `./gradlew.bat clean check bootJar`. Inspect `build/test-results/{test,schemaTest,securitySpike}` separately. A failure is not a new successful measurement. Use the [separate unit measurement procedure](evidence/BUSINESS_LOGIC_REMEDIATION.md) for the university unit threshold.
 
 3. To reproduce the historical summary, download artifact `15843560270` from run `47337821948`, extract it outside the repository and run from repository root:
 

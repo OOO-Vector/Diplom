@@ -9,7 +9,7 @@ The backend demonstrates Java 21/Spring Boot, PostgreSQL/JPA, layered modules, S
 Important assessment boundaries:
 
 - Production exists on Google Cloud, accessed through authorized private IAP. Public HTTPS and independent examiner access are pending.
-- The 275 cases include integration, schema and security checks. The 91.65% result is not unit-only; the literal >=70% unit-only requirement is unproven.
+- The 275 historical cases include integration, schema and security checks. The separately measured isolated business-responsibility result remains below 70%. [Design of the scope and remediation evidence](evidence/BUSINESS_LOGIC_REMEDIATION.md)
 - Residual image vulnerabilities include PostgreSQL CVE-2026-6653. Live GitHub integration and the decomposition incident's resolution remain unverified.
 - CI/image publication is automated in scoped workflows; remote rollout is manual. Tracing and alert delivery have documented limits.
 

@@ -20,7 +20,7 @@ Application baseline: `9fd7a0208a1e48b89d443b4636c8176e53f48733`. Review date: 4
 - [ ] Grant examiner repository and CI artifact read access; confirm links work using their account.
 - [ ] Arrange authorized IAP access and disposable reviewer identity if accepted by the university; no credentials in the report.
 - [ ] Confirm whether the university requires public HTTPS. Public access remains pending security approval and release-vulnerability disposition.
-- [ ] Resolve the strict unit-only >=70% criterion: obtain a separately reviewed unit-only measurement or explicit examiner acceptance of combined coverage. Do not rename integration tests to satisfy it.
+- [ ] Reach the mandatory 70% isolated unit coverage on the business-responsibility scope. [Current measurement and remaining gap](evidence/BUSINESS_LOGIC_REMEDIATION.md)
 - [ ] Close the decomposition incident with a reviewed fix, regression evidence and authorized acceptance before relying on live demonstration.
 - [ ] If claiming live GitHub functionality, obtain explicit authorized OAuth/installation/publication/webhook evidence. Fixture checks do not substitute for it.
 - [ ] Obtain supported remediation or an authorized release disposition for PostgreSQL CVE-2026-6653 and remaining image/frontend findings; rescan actual candidate digests.

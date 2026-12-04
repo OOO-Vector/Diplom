@@ -23,7 +23,7 @@ The archive digest is GitHub metadata, not a locally recomputed ZIP digest: the 
 
 The downloaded XML contains 217 main `test` cases, 51 `schemaTest` cases and 7 `securitySpike` cases: **275**, with zero failures, errors or skips. Source inheritance from `ProjectApiTestSupport`, `AuthApiTestSupport` or `PostgresTestSupport` identifies 137 PostgreSQL integration cases in the main suite. The remaining 80 include isolated domain/service tests, provider adapter and validation/library/logging checks. They must not be collectively relabelled as pure unit tests.
 
-JaCoCo reports whole-backend LINE 4,043 covered / 4,404 total = 91.80%; business LINE 3,776 / 4,120 = 91.65%. The workflow log independently prints the same business counters. Gradle's report consumes `test.exec`, produced by the combined main task. `schemaTest` and `securitySpike` counts are separate from that coverage measurement. Unit-only business coverage remains unmeasured.
+JaCoCo reports whole-backend LINE 4,043 covered / 4,404 total = 91.80%; business LINE 3,776 / 4,120 = 91.65%. The workflow log independently prints the same business counters. Gradle's report consumes `test.exec`, produced by the combined main task. `schemaTest` and `securitySpike` counts are separate from that coverage measurement. The independent unit audit is tracked separately in [Business logic unit coverage remediation](BUSINESS_LOGIC_REMEDIATION.md).
 
 ## Relationship to deployment
 
