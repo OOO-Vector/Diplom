@@ -12,6 +12,8 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.teamai.orchestrator.ai.AiProviders.Diagnostic.*;
+
 record BacklogGraph(List<Task> tasks, List<Edge> dependencies) {
     record Structure(String type, String title, String description, String acceptanceCriteria, UUID parentTaskId,
                      int priority, int sortOrder, List<String> requirementReferences) {}
@@ -33,9 +35,10 @@ record BacklogGraph(List<Task> tasks, List<Edge> dependencies) {
             throw invalid("INVALID_TASK", "tasks");
         Map<String, UUID> ids = new HashMap<>();
         for (var node : payload.tasks()) {
-            if (node == null || !validText(node.id(), 120)
-                    || ids.putIfAbsent(node.id(), UUID.randomUUID()) != null)
+            if (node == null || !validText(node.id(), 120) || !node.id().matches("[A-Za-z0-9][A-Za-z0-9_-]*"))
                 throw invalid("INVALID_TASK_REFERENCE", "tasks");
+            if (ids.putIfAbsent(node.id(), UUID.randomUUID()) != null)
+                throw new Invalid("INVALID_TASK_REFERENCE", "tasks", DUPLICATE_TASK_ID);
         }
         var tasks = payload.tasks().stream().map(node -> {
             UUID parent = node.parentId() == null ? null : resolve(ids, node.parentId(), "parentTaskId");
@@ -45,7 +48,7 @@ record BacklogGraph(List<Task> tasks, List<Edge> dependencies) {
                     node.acceptanceCriteria(), parent, node.priority(), node.sortOrder(), node.requirementReferences()), "draft");
         }).toList();
         var edges = payload.dependencies().stream().map(edge -> {
-            if (edge == null) throw invalid("INVALID_TASK_REFERENCE", "dependencies");
+            if (edge == null) throw new Invalid("INVALID_TASK_REFERENCE", "dependencies", INVALID_DEPENDENCY);
             return new Edge(resolve(ids, edge.blockingId(), "dependencies"), resolve(ids, edge.blockedId(), "dependencies"));
         }).toList();
         var graph = new BacklogGraph(tasks, edges);
@@ -60,7 +63,8 @@ record BacklogGraph(List<Task> tasks, List<Edge> dependencies) {
 
     private static UUID resolve(Map<String, UUID> ids, String key, String field) {
         UUID id = ids.get(key);
-        if (id == null) throw invalid("INVALID_TASK_REFERENCE", field);
+        if (id == null) throw new Invalid("INVALID_TASK_REFERENCE", field,
+                "parentTaskId".equals(field) ? UNKNOWN_PARENT_ID : INVALID_DEPENDENCY);
         return id;
     }
 
@@ -110,14 +114,17 @@ record BacklogGraph(List<Task> tasks, List<Edge> dependencies) {
     }
 
     static void validate(Structure s) {
+        if ("task".equals(s.type()) && (s.acceptanceCriteria() == null || s.acceptanceCriteria().isBlank()))
+            throw new Invalid("INVALID_TASK", "tasks", MISSING_ACCEPTANCE_CRITERIA);
         if (s.type() == null || !Set.of("epic", "story", "task").contains(s.type())
                 || !validText(s.title(), 250) || s.priority() < 1 || s.priority() > 5 || s.sortOrder() < 0
                 || s.description() != null && !validText(s.description(), 8000)
                 || s.acceptanceCriteria() != null && !validText(s.acceptanceCriteria(), 8000)
-                || "task".equals(s.type()) && (s.description() == null || s.acceptanceCriteria() == null)
-                || s.requirementReferences() == null || s.requirementReferences().size() > 30
-                || s.requirementReferences().stream().anyMatch(ref -> !validText(ref, 120)))
+                || "task".equals(s.type()) && s.description() == null)
             throw invalid("INVALID_TASK", "tasks");
+        if (s.requirementReferences() == null || s.requirementReferences().size() > 30
+                || s.requirementReferences().stream().anyMatch(ref -> !validText(ref, 120)))
+            throw new Invalid("INVALID_TASK", "tasks", INVALID_SOURCE_REFERENCE);
     }
 
     static boolean validText(String value, int limit) {
@@ -145,13 +152,23 @@ record BacklogGraph(List<Task> tasks, List<Edge> dependencies) {
 
     static final class Invalid extends CoreException {
         private final String field;
-        Invalid(String code, String field) {
+        private final AiProviders.Diagnostic diagnostic;
+        Invalid(String code, String field, AiProviders.Diagnostic diagnostic) {
             super(422, code, "Invalid backlog graph");
             this.field = field;
+            this.diagnostic = diagnostic;
         }
         String field() { return field; }
+        AiProviders.Diagnostic diagnostic() { return diagnostic; }
     }
 
-    static Invalid invalid(String code, String field) { return new Invalid(code, field); }
+    static Invalid invalid(String code, String field) {
+        var diagnostic = switch (code) {
+            case "INVALID_HIERARCHY" -> INVALID_HIERARCHY;
+            case "DEPENDENCY_CYCLE" -> DEPENDENCY_CYCLE;
+            default -> "dependencies".equals(field) ? INVALID_DEPENDENCY : SCHEMA_MISMATCH;
+        };
+        return new Invalid(code, field, diagnostic);
+    }
     static CoreException missing() { return new CoreException(404, "NOT_FOUND", "Planning resource not found"); }
 }

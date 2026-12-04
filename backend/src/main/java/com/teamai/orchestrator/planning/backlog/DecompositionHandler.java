@@ -7,6 +7,9 @@ import org.springframework.stereotype.Component;
 import java.util.Optional;
 import java.util.UUID;
 
+import static com.teamai.orchestrator.ai.AiProviders.Diagnostic.SCHEMA_MISMATCH;
+import static com.teamai.orchestrator.ai.AiProviders.Diagnostic.INVALID_MODEL_IDENTITY;
+
 @Component
 class DecompositionHandler implements OperationHandler {
     private final BacklogStore store;
@@ -34,13 +37,21 @@ class DecompositionHandler implements OperationHandler {
             budget.check();
             var response = adapter.generate(spec,budget,work.usage());
             budget.check();
-            if (response == null) throw new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE);
+            if (response == null) throw new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE, SCHEMA_MISMATCH);
+            var observed = work.usage().snapshot();
+            work.usage().record(observed.input() == null ? response.inputTokens() : null,
+                    observed.output() == null ? response.outputTokens() : null);
+            if (observed.provider() == null) work.usage().identify(response.provider(), response.model());
             try {
                 var graph = BacklogGraph.generated(response.value());
+                for (var node : response.value().tasks()) node.validateEvidence(spec.text());
+                budget.check();
                 return new Result(() -> store.install(work.project(),spec.id(),work.id(),graph),
                         null,null,response.provider(),response.model());
-            } catch (BacklogGraph.Invalid | IllegalArgumentException e) {
-                throw new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE);
+            } catch (BacklogGraph.Invalid e) {
+                throw new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE, e.diagnostic());
+            } catch (IllegalArgumentException e) {
+                throw new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE, INVALID_MODEL_IDENTITY);
             }
         } catch (AiProviders.Failure e) {
             throw new ClassifiedFailure(switch (e.reason()) {
@@ -49,7 +60,7 @@ class DecompositionHandler implements OperationHandler {
                 case TIMEOUT -> FailureCode.OPERATION_TIMEOUT;
                 case INVALID_RESPONSE -> FailureCode.INVALID_PROVIDER_RESPONSE;
                 case REJECTED -> FailureCode.PROVIDER_REJECTED;
-            });
+            }, e.diagnostic());
         }
     }
 }

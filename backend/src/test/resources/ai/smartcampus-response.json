@@ -1,0 +1,188 @@
+{
+  "tasks": [
+    {
+      "id": "campus",
+      "type": "epic",
+      "parentId": null,
+      "title": "SmartCampus",
+      "description": null,
+      "acceptanceCriteria": null,
+      "priority": 3,
+      "sortOrder": 0,
+      "requirementReferences": []
+    },
+    {
+      "id": "reservations",
+      "type": "story",
+      "parentId": "campus",
+      "title": "Reservation and review workflows",
+      "description": null,
+      "acceptanceCriteria": null,
+      "priority": 3,
+      "sortOrder": 0,
+      "requirementReferences": []
+    },
+    {
+      "id": "delivery",
+      "type": "story",
+      "parentId": "campus",
+      "title": "Operational readiness",
+      "description": null,
+      "acceptanceCriteria": null,
+      "priority": 3,
+      "sortOrder": 1,
+      "requirementReferences": []
+    },
+    {
+      "id": "auth-01",
+      "type": "task",
+      "parentId": "reservations",
+      "title": "Enforce university sign-in and roles",
+      "description": "Authenticate university users and restrict reservations, approval and administration by role.",
+      "acceptanceCriteria": "An unauthenticated visitor cannot book and a student cannot approve a request.",
+      "priority": 1,
+      "sortOrder": 0,
+      "requirementReferences": [
+        "AUTH-01"
+      ]
+    },
+    {
+      "id": "resource-01",
+      "type": "task",
+      "parentId": "reservations",
+      "title": "List rooms and equipment",
+      "description": "Publish room capacity, equipment inventory, accessibility features and reservable hours.",
+      "acceptanceCriteria": "The catalog returns capacity, accessibility and availability for both resource types.",
+      "priority": 1,
+      "sortOrder": 1,
+      "requirementReferences": [
+        "RESOURCE-01"
+      ]
+    },
+    {
+      "id": "book-01",
+      "type": "task",
+      "parentId": "reservations",
+      "title": "Prevent overlapping concurrent bookings",
+      "description": "Reject overlapping reservations of the same single-capacity resource even under concurrent submission.",
+      "acceptanceCriteria": "Two concurrent requests for the same resource and interval produce one reservation and one conflict.",
+      "priority": 1,
+      "sortOrder": 2,
+      "requirementReferences": [
+        "BOOK-01"
+      ]
+    },
+    {
+      "id": "approval-01",
+      "type": "task",
+      "parentId": "reservations",
+      "title": "Review equipment bookings",
+      "description": "Route equipment bookings to a staff reviewer and record approved or rejected decisions with an audit trail.",
+      "acceptanceCriteria": "A staff decision records reviewer and timestamp and is visible in the reservation history.",
+      "priority": 1,
+      "sortOrder": 3,
+      "requirementReferences": [
+        "APPROVAL-01"
+      ]
+    },
+    {
+      "id": "notice-01",
+      "type": "task",
+      "parentId": "reservations",
+      "title": "Notify after reservation commits",
+      "description": "Send a confirmation or rejection notification after the reservation change commits.",
+      "acceptanceCriteria": "A rolled-back booking emits no notification and a committed decision triggers one notification.",
+      "priority": 2,
+      "sortOrder": 4,
+      "requirementReferences": [
+        "NOTICE-01"
+      ]
+    },
+    {
+      "id": "analytics-01",
+      "type": "task",
+      "parentId": "reservations",
+      "title": "Report reservation utilization",
+      "description": "Report bookings and utilization by resource category and requested UTC date range.",
+      "acceptanceCriteria": "Filtering a date range excludes out-of-range bookings and groups the counts by resource category.",
+      "priority": 2,
+      "sortOrder": 5,
+      "requirementReferences": [
+        "ANALYTICS-01"
+      ]
+    },
+    {
+      "id": "data-01",
+      "type": "task",
+      "parentId": "delivery",
+      "title": "Persist resource and reservation history",
+      "description": "Persist users, resources, bookings and approval records in PostgreSQL with schema migrations.",
+      "acceptanceCriteria": "A clean migration creates all four entities and a service restart preserves committed reservations.",
+      "priority": 2,
+      "sortOrder": 6,
+      "requirementReferences": [
+        "DATA-01"
+      ]
+    },
+    {
+      "id": "deploy-01",
+      "type": "task",
+      "parentId": "delivery",
+      "title": "Deploy Compose stack with readiness",
+      "description": "Deploy the application and database using Docker Compose with environment configuration and readiness checks.",
+      "acceptanceCriteria": "An isolated stack starts from documented environment inputs and reports ready only after migration.",
+      "priority": 2,
+      "sortOrder": 7,
+      "requirementReferences": [
+        "DEPLOY-01"
+      ]
+    },
+    {
+      "id": "test-01",
+      "type": "task",
+      "parentId": "delivery",
+      "title": "Verify reservation workflows in CI",
+      "description": "Run automated role, concurrency, notification, persistence and deployment smoke tests in CI.",
+      "acceptanceCriteria": "The CI run exercises role denial, concurrent booking, post-commit notification, rollback and stack readiness.",
+      "priority": 2,
+      "sortOrder": 8,
+      "requirementReferences": [
+        "TEST-01"
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "blockingId": "auth-01",
+      "blockedId": "book-01"
+    },
+    {
+      "blockingId": "resource-01",
+      "blockedId": "book-01"
+    },
+    {
+      "blockingId": "data-01",
+      "blockedId": "book-01"
+    },
+    {
+      "blockingId": "book-01",
+      "blockedId": "approval-01"
+    },
+    {
+      "blockingId": "approval-01",
+      "blockedId": "notice-01"
+    },
+    {
+      "blockingId": "book-01",
+      "blockedId": "analytics-01"
+    },
+    {
+      "blockingId": "data-01",
+      "blockedId": "deploy-01"
+    },
+    {
+      "blockingId": "deploy-01",
+      "blockedId": "test-01"
+    }
+  ]
+}

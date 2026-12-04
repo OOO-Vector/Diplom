@@ -351,14 +351,23 @@ class OperationStore {
 
     String failure(Claim c, String code, boolean transientFailure, int maxAttempts, int delay,
                  OperationHandler.Usage.Counts usage) {
+        return failure(c, code, transientFailure, false, maxAttempts, delay, usage, UUID.randomUUID());
+    }
+
+    String failure(Claim c, String code, boolean transientFailure, boolean explicitRecovery, int maxAttempts, int delay,
+                   OperationHandler.Usage.Counts usage, UUID correlation) {
         boolean retry = transientFailure && c.generation() < maxAttempts;
         String failure = transientFailure && !retry ? "RETRY_EXHAUSTED" : code;
         if (!settle(c, retry ? "pending" : "failed", failure, retry ? delay : 0)) return null;
         endAttempt(c.event(), c.generation(), retry ? "retryable_failure" : "terminal_failure", code);
         if (!c.github()) addUsage(c, usage);
         if (retry) db.update("UPDATE " + jobTable(c.github()) + " SET stage='retry_wait' WHERE id=?",c.job());
-        else failJob(c.job(), failure, transientFailure,c.github());
+        else failJob(c.job(), failure, transientFailure || explicitRecovery, c.github(), correlation);
         return retry ? "retry" : "failed";
+    }
+
+    void consumeDecompositionRetry(UUID original) {
+        db.update("UPDATE ai_operations SET error_retryable=false WHERE id=?", original);
     }
 
     private void addUsage(Claim c, OperationHandler.Usage.Counts usage) {
@@ -394,17 +403,21 @@ class OperationStore {
     private static String jobTable(boolean github) { return github?"github_jobs":"ai_operations"; }
 
     private void failJob(UUID job, String code, boolean retryable,boolean github) {
+        failJob(job, code, retryable, github, UUID.randomUUID());
+    }
+
+    private void failJob(UUID job, String code, boolean retryable,boolean github, UUID correlation) {
         if (github) {
             db.update("""
                 UPDATE github_jobs SET status='failed',stage='failed',error_code=?,error_retryable=?,
                     error_correlation_id=?,finished_at=clock_timestamp() WHERE id=?
-                """,code,retryable,UUID.randomUUID(),job);
+                """,code,retryable,correlation,job);
             return;
         }
         db.update("""
             UPDATE ai_operations SET status='failed',stage='failed',error_message=?,error_code=?,
                 error_retryable=?,error_correlation_id=?,finished_at=clock_timestamp(),
                 duration_ms=greatest(0,extract(epoch from (clock_timestamp()-started_at))*1000)::bigint WHERE id=?
-            """,code,code,retryable,UUID.randomUUID(),job);
+            """,code,code,retryable,correlation,job);
     }
 }

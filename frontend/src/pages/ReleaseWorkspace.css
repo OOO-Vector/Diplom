@@ -180,6 +180,37 @@
   overflow: auto;
 }
 
+.decomposition-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.decomposition-status__spinner {
+  display: inline-block;
+  flex: 0 0 1em;
+  block-size: 1em;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: decomposition-spinner 0.9s linear infinite;
+}
+
+.decomposition-reference {
+  overflow-wrap: anywhere;
+}
+
+@keyframes decomposition-spinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .decomposition-status__spinner {
+    animation: none;
+  }
+}
+
 .release-markdown pre {
   overflow-x: auto;
   padding: var(--space-2);

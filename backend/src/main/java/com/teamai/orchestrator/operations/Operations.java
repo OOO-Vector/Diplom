@@ -1,5 +1,6 @@
 package com.teamai.orchestrator.operations;
 
+import com.teamai.orchestrator.ai.AiProviders.Diagnostic;
 import com.teamai.orchestrator.core.application.CoreException;
 import com.teamai.orchestrator.core.application.ProjectAccess;
 import com.teamai.orchestrator.github.GitHubPublicationRecovery;
@@ -141,7 +142,11 @@ public class Operations {
         if (existing.isPresent()) return replay(project, existing.get(), digest);
         if (!"failed".equals(job.view().status()) || job.view().error() == null || !job.view().error().retryable())
             throw conflict("INVALID_STATE");
-        return submit(project, actor, job.input(), "retry", original, key, digest, original);
+        var retry = submit(project, actor, job.input(), "retry", original, key, digest, original);
+        // The project row lock serializes retry admission. Replaying a reservation still works.
+        if (job.input().kind() == Kind.task_decomposition && "INVALID_PROVIDER_RESPONSE".equals(job.view().error().code()))
+            store.consumeDecompositionRetry(original);
+        return retry;
     }
 
     private OperationView submit(UUID project, UUID actor, Input input, String targetType, UUID target,
@@ -270,7 +275,7 @@ public class Operations {
             Thread.currentThread().interrupt();
         } catch (ExecutionException e) {
             if (e.getCause() instanceof ClassifiedFailure failure) {
-                fail(claim, job, failure.code().name(), failure.code().retryable(), usage.snapshot(), started);
+                fail(claim, job, failure.code().name(), failure.code().retryable(), usage.snapshot(), started, failure.diagnostic());
                 return;
             }
             boolean timeout = e.getCause() instanceof TimeoutException;
@@ -279,7 +284,7 @@ public class Operations {
             fail(claim, job, code, timeout || transientFailure, usage.snapshot(), started);
         } catch (ClassifiedFailure failure) {
             // The local result writer may also exhaust the operation deadline.
-            fail(claim,job,failure.code().name(),failure.code().retryable(),usage.snapshot(), started);
+            fail(claim,job,failure.code().name(),failure.code().retryable(),usage.snapshot(), started,failure.diagnostic());
         } catch (RuntimeException e) {
             // The result writer, job and outbox update already rolled back as one transaction.
             fail(claim, job, "OPERATION_FAILED", false, usage.snapshot(), started);
@@ -287,14 +292,32 @@ public class Operations {
     }
 
     private void fail(Claim claim, Job job, String code, boolean retryable, Usage.Counts usage, long started) {
+        fail(claim, job, code, retryable, usage, started, null);
+    }
+
+    private void fail(Claim claim, Job job, String code, boolean retryable, Usage.Counts usage, long started,
+                      Diagnostic diagnostic) {
+        var correlation = UUID.randomUUID();
         var settlement = transactions.execute(tx -> {
             boolean allowed = authorized(job);
             String effectiveCode = allowed ? code : "OPERATION_ACCESS_REVOKED";
-            String disposition = store.failure(claim, effectiveCode, allowed && retryable,
-                    store.budget(claim), OperationStore.retryDelay(claim.generation()), usage);
+            boolean explicitRecovery = allowed && job.input().kind() == Kind.task_decomposition && job.view().retryOf() == null
+                    && "INVALID_PROVIDER_RESPONSE".equals(code) && recoverableGeneration(diagnostic);
+            String disposition = store.failure(claim, effectiveCode, allowed && retryable, explicitRecovery,
+                    store.budget(claim), OperationStore.retryDelay(claim.generation()), usage, correlation);
             return disposition == null ? null : new Settlement(disposition, effectiveCode);
         });
-        if (settlement != null) telemetry.settled(job.id(), job.input().kind(), settlement.outcome, settlement.code, started, usage);
+        if (settlement != null) telemetry.settled(job.id(), job.input().kind(), settlement.outcome, settlement.code, started, usage,
+                correlation, claim.generation(), code.equals(settlement.code) ? diagnostic : null);
+    }
+
+    private static boolean recoverableGeneration(Diagnostic diagnostic) {
+        return switch (diagnostic) {
+            case MISSING_STRUCTURED_OUTPUT, INVALID_JSON, SCHEMA_MISMATCH, DUPLICATE_TASK_ID, UNKNOWN_PARENT_ID,
+                    INVALID_HIERARCHY, INVALID_DEPENDENCY, DEPENDENCY_CYCLE, MISSING_ACCEPTANCE_CRITERIA,
+                    INVALID_SOURCE_REFERENCE -> true;
+            case null, default -> false;
+        };
     }
 
     private record Settlement(String outcome, String code) {}

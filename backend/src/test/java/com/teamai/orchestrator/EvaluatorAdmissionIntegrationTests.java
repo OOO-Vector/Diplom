@@ -43,6 +43,7 @@ import static org.junit.jupiter.api.Assertions.*;
 })
 class EvaluatorAdmissionIntegrationTests extends ProjectApiTestSupport {
     static final String ENROLLED = "fc9891be-b2d0-41d7-a86e-4167076c3336";
+    private static final UUID INVALID_GRAPH_SPEC = UUID.fromString("6a7c8930-a26f-40c8-840d-938399f921d3");
 
     @Autowired Operations operations;
     @Autowired SystemKnowledgeIndexing systemIndex;
@@ -55,6 +56,8 @@ class EvaluatorAdmissionIntegrationTests extends ProjectApiTestSupport {
                 @Override public Kind kind() { return Kind.task_decomposition; }
                 @Override public void validate(UUID project, UUID actor, Input input) { }
                 @Override public Result execute(Work work) throws TransientFailure {
+                    if (((Decomposition)work.input()).specificationId().equals(INVALID_GRAPH_SPEC))
+                        throw new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE, AiProviders.Diagnostic.INVALID_JSON);
                     throw new TransientFailure();
                 }
             };
@@ -75,7 +78,10 @@ class EvaluatorAdmissionIntegrationTests extends ProjectApiTestSupport {
     }
 
     private UUID specification(UUID project, User actor, int version) {
-        UUID id = UUID.randomUUID();
+        return specification(project, actor, version, UUID.randomUUID());
+    }
+
+    private UUID specification(UUID project, User actor, int version, UUID id) {
         jdbc.update("""
                 INSERT INTO specifications (id,project_id,uploaded_by,version,title,content)
                 VALUES (?,?,?,?,'Fixture title','Fixture requirements')
@@ -192,6 +198,24 @@ class EvaluatorAdmissionIntegrationTests extends ProjectApiTestSupport {
         assertEquals(429, assertThrows(CoreException.class,
                 () -> asActor(actor, () -> operations.retry(project, first.id(), "retry-evaluator-another"))).status());
         assertEquals(2, admitted());
+    }
+
+    @Test void invalidGenerationRecoveryCannotBypassAnExhaustedEvaluatorBudget() throws Exception {
+        var actor = enrolled();
+        var project = create(actor);
+        var first = submit(operations, actor, project, specification(project, actor, 1, INVALID_GRAPH_SPEC),
+                "invalid-generation-first");
+        assertTrue(operations.dispatchOne(UUID.randomUUID()));
+        var failed = asActor(actor, () -> operations.get(project, first.id()));
+        assertEquals(1, failed.attempt());
+        assertEquals("INVALID_PROVIDER_RESPONSE", failed.error().code());
+        assertTrue(failed.error().retryable());
+        assertFalse(operations.dispatchOne(UUID.randomUUID()));
+        submit(operations, actor, project, specification(project, actor, 2), "consume-evaluator-budget");
+        assertEquals(429, assertThrows(CoreException.class,
+                () -> asActor(actor, () -> operations.retry(project, first.id(), "invalid-generation-retry"))).status());
+        assertEquals(2, admitted());
+        assertTrue(asActor(actor, () -> operations.get(project, first.id())).error().retryable());
     }
 
     @Test void systemIndexingUsesCurrentOwnerEnrollmentAndTheSameAdmissionBudget() throws Exception {

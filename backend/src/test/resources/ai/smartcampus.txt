@@ -1,0 +1,11 @@
+SmartCampus — university room and equipment reservation system
+
+AUTH-01 Authenticate university users and restrict reservations, approval and administration by role.
+RESOURCE-01 Publish room capacity, equipment inventory, accessibility features and reservable hours.
+BOOK-01 Reject overlapping reservations of the same single-capacity resource even under concurrent submission.
+APPROVAL-01 Route equipment bookings to a staff reviewer and record approved or rejected decisions with an audit trail.
+NOTICE-01 Send a confirmation or rejection notification after the reservation change commits.
+ANALYTICS-01 Report bookings and utilization by resource category and requested UTC date range.
+DATA-01 Persist users, resources, bookings and approval records in PostgreSQL with schema migrations.
+DEPLOY-01 Deploy the application and database using Docker Compose with environment configuration and readiness checks.
+TEST-01 Run automated role, concurrency, notification, persistence and deployment smoke tests in CI.

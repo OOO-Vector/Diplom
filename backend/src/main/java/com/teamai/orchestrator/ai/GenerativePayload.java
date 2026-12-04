@@ -52,5 +52,7 @@ final class GenerativePayload {
         return List.copyOf(citations);
     }
 
-    static AiProviders.Failure invalid() { return new AiProviders.Failure(INVALID_RESPONSE); }
+    static AiProviders.Failure invalid() {
+        return new AiProviders.Failure(INVALID_RESPONSE, AiProviders.Diagnostic.SCHEMA_MISMATCH);
+    }
 }

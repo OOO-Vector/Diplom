@@ -125,11 +125,17 @@ public interface OperationHandler {
 
     final class ClassifiedFailure extends RuntimeException {
         private final FailureCode code;
+        private final AiProviders.Diagnostic diagnostic;
         public ClassifiedFailure(FailureCode code) {
+            this(code, null);
+        }
+        public ClassifiedFailure(FailureCode code, AiProviders.Diagnostic diagnostic) {
             super("Operation handler failed");
             this.code = Objects.requireNonNull(code);
+            this.diagnostic = diagnostic;
         }
         public FailureCode code() { return code; }
+        public AiProviders.Diagnostic diagnostic() { return diagnostic; }
     }
 
     Kind kind();

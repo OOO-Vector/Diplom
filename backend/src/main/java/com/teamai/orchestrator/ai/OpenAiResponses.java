@@ -9,11 +9,11 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 import static com.teamai.orchestrator.ai.AiProviders.Reason.*;
+import static com.teamai.orchestrator.ai.AiProviders.Diagnostic.*;
 
 final class OpenAiResponses {
     static final URI ENDPOINT=URI.create("https://api.openai.com/v1/responses");
@@ -86,7 +86,7 @@ final class OpenAiResponses {
         // UTF-8 bytes conservatively bound byte-fallback text tokens. Reserve framing and schema separately.
         var format=Map.of("type","json_schema","name",template.name(),"strict",true,"schema",template.schema());
         long inputBytes=(long)utf8(data)+utf8(template.prompt())+JSON.writeValueAsBytes(format).length+1024;
-        if (inputBytes>limits.inputBytes()) throw new AiProviders.Failure(REJECTED);
+        if (inputBytes>limits.inputBytes()) throw new AiProviders.Failure(REJECTED, INPUT_LIMIT);
 
         var request=new java.util.LinkedHashMap<String,Object>();
         request.put("model",model);
@@ -102,42 +102,51 @@ final class OpenAiResponses {
 
         var actual=observe(response,usage);
         var status=response.path("status").asString();
-        if ("incomplete".equals(status)) throw new AiProviders.Failure(REJECTED);
+        if ("incomplete".equals(status))
+            throw new AiProviders.Failure(REJECTED, switch (response.path("incomplete_details").path("reason").asString("")) {
+                case "max_output_tokens" -> OUTPUT_TOKEN_LIMIT;
+                case "content_filter" -> CONTENT_FILTERED;
+                default -> INCOMPLETE_RESPONSE;
+            });
         if ("failed".equals(status)) {
             var code=response.path("error").path("code").asString("");
-            throw new AiProviders.Failure(switch (code) {
+            var reason = switch (code) {
                 case "server_error", "service_unavailable" -> UNAVAILABLE;
                 case "rate_limit_exceeded" -> RATE_LIMITED;
                 case "timeout" -> TIMEOUT;
                 case "invalid_prompt", "context_length_exceeded", "content_policy_violation" -> REJECTED;
                 default -> INVALID_RESPONSE;
-            });
+            };
+            throw new AiProviders.Failure(reason, INVALID_RESPONSE_STATUS);
         }
-        if (actual==null) throw new AiProviders.Failure(INVALID_RESPONSE);
-        if (!"completed".equals(status) || !response.path("output").isArray())
-            throw new AiProviders.Failure(INVALID_RESPONSE);
+        if (actual==null) throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_MODEL_IDENTITY);
+        if (!"completed".equals(status)) throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_RESPONSE_STATUS);
+        if (!response.path("output").isArray()) throw new AiProviders.Failure(INVALID_RESPONSE, MISSING_STRUCTURED_OUTPUT);
 
-        List<String> texts=new ArrayList<>(1);
+        String text = null;
         for (var item:response.path("output")) {
             if ("reasoning".equals(item.path("type").asString())) continue;
             if (!"message".equals(item.path("type").asString()) || !"assistant".equals(item.path("role").asString())
-                    || !"completed".equals(item.path("status").asString()) || !item.path("content").isArray())
-                throw new AiProviders.Failure(INVALID_RESPONSE);
+                    || !item.path("content").isArray())
+                throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_RESPONSE_ENVELOPE);
+            if (!"completed".equals(item.path("status").asString()))
+                throw new AiProviders.Failure(INVALID_RESPONSE, INCOMPLETE_RESPONSE);
             for (var part:item.path("content")) {
-                if ("refusal".equals(part.path("type").asString())) throw new AiProviders.Failure(REJECTED);
+                if ("refusal".equals(part.path("type").asString())) throw new AiProviders.Failure(REJECTED, PROVIDER_REFUSAL);
                 if (!"output_text".equals(part.path("type").asString()) || !part.path("text").isString())
-                    throw new AiProviders.Failure(INVALID_RESPONSE);
-                texts.add(part.path("text").asString());
+                    throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_RESPONSE_ENVELOPE);
+                if (text != null) throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_RESPONSE_ENVELOPE);
+                text = part.path("text").asString();
             }
         }
-        if (texts.size()!=1) throw new AiProviders.Failure(INVALID_RESPONSE);
+        if (text == null || text.isBlank()) throw new AiProviders.Failure(INVALID_RESPONSE, MISSING_STRUCTURED_OUTPUT);
         try {
-            var payload=JSON.readTree(texts.getFirst());
-            if (payload==null || !payload.isObject()) throw new AiProviders.Failure(INVALID_RESPONSE);
+            var payload=JSON.readTree(text);
+            if (payload==null || !payload.isObject()) throw new AiProviders.Failure(INVALID_RESPONSE, SCHEMA_MISMATCH);
             return new Generated(actual,payload,tokenCount(response.path("usage").path("input_tokens")),
                     tokenCount(response.path("usage").path("output_tokens")));
         } catch (tools.jackson.core.JacksonException e) {
-            throw new AiProviders.Failure(INVALID_RESPONSE);
+            throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_JSON);
         }
     }
 

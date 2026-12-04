@@ -3,9 +3,14 @@ package com.teamai.orchestrator;
 import com.atlassian.oai.validator.model.Request;
 import com.atlassian.oai.validator.model.SimpleResponse;
 import com.teamai.orchestrator.ai.AiProviders;
+import com.teamai.orchestrator.ai.SmartCampusFixture;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.teamai.orchestrator.core.domain.User;
 import com.teamai.orchestrator.operations.Operations;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -40,11 +45,14 @@ class PlanningIntegrationTests extends ProjectApiTestSupport {
         @Bean AiProviders.DecompositionProvider decompositionFixture() {
             return (spec, budget, usage) -> {
                 budget.check();
+                if (spec.text().startsWith("SmartCampus"))
+                    return SmartCampusFixture.generate(spec,budget,usage);
                 if (spec.text().equals("fixture-timeout")) throw new AiProviders.Failure(AiProviders.Reason.TIMEOUT);
-                boolean invalid = spec.text().equals("fixture-invalid");
+                boolean invalid = spec.text().startsWith("fixture-invalid");
+                String reference = spec.text().split("\\s+",2)[0];
                 var tasks = List.of(
-                        node("sub","task","a",3),node("a","task","story",1),node("b","task","epic",2),
-                        node("story","story","epic",0),node("epic","epic",null,0));
+                        node("sub","task","a",3,reference),node("a","task","story",1,reference),node("b","task","epic",2,reference),
+                        node("story","story","epic",0,reference),node("epic","epic",null,0,reference));
                 var edges = new ArrayList<>(List.of(new AiProviders.Edge("a","b")));
                 if (invalid) edges.add(new AiProviders.Edge("b","a"));
                 usage.record(21,13);
@@ -52,8 +60,8 @@ class PlanningIntegrationTests extends ProjectApiTestSupport {
             };
         }
 
-        private static AiProviders.Node node(String id, String type, String parent, int order) {
-            return new AiProviders.Node(id,type,parent,id,"Work description","Observable result",3,order,List.of("FR-DEC-012"));
+        private static AiProviders.Node node(String id, String type, String parent, int order, String reference) {
+            return new AiProviders.Node(id,type,parent,id,"Work description","Observable result",3,order,List.of(reference));
         }
     }
 
@@ -353,5 +361,72 @@ class PlanningIntegrationTests extends ProjectApiTestSupport {
         assertEquals("failed",exhausted.get("status").asString(),exhausted.toString());
         assertEquals(0,count("select count(*) from backlogs where project_id=?",project));
         assertEquals(0,count("select count(*) from backlog_generated_baselines where project_id=?",project));
+    }
+
+    @Test void smartCampusResponsePersistsACompleteDraftAndExactUsage() throws Exception {
+        var owner = actor();
+        var project = create(owner);
+        var token = tokens.issue(owner.getId());
+        var draft = produce(project,token,upload(project,token,SmartCampusFixture.read("smartcampus.txt")),"smart-campus-generation");
+        var saved = tree(check(as(owner,get(draft.path())),200));
+        assertEquals("draft",saved.get("status").asString());
+        assertEquals(12,saved.get("tasks").size());
+        assertEquals(8,saved.get("dependencies").size());
+        var references = new java.util.HashSet<String>();
+        for (var task : saved.get("tasks")) {
+            if ("task".equals(task.get("type").asString())) {
+                assertFalse(task.get("acceptanceCriteria").asString().isBlank());
+                task.get("requirementReferences").forEach(ref -> references.add(ref.asString()));
+            }
+        }
+        assertEquals(java.util.Set.of("AUTH-01","RESOURCE-01","BOOK-01","APPROVAL-01","NOTICE-01","ANALYTICS-01",
+                "DATA-01","DEPLOY-01","TEST-01"),references);
+        var operation = tree(check(as(owner,get(draft.operation())),200));
+        assertEquals(320,operation.get("inputTokens").asInt());
+        assertEquals(1540,operation.get("outputTokens").asInt());
+        assertEquals("openai",operation.get("provider").asString());
+        assertEquals("gpt-6-luna",operation.get("model").asString());
+    }
+
+    @Test void invalidGraphHasOneExplicitRecoveryAndSafeCorrelatedDiagnostics() throws Exception {
+        var owner = actor();
+        var project = create(owner);
+        var spec = upload(project,tokens.issue(owner.getId()),"fixture-invalid PRIVATE_SPECIFICATION_MARKER");
+        String path = check(as(owner,start(project,spec,"diagnostics-original")),202).getHeader("Location");
+        var logger = (Logger) LoggerFactory.getLogger("com.teamai.orchestrator.operations.OperationTelemetry");
+        var events = new ListAppender<ILoggingEvent>();
+        events.start();
+        logger.addAppender(events);
+        try {
+            assertTrue(operations.dispatchOne(UUID.randomUUID()));
+        } finally {
+            logger.detachAppender(events);
+            events.stop();
+        }
+        var first = tree(check(as(owner,get(path)),200));
+        var error = first.get("error");
+        assertEquals("INVALID_PROVIDER_RESPONSE",error.get("code").asString());
+        assertTrue(error.get("retryable").asBoolean());
+        assertEquals(1,first.get("attempt").asInt()); // No automatic correction attempt.
+        assertEquals(21,first.get("inputTokens").asInt());
+        assertEquals(13,first.get("outputTokens").asInt());
+        assertEquals(1,events.list.size());
+        var logged = events.list.getFirst();
+        assertNull(logged.getThrowableProxy());
+        var fields = logged.getKeyValuePairs().stream().collect(java.util.stream.Collectors.toMap(pair -> pair.key, pair -> pair.value));
+        assertEquals("DEPENDENCY_CYCLE",fields.get("diagnosticReason"));
+        assertEquals(error.get("correlationId").asString(),fields.get("errorCorrelationId").toString());
+        assertEquals(first.get("id").asString(),fields.get("operationId").toString());
+        assertFalse((logged.getFormattedMessage() + fields).contains("PRIVATE_SPECIFICATION_MARKER"));
+
+        String retries = path + "/retries";
+        var accepted = check(as(owner,post(retries).header("Idempotency-Key","diagnostics-first-retry")),202);
+        var replay = check(as(owner,post(retries).header("Idempotency-Key","diagnostics-first-retry")),202);
+        assertEquals(accepted.getHeader("Location"),replay.getHeader("Location"));
+        check(as(owner,post(retries).header("Idempotency-Key","diagnostics-other-retry")),409);
+        assertTrue(operations.dispatchOne(UUID.randomUUID()));
+        var retry = tree(check(as(owner,get(accepted.getHeader("Location"))),200));
+        assertFalse(retry.get("error").get("retryable").asBoolean());
+        assertEquals(0,count("select count(*) from backlogs where project_id=?",project));
     }
 }

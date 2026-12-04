@@ -20,6 +20,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import static com.teamai.orchestrator.ai.AiProviders.Reason.*;
+import static com.teamai.orchestrator.ai.AiProviders.Diagnostic.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OpenAiResponsesTests {
@@ -137,6 +138,47 @@ class OpenAiResponsesTests {
         assertReason(TIMEOUT,()->decompose("REQ-01",new OpenAiResponses.Limits(5000,1000,Duration.ofMillis(120))));
         assertEquals(2,requests.get());
         assertTrue(usage.isEmpty());
+    }
+
+    @Test void classifiesResponseAndPayloadFailuresWithoutASecondRequest() throws Exception {
+        body.set("""
+                {"model":"gpt-6-luna","status":"incomplete","usage":{"input_tokens":31,"output_tokens":1000},
+                 "incomplete_details":{"reason":"max_output_tokens"}}
+                """);
+        assertDiagnostic(REJECTED,OUTPUT_TOKEN_LIMIT);
+        assertEquals(List.of("31:1000","openai:gpt-6-luna"),usage);
+        body.set("""
+                {"model":"gpt-6-luna","status":"incomplete","incomplete_details":{"reason":"private unknown value"}}
+                """);
+        assertDiagnostic(REJECTED,INCOMPLETE_RESPONSE);
+        body.set("{\"model\":\"gpt-6-luna\",\"status\":\"completed\",\"output\":[]}");
+        assertDiagnostic(INVALID_RESPONSE,MISSING_STRUCTURED_OUTPUT);
+        setPart(Map.of("type","refusal","refusal","PRIVATE_REFUSAL"));
+        assertDiagnostic(REJECTED,PROVIDER_REFUSAL);
+        setText("{\"tasks\":[");
+        assertDiagnostic(INVALID_RESPONSE,INVALID_JSON);
+        setText("{\"tasks\":{},\"dependencies\":[]}");
+        assertDiagnostic(INVALID_RESPONSE,SCHEMA_MISMATCH);
+        setText(payload("null","REQ-01"));
+        assertDiagnostic(INVALID_RESPONSE,MISSING_ACCEPTANCE_CRITERIA);
+        setText(payload("\"A user can reserve the room\"","req-01"));
+        assertDiagnostic(INVALID_RESPONSE,INVALID_SOURCE_REFERENCE);
+        assertEquals(8,requests.get());
+    }
+
+    private void assertDiagnostic(AiProviders.Reason reason,AiProviders.Diagnostic diagnostic) {
+        var failure=assertThrows(AiProviders.Failure.class,()->decompose("REQ-01",LIMITS));
+        assertEquals(reason,failure.reason());
+        assertEquals(diagnostic,failure.diagnostic());
+        assertEquals("AI provider operation failed",failure.getMessage());
+        assertNull(failure.getCause());
+    }
+
+    private static String payload(String criteria,String reference) {
+        return """
+                {"tasks":[{"id":"book","type":"task","parentId":null,"title":"Book a room","description":"Reserve",
+                "acceptanceCriteria":%s,"priority":1,"sortOrder":0,"requirementReferences":["%s"]}],"dependencies":[]}
+                """.formatted(criteria,reference);
     }
 
     @Test void assistantAndExplanationEnforceExactAuthorizedEvidenceAndNoOutcomeOverride() throws Exception {
