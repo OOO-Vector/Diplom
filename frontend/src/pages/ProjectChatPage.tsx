@@ -84,6 +84,9 @@ function ProjectChat({ projectId }: { projectId: string }) {
   return (
     <section className="project-chat" aria-label="AI Assistant">
       <ChatSidebar
+        initiallyCollapsed={
+          window.matchMedia?.("(max-width: 42rem)").matches ?? false
+        }
         chats={sessions.data?.map((chat) => ({
           id: chat.id,
           name: chat.title || "New chat",

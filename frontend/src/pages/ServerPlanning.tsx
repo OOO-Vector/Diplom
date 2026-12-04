@@ -746,7 +746,7 @@ function TaskHierarchy({
               ) && (
                 <button
                   type="button"
-                  className="tree-toggle"
+                  className="button button--secondary tree-toggle"
                   aria-expanded={!collapsed.has(task.id)}
                   aria-label={
                     (collapsed.has(task.id) ? "Expand " : "Collapse ") +

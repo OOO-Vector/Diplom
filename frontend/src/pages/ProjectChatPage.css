@@ -139,7 +139,7 @@
   color: #a32323;
 }
 
-.project-chat__history ol {
+.project-chat__history > ol {
   display: flex;
   flex-direction: column;
   gap: 1rem;
@@ -148,7 +148,7 @@
   list-style: none;
 }
 
-.project-chat__history ol > li {
+.project-chat__history > ol > li {
   display: grid;
   gap: 1rem;
 }
@@ -375,4 +375,10 @@
 .project-chat__conversation blockquote {
   margin-inline: 1rem;
   overflow-wrap: anywhere;
+}
+
+.project-chat__composer > small {
+  display: block;
+  padding: 0.25rem 0.75rem;
+  color: #234457;
 }

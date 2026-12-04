@@ -261,7 +261,7 @@ async function fixture(page: Page, initialAccount = "owner") {
               citation,
               predictedClass: index ? "no_conflict" : "conflict",
               score: index ? 0 : 0.937,
-              threshold: 0.853,
+              threshold: 0.36858537793159485,
               modelVersion: "EXP-15 fixture",
               featureSchemaVersion: "fixture",
             },
@@ -341,20 +341,32 @@ test.describe("production visual acceptance (deterministic REST/SSE fixtures)", 
     const apiDay = await fixture(page);
     await page.goto(project + "/analytics?start=2026-10-12&end=2026-10-13");
     await expect.poll(apiDay).toBe("2026-10-12");
+    await page.getByRole("button", { name: "Custom range" }).click();
+    const calendar = page.getByRole("dialog", { name: "Custom date range" });
+    await calendar.getByRole("button", { name: "Oct 14, 2026" }).click();
+    await calendar.getByRole("button", { name: "Oct 16, 2026" }).click();
+    const snapshot = page.waitForRequest(
+      (request) =>
+        new URL(request.url()).searchParams.get("to") ===
+        "2026-10-17T00:00:00.000Z",
+    );
+    await calendar.getByRole("button", { name: "Apply range" }).click();
+    await snapshot;
+    await expect.poll(apiDay).toBe("2026-10-14");
     const projectNavigation = page.getByRole("navigation", {
       name: "Project sections",
     });
     await projectNavigation.getByRole("link", { name: "Tasks" }).click();
     await projectNavigation.getByRole("link", { name: "Analytics" }).click();
-    await expect(page).toHaveURL(/start=2026-10-12&end=2026-10-13$/);
+    await expect(page).toHaveURL(/start=2026-10-14&end=2026-10-16$/);
     await page.reload();
-    await expect(page).toHaveURL(/start=2026-10-12&end=2026-10-13$/);
+    await expect(page).toHaveURL(/start=2026-10-14&end=2026-10-16$/);
     await page.getByRole("button", { name: "Last 7 days" }).click();
     await expect(
       page.getByRole("button", { name: "Last 7 days", pressed: true }),
     ).toBeVisible();
     await page.goBack();
-    await expect(page).toHaveURL(/start=2026-10-12&end=2026-10-13$/);
+    await expect(page).toHaveURL(/start=2026-10-14&end=2026-10-16$/);
     await page.goForward();
     await expect(
       page.getByRole("button", { name: "Last 7 days", pressed: true }),
