@@ -19,3 +19,9 @@ Automated fixture and local-demo checks are listed in [Tests and coverage](TESTI
 - The implemented planning API creates a backlog through decomposition. The UI can add manual tasks to an existing editable backlog.
 - The OpenAPI register has no production inbox endpoint. Project membership and decision review history are available in their respective workspaces.
 - Live provider failure, GitHub App installation, account isolation and reverse-proxy SSE were beyond the local fixture runs. The production integration remains a candidate for live acceptance.
+
+## Full MVP integration follow-up
+
+The accepted Containerization history is in the develop base. The integration branch merges frontend revision `6a6476742ff26fc7e744c59f4e27100105f34981` without rewriting its history. Production demo mode requires Vite development mode. Browser auth already serialized cookie-changing requests with Web Locks. The follow-up invalidates other tabs on login/logout using a token-free storage marker, aborts outstanding private reads and streams, and keeps the existing query-cache clearing on identity change. Transient operation-read failures get bounded retries. Mutations retain their existing idempotency behavior.
+
+The hosted production workflow runs the Playwright registration, login, project creation, TXT versioning, reload and second-tab logout case through Caddy alongside the existing HTTPS and authenticated SSE transport smoke. The authorized live assistant test remains separately gated. Provider and browser acceptance results must identify the deployment and revision used.

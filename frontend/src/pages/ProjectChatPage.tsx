@@ -1,3 +1,4 @@
+import { operationReadRetry } from "../features/projects/api/useProjectOperation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams, useSearchParams } from "react-router-dom";
@@ -211,7 +212,7 @@ function Conversation({
       authSession.request(operationSchema, { url: operationPath, signal }),
     refetchInterval: (query) =>
       query.state.data && operationActive(query.state.data) ? 1000 : false,
-    retry: false,
+    retry: operationReadRetry,
   });
   const refresh = history.refetch;
   useEffect(() => {

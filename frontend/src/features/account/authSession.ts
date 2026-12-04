@@ -9,13 +9,19 @@ type Snapshot =
   | { status: "guest"; message?: string }
   | { status: "authenticated"; user: Session["user"] };
 
+const sessionChangeKey = "team-ai.auth.session-change";
 const signedOutKey = "team-ai.auth.signed-out";
 
-export function createAuthSession(api: typeof authApi, storage?: Storage) {
+export function createAuthSession(
+  api: typeof authApi,
+  storage?: Storage,
+  publishSessionChange?: (signedOut: boolean) => void,
+) {
   let snapshot: Snapshot = { status: "checking" };
   let current: Session | undefined;
   let epoch = 0;
   let started = false;
+  let sessionAbort = new AbortController();
   let expiresAt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let refreshFlight: Promise<void> | undefined;
@@ -28,6 +34,8 @@ export function createAuthSession(api: typeof authApi, storage?: Storage) {
   }
 
   function clear(message?: string) {
+    sessionAbort.abort();
+    sessionAbort = new AbortController();
     clearTimeout(timer);
     current = undefined;
     publish({ status: "guest", message });
@@ -146,6 +154,11 @@ export function createAuthSession(api: typeof authApi, storage?: Storage) {
         listeners.delete(listener);
       };
     },
+    invalidateOtherTab(signedOut: boolean) {
+      epoch++;
+      rememberSignOut(signedOut);
+      clear();
+    },
     start() {
       if (started) return;
       started = true;
@@ -159,12 +172,14 @@ export function createAuthSession(api: typeof authApi, storage?: Storage) {
       if (version !== epoch || signal?.aborted) return;
       rememberSignOut(false);
       accept(session);
+      publishSessionChange?.(false);
     },
     logout() {
       if (logoutFlight) return logoutFlight;
       epoch++;
       rememberSignOut(true);
       clear();
+      publishSessionChange?.(true);
       logoutFlight = Promise.resolve(refreshFlight)
         .then(() => api.logout())
         .catch(() =>
@@ -189,17 +204,22 @@ export function createAuthSession(api: typeof authApi, storage?: Storage) {
         ).pathname.startsWith("/api/v1/")
       )
         throw new ApiError("Invalid API request path.");
+      const signal = config.signal
+        ? AbortSignal.any([config.signal, sessionAbort.signal])
+        : sessionAbort.signal;
       return authorized(
         (token) =>
           requestApi(schema, {
             ...config,
+            signal,
             headers: { ...config.headers, Authorization: `Bearer ${token}` },
           }),
-        config.signal,
+        signal,
         ["GET", "HEAD"].includes((config.method ?? "GET").toUpperCase()),
       );
     },
-    async stream(path: string, signal: AbortSignal, cursor: string | null) {
+    async stream(path: string, callerSignal: AbortSignal, cursor: string | null) {
+      const signal = AbortSignal.any([callerSignal, sessionAbort.signal]);
       return authorized(async (token) => {
         const headers = new Headers({
           Accept: "text/event-stream",
@@ -241,4 +261,24 @@ function browserSessionStorage() {
   }
 }
 
-export const authSession = createAuthSession(authApi, browserSessionStorage());
+export const authSession = createAuthSession(
+  authApi,
+  browserSessionStorage(),
+  (signedOut) => {
+    try {
+      // Only a state-change marker crosses tabs. Bearer tokens stay in memory.
+      window.localStorage.setItem(
+        sessionChangeKey,
+        (signedOut ? "out:" : "in:") + crypto.randomUUID(),
+      );
+    } catch {
+      // The Web Lock still coordinates cookie writes if storage is unavailable.
+    }
+  },
+);
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === sessionChangeKey && event.newValue)
+      authSession.invalidateOtherTab(event.newValue.startsWith("out:"));
+  });
+}

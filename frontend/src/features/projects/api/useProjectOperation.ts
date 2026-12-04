@@ -1,7 +1,14 @@
 import { useRef } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { ApiError } from "../../../shared/api/requestApi";
 import { authSession } from "../../account/authSession";
 import { operationActive, operationSchema } from "./projectMemoryApi";
+
+export const operationReadRetry = (attempt: number, error: Error) =>
+  attempt < 3 &&
+  error instanceof ApiError &&
+  error.code !== "ABORTED" &&
+  (error.status === undefined || error.status >= 500);
 
 export function useProjectOperation(
   project: string,
@@ -11,6 +18,7 @@ export function useProjectOperation(
   return useQuery({
     queryKey: [url],
     enabled: Boolean(operationId),
+    retry: operationReadRetry,
     queryFn: ({ signal }) =>
       authSession.request(operationSchema, { url, signal }),
     refetchInterval: ({ state }) =>
