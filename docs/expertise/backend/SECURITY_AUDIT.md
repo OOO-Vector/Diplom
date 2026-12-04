@@ -1,5 +1,9 @@
 # Release security review
 
+## Final submission status
+
+Use the [consolidated security assessment](submission/BACKEND_EXPERTISE_REPORT.md#8-security-and-authorization) and [latest recorded candidate disposition](../containerization/SECURITY.md#candidate-scan-after-openssl-updates) for the current submission. Tables below retain earlier historical scan stages and must not be presented as a fresh scan of deployed `9fd7a02`. The `c530b01` candidate retained Critical/High counts backend 0/0, frontend 0/2, ML 0/47 and PostgreSQL 1/65. PostgreSQL CVE-2026-6653 remains a public-release blocker; Caddy and frontend dependency findings also remain. IAP-only access is operator-confirmed; public HTTPS awaits approval. The later 275-case/91.65% combined test result is documented in [verification provenance](submission/evidence/VERIFICATION.md), not a unit-only or live security guarantee.
+
 This review examines implemented authorization, storage and operational perimeters together with existing automated checks and new telemetry tests. It is a scoped release review.
 
 | Boundary | Implementation and evidence |

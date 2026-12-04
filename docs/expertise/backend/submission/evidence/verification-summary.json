@@ -1,0 +1,567 @@
+{
+  "method": "JUnit counters; test source inheritance classification; JaCoCo LINE counters. No unit-only attribution.",
+  "totals_by_category": {
+    "other_jvm": {
+      "tests": 80,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "postgres_integration": {
+      "tests": 137,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "schemaTest": {
+      "tests": 51,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "securitySpike": {
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "total_tests": 275,
+  "coverage": {
+    "whole_backend": {
+      "covered": 4043,
+      "missed": 361,
+      "total": 4404,
+      "percent": 91.8
+    },
+    "business_modules": {
+      "covered": 3776,
+      "missed": 344,
+      "total": 4120,
+      "percent": 91.65
+    }
+  },
+  "jacoco_xml_sha256": "418a0fe3d3af44172020b0ad920359d288f1dc62e474ab35f7aaa25a3b210164",
+  "classes": [
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.ai.FrozenAdaptersTests",
+      "category": "other_jvm",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "d29f65b8b87ab02a28835e1588d271fe902e226bb047a54fcae982cc630b19bb"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.ai.OpenAiResponsesTests",
+      "category": "other_jvm",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "eefe56b063346cda958a4cb8364901a6cd1074256b16b57fee1a53a46af22046"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.analytics.AnalyticsContractTests",
+      "category": "other_jvm",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "d0713af674ed8065b802db456db06501720847c8cbe3ec139348bb355778e424"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.AnalyticsIntegrationTests",
+      "category": "postgres_integration",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "5bdfe947bcfb0bc8d730745ba231ea0170cf5b8784fb8f2eeaf2084ed3caff77"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.ApiProblemLoggingTests",
+      "category": "other_jvm",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "653a46d8f34fe0e3ab3958800b861a27ca8a237a8679df012a07141425f41d50"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.AuthRateLimiterTests",
+      "category": "other_jvm",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "06c6472ca4e65021f52dc2f65d41ce7b125c0f54a0bc2a72317a7a86cb676a83"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.ConflictAssistantTests",
+      "category": "postgres_integration",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "effb1998128f643fcc6010bc499ef966964d130ad8805a78dc80e584bd92ac46"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.ConflictAssistantUnavailableTests",
+      "category": "postgres_integration",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "ab048637cd32893030d9767fd17e1f62a6e765738e329542f7d49042b3ca1c38"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.core.application.LoginServiceTests",
+      "category": "other_jvm",
+      "tests": 7,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "53c84669a4e8d0d0983dda8df32f680a909b0e8600fafffd02fd97fae9838355"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.core.application.MembershipServiceTests",
+      "category": "other_jvm",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "4f8e9364e9e72d6f76ea986ec0b1159888bbfef5f7200ebbec97531897304a27"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.core.application.ProjectServiceTests",
+      "category": "other_jvm",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a79d9ef7c67e4fc9c86e16026d6cf1d515bf9c6e635f910fe0e767ec2bf31df1"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.core.application.RefreshSessionServiceTests",
+      "category": "other_jvm",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "7c2d32462cb7c5616fba7f35ddb5a1e1e9b66d87c07dd3c6b610371fd2f6069c"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.core.application.UserServiceTests",
+      "category": "other_jvm",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "c705348de0ae85456d5e3d76ad343a23cfaa3d0d0fae5fc7d92e2a8096edd31e"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.CoreContractTests",
+      "category": "postgres_integration",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f8f87d5fb52fecd4779134048739e035f6685389097bcab12b5f283bfa5962c1"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.EvaluatorAdmissionIntegrationTests",
+      "category": "postgres_integration",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "603a57e77b446e37dbfabe14a53dd32cb6c3eaa020868c5205bf6f4f94aeb2a6"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.GitHubIntegrationTests",
+      "category": "postgres_integration",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "43fbfcfb8228f50cb064a51b91716fbd4dc7d640fe6103057f2b995615efb5c4"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.GitHubUnavailableTests",
+      "category": "postgres_integration",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "d04f99a31b899aab11022445f3c319913ff01425cecfe11f8c8065d92e3f1495"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.JwtTests",
+      "category": "other_jvm",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "593f69cd39ae2d85fb459df87ab2ff2b0228ac7fa853e24d6a54ad80e7c30b3b"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.LoginTests",
+      "category": "postgres_integration",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "1f6aa138a785d43dbc39fb259736565e032dece9bf1dcabbec43ff452373c735"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.MembershipTests",
+      "category": "postgres_integration",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a6e8be3248c49f7d5af9e3f25014e3355bbc3d8614572abc3759facf73a36ad1"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.memory.KnowledgeTokensTests",
+      "category": "other_jvm",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "dd1cb3bd4c184e5e045992d59c334bf652779cd214f1351836f1110ab7d5c91a"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.MemoryIntegrationTests",
+      "category": "postgres_integration",
+      "tests": 10,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "072fdbc6caaf9ef60a0b6377b5c149e7a70a6c511532168c405e062b1513e5c5"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.MemoryUnavailableTests",
+      "category": "postgres_integration",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "396db05cd6f9b56bcc6677bc0364a509f3f3fb7e870901522e1e1e800c1647b9"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.OperationIntegrationTests",
+      "category": "postgres_integration",
+      "tests": 13,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "c01cd9f71f5d4ac69e2f4ee31e6c4d09b0fdd166ed73bafaf55ddb77b31fc88b"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.operations.AssistantRateLimitTests",
+      "category": "other_jvm",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f152b409abd9526a9d169bce3daa11cb2cebec6c551cb23268ab203e4746efbb"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.operations.EvaluatorAdmissionTests",
+      "category": "other_jvm",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "79b569f6955aa3e5a622d76ba39b0ba5ae92dc4aa6c295ad6358f72018caafc4"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.operations.OperationExecutionTests",
+      "category": "other_jvm",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "8e48ca5d395b466f563193e59779bca84bdbc206e71450cee6009dfdf567017b"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.OrchestratorApplicationTests",
+      "category": "postgres_integration",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "5d06bb319705cdf8666dfe3fc28ac6f731ca82ff255e0a675d5dd3f2d4131873"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.planning.backlog.BacklogGraphTests",
+      "category": "other_jvm",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "468450faf6df7701044497bd67b59f81dc114cf6321fa62bc30fd2aba41c8688"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.PlanningIntegrationTests",
+      "category": "postgres_integration",
+      "tests": 6,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "80e22f13d894427d2f2e7484dfa6976b6531ffe32f6c9e715f12675b86bf42d1"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.PlanningNoProviderTests",
+      "category": "postgres_integration",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "331f5a26f1ff496e25732f13836c0724e0ed8c1769a4e7c906e72d87b2da14a2"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.ProjectConcurrencyTests",
+      "category": "postgres_integration",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a27ba67e2d3c9bc41a729e2f9bd899d7278b16015a7e32732cc11c9f4af8ab03"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.ProjectTests",
+      "category": "postgres_integration",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "3e01bedb641442665361145a773af35f305bffa85f95ada95926a9c292ee0c32"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.ProjectValidationTests",
+      "category": "other_jvm",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "1a4939873c6ae989c718a9e7c115e600d11267a7d5c73cb4438b2ac8cd1df6c2"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.RefreshRateLimiterTests",
+      "category": "other_jvm",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a954503d2d555a64b529381b6d713a12898fe975ffd78849560524c85b1dec13"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.RefreshSessionTests",
+      "category": "postgres_integration",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "c4245269a7ef9ecedb7be567b4442c76a0101d38109f94b483eb403a77082248"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.RegistrationTests",
+      "category": "postgres_integration",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "368b760664a99b1029358f6270b65dae65ae2e7b2875c4a6738a38d450f8ad63"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.SecurityReviewTests",
+      "category": "postgres_integration",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "3947b6d118287df49dc2fdc1e03c37774d5c83148bbb42ffb5bb301843da6683"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.SpecificationExtractorTests",
+      "category": "other_jvm",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "0cddd38ff51ca327f68c32e560a1ab4a5ae3e22451a5559eece45e95805eaca4"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.SpecificationMultipartHttpTests",
+      "category": "postgres_integration",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "6ae8f30654e20c065db295e669ab5287f7f87f4b060aaaed5d402c5ca3cdbb24"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.SpecificationTests",
+      "category": "postgres_integration",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a58ccaf98cc0a5453a3a0893acd976e8fec91b3a5a7f329f4975e3f3006fef2d"
+    },
+    {
+      "suite": "test",
+      "class": "com.teamai.orchestrator.TelemetryIntegrationTests",
+      "category": "postgres_integration",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "ccf3d055235a336e348285b0dee54643fb6986cd6fa476bcf84590c790f47813"
+    },
+    {
+      "suite": "schemaTest",
+      "class": "com.teamai.orchestrator.schema.AnalyticsSchemaTests",
+      "category": "schemaTest",
+      "tests": 1,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f977ffa3259aa9328905ebf6e135e4568fdd4684fa935e69b5f220bcf2fd15e7"
+    },
+    {
+      "suite": "schemaTest",
+      "class": "com.teamai.orchestrator.schema.BacklogSchemaTests",
+      "category": "schemaTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "2340b3a4a4578b508c4c371d50500584187c3991a8db6989237746ea29c70949"
+    },
+    {
+      "suite": "schemaTest",
+      "class": "com.teamai.orchestrator.schema.ConflictChatSchemaTests",
+      "category": "schemaTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9e9ccb0a859a7da6dc0fc97c5e188a9053d1b34fb9eef16617aed130d070ef26"
+    },
+    {
+      "suite": "schemaTest",
+      "class": "com.teamai.orchestrator.schema.DurableJobSchemaTests",
+      "category": "schemaTest",
+      "tests": 12,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f1913d5e9a6632771f632a520ff1482b9ab23979675d7311717ba2261da954bc"
+    },
+    {
+      "suite": "schemaTest",
+      "class": "com.teamai.orchestrator.schema.GitHubIntegrationSchemaTests",
+      "category": "schemaTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "79e6cdc672b251da18cd72e052f3551ce62182f15209d34424273736f84bd552"
+    },
+    {
+      "suite": "schemaTest",
+      "class": "com.teamai.orchestrator.schema.MemorySchemaTests",
+      "category": "schemaTest",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "9d58fa893af3e10f89431b0db9205b6b755ac6ef1362bbf07be9a0aa0628ffe6"
+    },
+    {
+      "suite": "schemaTest",
+      "class": "com.teamai.orchestrator.schema.RefreshSessionSchemaTests",
+      "category": "schemaTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "a69d43bcea8be238616367a53cfd2ae8af44a1e075e73aae71c4859903b7fa65"
+    },
+    {
+      "suite": "schemaTest",
+      "class": "com.teamai.orchestrator.schema.SqlIntegrityTests",
+      "category": "schemaTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "1211e5245bf21f89210293c903ba55dc80f4809123cb7088086013b56523e0cf"
+    },
+    {
+      "suite": "securitySpike",
+      "class": "com.teamai.orchestrator.spike.BrowserSecuritySpikeTests",
+      "category": "securitySpike",
+      "tests": 4,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "820f6e386658d8a5ac6e0e86731fd5329da175a2dd1e76bd26ed27e2131ed908"
+    },
+    {
+      "suite": "securitySpike",
+      "class": "com.teamai.orchestrator.spike.CryptoSpikeTests",
+      "category": "securitySpike",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xml_sha256": "f8c900006a7d1dea7bd392174de2ad440c52092ed25fad4a830b7e2de1d84852"
+    }
+  ]
+}
