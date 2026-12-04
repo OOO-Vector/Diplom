@@ -98,7 +98,9 @@ class OpenAiResponsesTests {
         assertFalse(sent.has("temperature"));
         assertFalse(sent.path("instructions").asString().contains(attack));
         var input=JSON.readTree(sent.path("input").get(0).path("content").asString());
-        assertEquals(spec,input.path("specification").asString());
+        var annotated = input.path("specification").asString();
+        assertTrue(annotated.startsWith("[[REQ-01]]REQ-01"));
+        assertEquals(spec, annotated.replaceAll("\\[\\[(?:REQ-01|s[0-9a-z]+)]]", ""));
         assertEquals(1,requests.get());
         assertEquals(List.of("20:5","openai:gpt-6-luna"),usage);
         assertReason(REJECTED,()->decompose(spec,new OpenAiResponses.Limits(900,1000,Duration.ofSeconds(1))));
@@ -162,7 +164,7 @@ class OpenAiResponsesTests {
         setText(payload("null","REQ-01"));
         assertDiagnostic(INVALID_RESPONSE,MISSING_ACCEPTANCE_CRITERIA);
         setText(payload("\"A user can reserve the room\"","req-01"));
-        assertDiagnostic(INVALID_RESPONSE,INVALID_SOURCE_REFERENCE);
+        assertDiagnostic(INVALID_RESPONSE,UNKNOWN_SOURCE_REFERENCE);
         assertEquals(8,requests.get());
     }
 

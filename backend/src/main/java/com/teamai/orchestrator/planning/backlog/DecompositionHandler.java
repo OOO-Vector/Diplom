@@ -43,8 +43,11 @@ class DecompositionHandler implements OperationHandler {
                     observed.output() == null ? response.outputTokens() : null);
             if (observed.provider() == null) work.usage().identify(response.provider(), response.model());
             try {
-                var graph = BacklogGraph.generated(response.value());
-                for (var node : response.value().tasks()) node.validateEvidence(spec.text());
+                var payload = response.value();
+                if (payload != null && payload.tasks() != null) {
+                    for (var node : payload.tasks()) if (node != null) node.validateEvidence(spec.text());
+                }
+                var graph = BacklogGraph.generated(payload);
                 budget.check();
                 return new Result(() -> store.install(work.project(),spec.id(),work.id(),graph),
                         null,null,response.provider(),response.model());
