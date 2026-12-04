@@ -7,6 +7,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { authSession } from "../features/account/authSession";
 import { ApiError } from "../shared/api/requestApi";
 import { useWorkspace } from "../features/projects/model/workspaceContext";
+import { useWorkspacePreference } from "../features/projects/model/workspacePreferences";
 import {
   listAll,
   messageSchema,
@@ -37,10 +38,14 @@ function ProjectChat({ projectId }: { projectId: string }) {
     queryFn: ({ signal }) => listAll(sessionSchema, sessionsPath, signal),
     retry: false,
   });
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useWorkspacePreference(
+    projectId,
+    "conversation",
+  );
   const session =
     sessions.data?.find((chat) => chat.id === selected) ?? sessions.data?.[0];
   const [sourceIds, setSourceIds] = useState<string[]>([]);
+  const [sourceQuery, setSourceQuery] = useState("");
   const sourcesPath = path + "/knowledge-sources";
   const sources = useQuery({
     queryKey: [sourcesPath],
@@ -122,34 +127,53 @@ function ProjectChat({ projectId }: { projectId: string }) {
               </p>
             )}
             {sources.data?.length === 0 && <p>No project sources yet.</p>}
-            <ul>
-              {sources.data?.map((source) => {
-                const checked = sourceIds.includes(source.id);
-                const indexed = source.latestVersion.indexStatus === "indexed";
-                return (
-                  <li key={source.id}>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        disabled={
-                          archived ||
-                          (!checked && (!indexed || sourceIds.length >= 20))
-                        }
-                        onChange={() =>
-                          setSourceIds((current) =>
-                            checked
-                              ? current.filter((id) => id !== source.id)
-                              : [...current, source.id],
-                          )
-                        }
-                      />{" "}
-                      {source.latestVersion.title} (
-                      {source.latestVersion.indexStatus})
-                    </label>
-                  </li>
-                );
-              })}
+            {Boolean(sources.data?.length) && (
+              <label>
+                Search project sources{" "}
+                <input
+                  type="search"
+                  value={sourceQuery}
+                  onChange={(event) => setSourceQuery(event.target.value)}
+                />
+              </label>
+            )}
+            <ul className="workspace-choices">
+              {sources.data
+                ?.filter(
+                  (source) =>
+                    sourceIds.includes(source.id) ||
+                    source.latestVersion.title
+                      .toLowerCase()
+                      .includes(sourceQuery.trim().toLowerCase()),
+                )
+                .map((source) => {
+                  const checked = sourceIds.includes(source.id);
+                  const indexed =
+                    source.latestVersion.indexStatus === "indexed";
+                  return (
+                    <li key={source.id}>
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          disabled={
+                            archived ||
+                            (!checked && (!indexed || sourceIds.length >= 20))
+                          }
+                          onChange={() =>
+                            setSourceIds((current) =>
+                              checked
+                                ? current.filter((id) => id !== source.id)
+                                : [...current, source.id],
+                            )
+                          }
+                        />{" "}
+                        {source.latestVersion.title} (
+                        {source.latestVersion.indexStatus})
+                      </label>
+                    </li>
+                  );
+                })}
             </ul>
           </div>
         )}
@@ -306,8 +330,10 @@ function Conversation({
     send.isPending ||
     retry.isPending;
   const log = useRef<HTMLDivElement>(null);
+  const stickToEnd = useRef(true);
   useEffect(() => {
-    if (log.current) log.current.scrollTop = log.current.scrollHeight;
+    if (log.current && stickToEnd.current)
+      log.current.scrollTop = log.current.scrollHeight;
   }, [history.data]);
 
   function submit(event: FormEvent) {
@@ -325,6 +351,12 @@ function Conversation({
         role="log"
         aria-label="Chat messages"
         tabIndex={0}
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          stickToEnd.current =
+            element.scrollHeight - element.scrollTop - element.clientHeight <
+            72;
+        }}
       >
         {history.isPending && <p role="status">Loading history…</p>}
         {history.isError && (
@@ -429,10 +461,21 @@ function Conversation({
             <textarea
               rows={2}
               aria-label="Message"
+              aria-describedby="chat-keyboard-hint"
               placeholder="Type your message…"
               value={draft}
               readOnly={send.isPending}
               onChange={(event) => setDraft(event.target.value)}
+              onKeyDown={(event) => {
+                if (
+                  event.key === "Enter" &&
+                  !event.shiftKey &&
+                  !event.nativeEvent.isComposing
+                ) {
+                  event.preventDefault();
+                  event.currentTarget.form?.requestSubmit();
+                }
+              }}
             />
             <button
               type="submit"
@@ -442,6 +485,9 @@ function Conversation({
               ↑
             </button>
           </div>
+          <small id="chat-keyboard-hint">
+            Enter to send · Shift + Enter for a new line
+          </small>
           {tooLong && <p role="alert">Use up to 4,000 Unicode characters.</p>}
           {sourceIds.length > 0 && (
             <small>{sourceIds.length} project sources selected</small>

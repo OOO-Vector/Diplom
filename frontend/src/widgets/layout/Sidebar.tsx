@@ -15,7 +15,9 @@ export function Sidebar({
   onNewProject,
   initiallyCollapsed = false,
 }: SidebarProps) {
-  const [expandedPageCollapsed, setExpandedPageCollapsed] = useState(false);
+  const [expandedPageCollapsed, setExpandedPageCollapsed] = useState(
+    () => window.matchMedia?.("(max-width: 42rem)").matches ?? false,
+  );
   const [collapsedPageCollapsed, setCollapsedPageCollapsed] = useState(true);
   const [collapsed, setCollapsed] = initiallyCollapsed
     ? [collapsedPageCollapsed, setCollapsedPageCollapsed]

@@ -50,10 +50,11 @@
 
 .account-card {
   padding: clamp(1rem, 2vw, 1.75rem);
-  border: 1px solid #808080;
+  border: 1px solid var(--border);
   border-radius: 0.85rem;
   background: #fff;
-  color: #000;
+  color: var(--text);
+  box-shadow: 0 0.75rem 2rem #1720330b;
 }
 
 .account-card label,
@@ -70,7 +71,8 @@
   min-inline-size: 0;
   inline-size: 100%;
   padding: 0.48rem 0.7rem;
-  border: 1px solid #808080;
+  min-block-size: 2.75rem;
+  border: 1px solid var(--border);
   border-radius: 0.55rem;
   background: #fff;
   color: inherit;
@@ -86,12 +88,21 @@
 }
 
 .account-button {
+  min-block-size: 2.75rem;
   padding: 0.35rem 0.85rem;
   border: 1px solid #595959;
   border-radius: 0.65rem;
   background: var(--workspace-action);
   color: #000;
   cursor: pointer;
+}
+
+.account-card [role="alert"] {
+  color: #991b1b;
+}
+.account-button:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
 }
 
 .account-access .account-button {

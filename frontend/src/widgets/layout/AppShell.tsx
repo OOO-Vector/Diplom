@@ -8,6 +8,7 @@ import {
 import { useIsFetching, useIsMutating } from "@tanstack/react-query";
 import {
   Outlet,
+  Link,
   Navigate,
   useFetchers,
   useLocation,
@@ -40,6 +41,7 @@ import {
   type ProjectEntry,
   type WorkspaceContext,
 } from "../../features/projects/model/workspaceContext";
+import { WorkspacePreferences } from "../../features/projects/model/workspacePreferences";
 import { ApiFeedback } from "../../shared/ui/ApiFeedback";
 import { type ApiError, normalizeApiError } from "../../shared/api/requestApi";
 
@@ -65,7 +67,12 @@ export function AppShell() {
       <Navigate
         to="/login"
         replace
-        state={{ from: location.pathname + location.search + location.hash }}
+        state={{
+          from:
+            location.pathname +
+            (location.pathname.endsWith("/analytics") ? "" : location.search) +
+            location.hash,
+        }}
       />
     );
   return <SignedInShell key={account.id} />;
@@ -109,6 +116,7 @@ function SignedInShell() {
   const [listAttempt, setListAttempt] = useState(0);
   const [accessAttempt, setAccessAttempt] = useState(0);
   const [createError, setCreateError] = useState<ApiError>();
+  const [preferences] = useState(() => new Map<string, string>());
   const creating = useRef<AbortController>();
 
   useEffect(() => () => creating.current?.abort(), [pathname]);
@@ -257,7 +265,19 @@ function SignedInShell() {
                     This project is archived and read-only.
                   </p>
                 )}
-                <Outlet key={projectId} context={context} />
+                {projectId && (
+                  <WorkspaceTrail
+                    projectId={projectId}
+                    name={
+                      access?.project?.name ??
+                      projects.find(({ id }) => id === projectId)?.name
+                    }
+                    pathname={pathname}
+                  />
+                )}
+                <WorkspacePreferences.Provider value={preferences}>
+                  <Outlet key={projectId} context={context} />
+                </WorkspacePreferences.Provider>
               </>
             )}
             {loading && <LoadingState overlay />}
@@ -265,5 +285,45 @@ function SignedInShell() {
         </main>
       </div>
     </div>
+  );
+}
+
+function WorkspaceTrail({
+  projectId,
+  name,
+  pathname,
+}: {
+  projectId: string;
+  name?: string;
+  pathname: string;
+}) {
+  const project = `/projects/${encodeURIComponent(projectId)}`;
+  const [section, detail] = pathname.slice(project.length + 1).split("/");
+  const parent =
+    section === "settings" && pathname.includes("/user/invite")
+      ? { to: `${project}/settings/user`, label: "Members" }
+      : section === "settings" && detail
+        ? { to: `${project}/settings`, label: "Settings" }
+        : section === "decisions" && detail
+          ? { to: `${project}/decisions`, label: "Decisions" }
+          : section === "tasks" && detail
+            ? { to: `${project}/tasks`, label: "Tasks" }
+            : undefined;
+  return (
+    <nav className="workspace-trail" aria-label="Project breadcrumb">
+      <Link to="/projects">Projects</Link>
+      <span aria-hidden="true">/</span>
+      {parent ? (
+        <>
+          <Link to={`${project}/tasks`}>{name ?? "Project"}</Link>
+          <span aria-hidden="true">/</span>
+          <Link to={parent.to} aria-label={`Back to ${parent.label}`}>
+            {parent.label}
+          </Link>
+        </>
+      ) : (
+        <span>{name ?? "Project"}</span>
+      )}
+    </nav>
   );
 }

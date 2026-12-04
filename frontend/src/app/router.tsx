@@ -1,4 +1,4 @@
-﻿import { lazy } from "react";
+import { lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { AppShell } from "../widgets/layout/AppShell";
 
@@ -39,84 +39,81 @@ const profileRoute = {
   element: <ProfilePage />,
 };
 
-export const router = createBrowserRouter(
-  [
-    { path: "login", element: <AccountAccessPage key="login" mode="login" /> },
-    {
-      path: "reset-password",
-      element: <AccountAccessPage key="reset" mode="reset" />,
-    },
-    {
-      path: "register",
-      element: <AccountAccessPage key="register" mode="register" />,
-    },
-    {
-      element: <AppShell />,
-      errorElement: <RouteError />,
-      children: [
-        { index: true, element: <Navigate to="/projects" replace /> },
-        { path: "github/callback", element: <GitHubCallback /> },
-        { path: "projects", element: <ProjectsPage /> },
-        { path: "inbox", element: <InboxPage /> },
-        profileRoute,
-        {
-          path: "projects/:projectId",
-          children: [
-            { index: true, element: <Navigate to="tasks" replace /> },
-            { path: "memory", element: <ProjectMemoryPage /> },
-            { path: "decisions/new", element: <ProjectProposalPage /> },
-            {
-              path: "decisions/:proposalId/revise",
-              element: <ProjectProposalPage />,
-            },
-            ...projectSections.map(({ path, label }) => ({
-              path,
-              element:
-                path === "settings" ? (
-                  <ProjectSettingsPage />
-                ) : path === "tasks" ? (
-                  <ProjectTasksPage />
-                ) : path === "chat" ? (
-                  <ProjectChatPage />
-                ) : path === "analytics" ? (
-                  <ProjectAnalyticsPage />
-                ) : path === "decisions" ? (
-                  <ProjectDecisionsPage />
-                ) : (
-                  <ProjectSectionPage title={label} />
-                ),
-            })),
-            {
-              path: "tasks/new",
-              element: <ProjectTasksPage action="create" />,
-            },
-            {
-              path: "tasks/decompose",
-              element: <ProjectTasksPage action="decompose" />,
-            },
-            {
-              path: "settings/user",
-              element: <ProjectUsersPage />,
-            },
-            {
-              path: "settings/user/invite",
-              element: <ProjectUsersPage step="invite" />,
-            },
-            {
-              path: "settings/user/invite/review",
-              element: <Navigate to=".." relative="path" replace />,
-            },
-            {
-              path: "settings/github",
-              element: <ProjectGitHubPage />,
-            },
-            { path: "inbox", element: <Navigate to="/inbox" replace /> },
-            { path: "profile", element: <Navigate to="/profile" replace /> },
-          ],
-        },
-        { path: "*", element: <NotFoundPage /> },
-      ],
-    },
-  ],
-  { future: { v7_relativeSplatPath: true } },
-);
+export const router = createBrowserRouter([
+  { path: "login", element: <AccountAccessPage key="login" mode="login" /> },
+  {
+    path: "reset-password",
+    element: <AccountAccessPage key="reset" mode="reset" />,
+  },
+  {
+    path: "register",
+    element: <AccountAccessPage key="register" mode="register" />,
+  },
+  {
+    element: <AppShell />,
+    errorElement: <RouteError />,
+    children: [
+      { index: true, element: <Navigate to="/projects" replace /> },
+      { path: "github/callback", element: <GitHubCallback /> },
+      { path: "projects", element: <ProjectsPage /> },
+      { path: "inbox", element: <InboxPage /> },
+      profileRoute,
+      {
+        path: "projects/:projectId",
+        children: [
+          { index: true, element: <Navigate to="tasks" replace /> },
+          { path: "memory", element: <ProjectMemoryPage /> },
+          { path: "decisions/new", element: <ProjectProposalPage /> },
+          {
+            path: "decisions/:proposalId/revise",
+            element: <ProjectProposalPage />,
+          },
+          ...projectSections.map(({ path, label }) => ({
+            path,
+            element:
+              path === "settings" ? (
+                <ProjectSettingsPage />
+              ) : path === "tasks" ? (
+                <ProjectTasksPage />
+              ) : path === "chat" ? (
+                <ProjectChatPage />
+              ) : path === "analytics" ? (
+                <ProjectAnalyticsPage />
+              ) : path === "decisions" ? (
+                <ProjectDecisionsPage />
+              ) : (
+                <ProjectSectionPage title={label} />
+              ),
+          })),
+          {
+            path: "tasks/new",
+            element: <ProjectTasksPage action="create" />,
+          },
+          {
+            path: "tasks/decompose",
+            element: <ProjectTasksPage action="decompose" />,
+          },
+          {
+            path: "settings/user",
+            element: <ProjectUsersPage />,
+          },
+          {
+            path: "settings/user/invite",
+            element: <ProjectUsersPage step="invite" />,
+          },
+          {
+            path: "settings/user/invite/review",
+            element: <Navigate to=".." relative="path" replace />,
+          },
+          {
+            path: "settings/github",
+            element: <ProjectGitHubPage />,
+          },
+          { path: "inbox", element: <Navigate to="/inbox" replace /> },
+          { path: "profile", element: <Navigate to="/profile" replace /> },
+        ],
+      },
+      { path: "*", element: <NotFoundPage /> },
+    ],
+  },
+]);

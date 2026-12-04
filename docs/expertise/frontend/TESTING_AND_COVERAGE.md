@@ -22,3 +22,9 @@ Vitest uses V8 coverage across authored `src/**/*.ts` and `src/**/*.tsx`, exclud
 Generated artifacts are `frontend/coverage/coverage-summary.json`, `frontend/coverage/index.html`, `frontend/test-results/vitest.xml` and `frontend/playwright-report/index.html`.
 
 [Vitest configuration](../../../frontend/vite.config.ts) · [Playwright configuration](../../../frontend/playwright.config.ts) · [Live Playwright scenario](../../../frontend/e2e/assistant-analytics.spec.ts)
+
+## Frontend excellence checks
+
+The production Caddy check runs the real specification and authenticated SSE smoke plus a deterministic UX suite. The fixture suite exercises UTC range persistence, account and project isolation, browser history, planning, knowledge sources, chat and conflict presentation. Its screenshots are part of the `production-container-evidence` workflow artifact. Fixture responses are synthetic and provide no live provider or GitHub publication evidence.
+
+React Router DOM was upgraded from 6.30.6 to 7.18.7 and Zod from 3.25.76 to 4.6.7. `npm audit --omit=dev` reported zero findings after the upgrade. The full audit still reported four Critical tooling entries (`vitest`, `@vitest/coverage-v8`, `tinypool` and `cross-spawn`), one High (`vite`) and 12 Moderate. The release image uses the built static files without these Node development dependencies. The findings still require a tooling upgrade and are not suppressed. [React Router advisory](https://github.com/advisories/GHSA-wrjc-x8rr-h8h6) · [Zod advisory](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5)

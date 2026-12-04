@@ -1,4 +1,5 @@
-import { useRef, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import "./ReleaseWorkspace.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { z } from "zod";
@@ -34,6 +35,8 @@ export function ServerProposalForm({
     retry: false,
   });
   const navigate = useNavigate();
+  const [query, setQuery] = useState("");
+  const [sourceId, setSourceId] = useState("");
   const client = useQueryClient();
   const previous = useRef<{
     payload: string;
@@ -95,7 +98,10 @@ export function ServerProposalForm({
     if (!save.isPending) save.mutate(new FormData(event.currentTarget));
   }
   return (
-    <form className="project-decisions project-proposal" onSubmit={submit}>
+    <form
+      className="project-decisions project-proposal release-workspace"
+      onSubmit={submit}
+    >
       <h1>{decisionId ? "New decision version" : "New proposal"}</h1>
       <div className="project-decisions__scroll project-proposal__fields">
         <fieldset disabled={save.isPending}>
@@ -116,16 +122,37 @@ export function ServerProposalForm({
             <textarea name="rationale" required maxLength={12000} />
           </label>
           <label>
+            Search project sources{" "}
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <label>
             Project source
-            <select name="source" required defaultValue="">
+            <select
+              name="source"
+              required
+              value={sourceId}
+              onChange={(event) => setSourceId(event.target.value)}
+            >
               <option value="" disabled>
                 Select a source version
               </option>
-              {sourceQuery.data?.map((source) => (
-                <option key={source.id} value={source.id}>
-                  {source.latestVersion.title}
-                </option>
-              ))}
+              {sourceQuery.data
+                ?.filter(
+                  (source) =>
+                    source.id === sourceId ||
+                    source.latestVersion.title
+                      .toLowerCase()
+                      .includes(query.trim().toLowerCase()),
+                )
+                .map((source) => (
+                  <option key={source.id} value={source.id}>
+                    {source.latestVersion.title}
+                  </option>
+                ))}
             </select>
           </label>
           {sourceQuery.isPending && <p role="status">Loading sources…</p>}

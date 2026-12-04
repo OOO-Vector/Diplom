@@ -19,6 +19,13 @@ button {
   font: inherit;
 }
 
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
 :focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
@@ -95,17 +102,137 @@ button {
   background: var(--primary-hover);
 }
 
+.button--secondary {
+  border-color: var(--border);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.button--secondary:hover,
+.button--secondary[aria-pressed="true"] {
+  border-color: var(--primary);
+  background: #eff6ff;
+  color: var(--primary-hover);
+}
+
+.button:disabled {
+  opacity: 0.62;
+  cursor: not-allowed;
+}
+
+.button--danger {
+  background: #991b1b;
+}
+.button--danger:hover {
+  background: #7f1d1d;
+}
+
+.workspace-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.workspace-dialog {
+  max-inline-size: min(27rem, calc(100vw - 1.5rem));
+  padding: var(--space-4);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.workspace-dialog::backdrop {
+  background: #17203366;
+}
+.workspace-dialog h3 {
+  margin-block-start: 0;
+}
+
+.workspace-choices {
+  display: grid;
+  gap: var(--space-1);
+  max-block-size: 15rem;
+  overflow: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.workspace-choices label {
+  display: flex;
+  align-items: start;
+  gap: var(--space-1);
+}
+
+.workspace-split {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.75fr) minmax(0, 1.6fr);
+  align-items: start;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+}
+
+.workspace-resource-list {
+  display: grid;
+  gap: var(--space-1);
+  max-block-size: 30rem;
+  margin: 0;
+  padding: 0.25rem;
+  overflow: auto;
+  list-style: none;
+}
+
+.workspace-resource-list button {
+  display: grid;
+  gap: 0.15rem;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 62rem) {
+  .workspace-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .workspace-resource-list {
+    max-block-size: 12rem;
+  }
+}
+
+.workspace-trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: baseline;
+  margin: 0 0 var(--space-3);
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+
+.workspace:has(
+    .project-analytics,
+    .project-chat,
+    .project-settings,
+    .project-github
+  )
+  > .workspace-trail {
+  margin: 0;
+  padding: var(--space-2) clamp(1rem, 3vw, 3rem);
+}
+
 .skip-link {
   position: fixed;
   z-index: 1;
   inset: var(--space-2) auto auto var(--space-2);
   padding: var(--space-1) var(--space-2);
   background: var(--surface);
-  transform: translateY(-200%);
 }
 
-.skip-link:focus {
-  transform: none;
+.skip-link:not(:focus) {
+  clip-path: inset(50%);
 }
 
 @media (max-width: 64rem) {

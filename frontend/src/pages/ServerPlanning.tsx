@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import {
+  Link,
+  useBeforeUnload,
+  useBlocker,
+  useSearchParams,
+} from "react-router-dom";
 import { z } from "zod";
 import { authSession } from "../features/account/authSession";
 import { specificationsApi } from "../features/projects/api/specificationsApi";
@@ -32,7 +37,7 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
   const backlogUrl = project + "/backlogs";
   const client = useQueryClient();
   const [params, setParams] = useSearchParams();
-  const [fileId, setFileId] = useState("");
+  const fileId = params.get("specification") ?? "";
   const [uploadError, setUploadError] = useState("");
   const upload = useRef<AbortController>();
   const specsKey = [project, "specifications"];
@@ -48,7 +53,8 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
     queryKey: [backlogUrl],
     queryFn: ({ signal }) => listAll(backlogSummary, backlogUrl, signal),
   });
-  const [backlogId, setBacklogId] = useState("");
+  const backlogId = params.get("backlog") ?? "";
+  const [unsaved, setUnsaved] = useState(false);
   const backlog =
     backlogs.data?.find(({ id }) => id === backlogId) ?? backlogs.data?.[0];
   const [showText, setShowText] = useState(false);
@@ -61,23 +67,44 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
   const operationParam = z.string().uuid().safeParse(params.get("operation"));
   const operationId = operationParam.success ? operationParam.data : null;
   const job = useProjectOperation(project, operationId);
+  const completedJob = useRef<string>();
   const start = useOperationSubmission((id) => {
-    setParams({ operation: id }, { replace: true });
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("decompose");
+        next.set("operation", id);
+        return next;
+      },
+      { replace: true },
+    );
   });
   const active = Boolean(
     operationId && (job.isPending || (job.data && operationActive(job.data))),
   );
   useEffect(() => {
-    if (job.data?.status === "completed") {
+    if (
+      job.data?.status === "completed" &&
+      completedJob.current !== job.data.id
+    ) {
+      completedJob.current = job.data.id;
       void client.invalidateQueries({ queryKey: [backlogUrl] });
       const prefix = "/api/v1" + backlogUrl + "/";
       const result = job.data.result;
       if (result?.startsWith(prefix)) {
         const parsed = z.string().uuid().safeParse(result.slice(prefix.length));
-        if (parsed.success) setBacklogId(parsed.data);
+        if (parsed.success)
+          setParams(
+            (current) => {
+              const next = new URLSearchParams(current);
+              next.set("backlog", parsed.data);
+              return next;
+            },
+            { replace: true },
+          );
       }
     }
-  }, [backlogUrl, client, job.data?.status, job.data?.result]);
+  }, [backlogUrl, client, job.data, setParams]);
 
   const uploadFile = useMutation({
     mutationFn: async (file: File) => {
@@ -88,7 +115,14 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
       return specificationsApi.upload(projectId, file, controller.signal);
     },
     onSuccess: (saved) => {
-      setFileId(saved.id);
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set("specification", saved.id);
+          return next;
+        },
+        { replace: true },
+      );
       client.setQueryData<typeof specs.data>(specsKey, (current) => [
         saved,
         ...(current ?? []).filter(({ id }) => id !== saved.id),
@@ -105,6 +139,8 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
     },
   });
   const confirm = params.get("decompose") === selected?.id && Boolean(selected);
+  const decomposeParams = new URLSearchParams(params);
+  if (selected) decomposeParams.set("decompose", selected.id);
   return (
     <section className="project-tasks release-workspace">
       <div className="project-tasks__heading">
@@ -141,7 +177,11 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
               Specification
               <select
                 value={selected.id}
-                onChange={(event) => setFileId(event.target.value)}
+                onChange={(event) => {
+                  const next = new URLSearchParams(params);
+                  next.set("specification", event.target.value);
+                  setParams(next, { replace: true });
+                }}
               >
                 {specs.data?.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -165,7 +205,7 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
               ) : text.isError ? (
                 <p role="alert">{text.error.message}</p>
               ) : (
-                <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+                <p className="release-excerpt specification-excerpt">
                   {text.data?.text}
                 </p>
               ))}
@@ -189,7 +229,7 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
                   Start AI decomposition
                 </button>
               ) : (
-                <Link to={project + "/tasks?decompose=" + selected.id}>
+                <Link to={project + "/tasks?" + decomposeParams}>
                   Decompose into tasks
                 </Link>
               ))}
@@ -251,7 +291,12 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
               Backlog version
               <select
                 value={backlog.id}
-                onChange={(event) => setBacklogId(event.target.value)}
+                disabled={unsaved}
+                onChange={(event) => {
+                  const next = new URLSearchParams(params);
+                  next.set("backlog", event.target.value);
+                  setParams(next);
+                }}
               >
                 {backlogs.data?.map((item) => (
                   <option key={item.id} value={item.id}>
@@ -265,6 +310,7 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
               key={backlog.id}
               url={backlogUrl + "/" + backlog.id}
               collection={backlogUrl}
+              onDirty={setUnsaved}
             />
           </>
         )}
@@ -286,14 +332,52 @@ const transitions: Record<string, string[]> = {
 function ServerBacklogEditor({
   url,
   collection,
+  onDirty,
 }: {
   url: string;
   collection: string;
+  onDirty: (dirty: boolean) => void;
 }) {
   const { archived, isProjectOwner } = useWorkspace();
   const client = useQueryClient();
   const previous = useRef<{ payload: string; key: string }>();
   const [taskId, setTaskId] = useState<string>();
+  const [dirty, setDirty] = useState(false);
+  const [editorTab, setEditorTab] = useState<"details" | "dependencies">(
+    "details",
+  );
+  const discardDialog = useRef<HTMLDialogElement>(null);
+  const nextSelection = useRef<() => void>();
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        new URLSearchParams(currentLocation.search).get("backlog") !==
+          new URLSearchParams(nextLocation.search).get("backlog")),
+  );
+  useEffect(() => onDirty(dirty), [dirty, onDirty]);
+  useBeforeUnload((event) => {
+    if (dirty) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
+  useEffect(() => {
+    if (blocker.state === "blocked") discardDialog.current?.showModal();
+  }, [blocker.state]);
+
+  function selectTask(id: string) {
+    if (id === taskId) return;
+    const change = () => {
+      setTaskId(id);
+      setDeleteConfirmed(false);
+      setEditorTab("details");
+    };
+    if (dirty) {
+      nextSelection.current = change;
+      discardDialog.current?.showModal();
+    } else change();
+  }
   const [deleteConfirmed, setDeleteConfirmed] = useState(false);
   const backlog = useQuery({
     queryKey: [url],
@@ -334,6 +418,8 @@ function ServerBacklogEditor({
     },
     onSuccess: (result, command) => {
       previous.current = undefined;
+      if (command.path.startsWith("/tasks") || command.path === "/dependencies")
+        setDirty(false);
       if (command.method === "DELETE") {
         setTaskId(undefined);
         setDeleteConfirmed(false);
@@ -379,6 +465,38 @@ function ServerBacklogEditor({
   };
   return (
     <section className="backlog-editor" aria-label="Backlog details">
+      <dialog
+        className="workspace-dialog"
+        ref={discardDialog}
+        onClose={() => {
+          nextSelection.current = undefined;
+          if (blocker.state === "blocked") blocker.reset();
+        }}
+        aria-labelledby="discard-task-edits"
+      >
+        <h3 id="discard-task-edits">Discard unsaved task edits?</h3>
+        <div className="workspace-actions">
+          <button
+            type="button"
+            className="button button--secondary"
+            onClick={() => discardDialog.current?.close()}
+          >
+            Keep editing
+          </button>
+          <button
+            type="button"
+            className="button button--danger"
+            onClick={() => {
+              setDirty(false);
+              nextSelection.current?.();
+              if (blocker.state === "blocked") blocker.proceed();
+              discardDialog.current?.close();
+            }}
+          >
+            Discard changes
+          </button>
+        </div>
+      </dialog>
       <header className="release-heading">
         <h3>Backlog editor</h3>
         <dl className="release-status">
@@ -431,8 +549,7 @@ function ServerBacklogEditor({
             graph={graph}
             selected={taskId}
             onSelect={(id) => {
-              setTaskId(id);
-              setDeleteConfirmed(false);
+              if (!edit.isPending) selectTask(id);
             }}
           />
           {graph.dependencies.length > 0 && (
@@ -454,28 +571,47 @@ function ServerBacklogEditor({
           <legend>Backlog actions</legend>
           {!locked && (
             <>
-              <button
-                type="button"
-                onClick={() => {
-                  setTaskId("new");
-                  setDeleteConfirmed(false);
-                }}
-              >
+              <button type="button" onClick={() => selectTask("new")}>
                 Add task
               </button>
               {taskId && (taskId === "new" || task) && (
-                <TaskForm
-                  key={taskId + ":" + graph.revision}
-                  task={task}
-                  graph={graph}
-                  onSave={(data) =>
-                    run(
-                      task ? "/tasks/" + task.id : "/tasks",
-                      task ? "PUT" : "POST",
-                      data,
-                    )
-                  }
-                />
+                <section className="task-details" aria-label="Task editor">
+                  <h4>{task?.title ?? "New task"}</h4>
+                  {task && (
+                    <div className="workspace-actions">
+                      {(["details", "dependencies"] as const).map((tab) => (
+                        <button
+                          key={tab}
+                          type="button"
+                          className="button button--secondary"
+                          aria-pressed={editorTab === tab}
+                          disabled={dirty && editorTab !== tab}
+                          onClick={() => setEditorTab(tab)}
+                        >
+                          {tab === "details" ? "Task details" : "Dependencies"}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  {graph.status === "approved" && (
+                    <p>Saving structural changes invalidates approval.</p>
+                  )}
+                  {editorTab === "details" && (
+                    <TaskForm
+                      key={taskId + ":" + graph.revision}
+                      task={task}
+                      graph={graph}
+                      onChange={() => setDirty(true)}
+                      onSave={(data) =>
+                        run(
+                          task ? "/tasks/" + task.id : "/tasks",
+                          task ? "PUT" : "POST",
+                          data,
+                        )
+                      }
+                    />
+                  )}
+                </section>
               )}
               {task &&
                 !graph.tasks.some(
@@ -499,16 +635,18 @@ function ServerBacklogEditor({
                 ) : (
                   <button
                     type="button"
+                    disabled={dirty}
                     onClick={() => setDeleteConfirmed(true)}
                   >
                     Remove selected task
                   </button>
                 ))}
-              {task && (
+              {task && editorTab === "dependencies" && (
                 <DependencyForm
                   key={task.id + ":" + graph.revision}
                   graph={graph}
                   task={task}
+                  onChange={() => setDirty(true)}
                   onSave={(blockingIds) =>
                     run("/dependencies", "PUT", {
                       dependencies: [
@@ -531,6 +669,7 @@ function ServerBacklogEditor({
               Change task status
               <select
                 value=""
+                disabled={dirty}
                 onChange={(event) =>
                   run("/tasks/" + task.id + "/status", "PATCH", {
                     status: event.target.value,
@@ -564,12 +703,15 @@ function ServerBacklogEditor({
                 />
               </label>
               <button
+                disabled={dirty}
                 type="button"
                 onClick={() => run("/reviews", "POST", { outcome: "approve" })}
               >
                 Approve backlog
               </button>
-              <button type="submit">Reject backlog</button>
+              <button type="submit" disabled={dirty}>
+                Reject backlog
+              </button>
             </form>
           )}
         </fieldset>
@@ -587,6 +729,7 @@ function TaskHierarchy({
   selected?: string;
   onSelect: (id: string) => void;
 }) {
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   function branch(parent: string | null, visited: Set<string>) {
     const children = graph.tasks.filter(
       (item) => item.parentTaskId === parent && !visited.has(item.id),
@@ -598,20 +741,41 @@ function TaskHierarchy({
           .sort((first, second) => first.sortOrder - second.sortOrder)
           .map((task) => (
             <li key={task.id}>
+              {graph.tasks.some(
+                ({ parentTaskId }) => parentTaskId === task.id,
+              ) && (
+                <button
+                  type="button"
+                  className="tree-toggle"
+                  aria-expanded={!collapsed.has(task.id)}
+                  aria-label={
+                    (collapsed.has(task.id) ? "Expand " : "Collapse ") +
+                    task.title
+                  }
+                  onClick={() =>
+                    setCollapsed((current) => {
+                      const next = new Set(current);
+                      if (!next.delete(task.id)) next.add(task.id);
+                      return next;
+                    })
+                  }
+                >
+                  {collapsed.has(task.id) ? "▸" : "▾"}
+                </button>
+              )}
               <button
                 type="button"
                 aria-pressed={selected === task.id}
                 onClick={() => onSelect(task.id)}
               >
                 {task.title}
-              </button>{" "}
-              {task.type} · Priority {task.priority} ·{" "}
-              {task.status.replaceAll("_", " ")}
-              {task.description && <p>{task.description}</p>}
-              {task.acceptanceCriteria && (
-                <p>Acceptance criteria · {task.acceptanceCriteria}</p>
-              )}
-              {branch(task.id, new Set([...visited, task.id]))}
+              </button>
+              <small>
+                {task.type} · Priority {task.priority} ·{" "}
+                {task.status.replaceAll("_", " ")}
+              </small>
+              {!collapsed.has(task.id) &&
+                branch(task.id, new Set([...visited, task.id]))}
             </li>
           ))}
       </ul>
@@ -623,10 +787,12 @@ function TaskHierarchy({
 function TaskForm({
   task,
   graph,
+  onChange,
   onSave,
 }: {
   task?: BacklogTask;
   graph: ServerBacklog;
+  onChange: () => void;
   onSave: (data: unknown) => void;
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -646,7 +812,7 @@ function TaskForm({
     });
   }
   return (
-    <form onSubmit={submit}>
+    <form onSubmit={submit} onChange={onChange}>
       <label>
         Title{" "}
         <input
@@ -722,39 +888,65 @@ function TaskForm({
 function DependencyForm({
   graph,
   task,
+  onChange,
   onSave,
 }: {
   graph: ServerBacklog;
   task: BacklogTask;
+  onChange: () => void;
   onSave: (ids: string[]) => void;
 }) {
+  const [query, setQuery] = useState("");
+  const [blockers, setBlockers] = useState(
+    () =>
+      new Set(
+        graph.dependencies
+          .filter(({ blockedTaskId }) => blockedTaskId === task.id)
+          .map(({ blockingTaskId }) => blockingTaskId),
+      ),
+  );
+  const options = graph.tasks.filter(
+    ({ id, title }) =>
+      id !== task.id &&
+      (blockers.has(id) ||
+        title.toLowerCase().includes(query.trim().toLowerCase())),
+  );
   return (
     <form
       onSubmit={(event) => {
         event.preventDefault();
-        onSave(
-          new FormData(event.currentTarget).getAll("blockers").map(String),
-        );
+        onSave([...blockers]);
       }}
     >
+      <h4>Tasks blocking {task.title}</h4>
       <label>
-        Tasks blocking {task.title}
-        <select
-          multiple
-          name="blockers"
-          defaultValue={graph.dependencies
-            .filter(({ blockedTaskId }) => blockedTaskId === task.id)
-            .map(({ blockingTaskId }) => blockingTaskId)}
-        >
-          {graph.tasks
-            .filter(({ id }) => id !== task.id)
-            .map(({ id, title }) => (
-              <option key={id} value={id}>
-                {title}
-              </option>
-            ))}
-        </select>
+        Search dependencies{" "}
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
       </label>
+      <div className="workspace-choices">
+        {options.length === 0 && <p>No matching tasks.</p>}
+        {options.map(({ id, title }) => (
+          <label key={id}>
+            <input
+              type="checkbox"
+              checked={blockers.has(id)}
+              onChange={() => {
+                setBlockers((current) => {
+                  const next = new Set(current);
+                  if (!next.delete(id)) next.add(id);
+                  return next;
+                });
+                onChange();
+              }}
+            />
+            {title}
+          </label>
+        ))}
+      </div>
       <button type="submit">Save dependencies</button>
     </form>
   );
