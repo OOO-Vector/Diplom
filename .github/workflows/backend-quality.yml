@@ -26,6 +26,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Verify backend and contract
         run: bash ./gradlew clean check bootJar --rerun-tasks --console=plain
+      - name: Measure isolated unit-test coverage
+        shell: bash
+        run: |
+          bash ./gradlew jacocoUnitTestReport --console=plain
+          python3 tools/coverage_summary.py --unit-audit build/reports/jacoco/unitTest/jacocoUnitTestReport.xml | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/business_logic_coverage.py build/reports/jacoco/unitTest/jacocoUnitTestReport.xml | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Summarize backend line coverage
         if: always()
         shell: bash

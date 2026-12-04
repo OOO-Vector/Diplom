@@ -1,0 +1,85 @@
+{
+  "source_run": 47337822067,
+  "source_artifact": 15844295613,
+  "source_head": "c530b01ffd15b743508ca8c65deccc9e0d5dae96",
+  "scope": "Historical CI image archives, not fresh deployed image scans. Counts are package/advisory matches.",
+  "images": [
+    {
+      "input_file": "backend-verify.json",
+      "input_sha256": "5ac1e16a3c834dd64c649ea94e944dd365ab932441b2ed0c8c6909d118c6230f",
+      "severity_counts": {
+        "MEDIUM": 106,
+        "LOW": 12
+      },
+      "critical_high_advisories": []
+    },
+    {
+      "input_file": "edge-verify.json",
+      "input_sha256": "bb477921b5b24bb57ff36d5f6f8e8fa33381593ddc43752e49c3f07a3830e8c7",
+      "severity_counts": {
+        "MEDIUM": 8,
+        "HIGH": 2,
+        "UNKNOWN": 1
+      },
+      "critical_high_advisories": [
+        "CVE-2026-116587",
+        "CVE-2026-78661"
+      ]
+    },
+    {
+      "input_file": "postgres-verify.json",
+      "input_sha256": "3a17fd4c37adee50e8fbb33021a3a5076a15e303b217c46f8c080063e7287fe8",
+      "severity_counts": {
+        "LOW": 162,
+        "HIGH": 65,
+        "MEDIUM": 161,
+        "UNKNOWN": 22,
+        "CRITICAL": 1
+      },
+      "critical_high_advisories": [
+        "CVE-2025-69720",
+        "CVE-2026-119373",
+        "CVE-2026-119374",
+        "CVE-2026-119379",
+        "CVE-2026-16742",
+        "CVE-2026-24882",
+        "CVE-2026-54369",
+        "CVE-2026-6653",
+        "CVE-2026-74860",
+        "CVE-2026-76642",
+        "CVE-2026-78408",
+        "CVE-2026-78409",
+        "CVE-2026-78410",
+        "CVE-2026-86138",
+        "CVE-2026-86140",
+        "CVE-2026-86142",
+        "CVE-2026-86143",
+        "CVE-2026-86144",
+        "CVE-2026-9538"
+      ]
+    },
+    {
+      "input_file": "team-ai-ml-exp15.json",
+      "input_sha256": "9b6cfc1a60e11eb7fabbe20c3e3e9039452580ddf268f2c07d80cd7856719dc4",
+      "severity_counts": {
+        "LOW": 74,
+        "HIGH": 47,
+        "MEDIUM": 62,
+        "UNKNOWN": 12
+      },
+      "critical_high_advisories": [
+        "CVE-2025-69720",
+        "CVE-2026-119373",
+        "CVE-2026-119374",
+        "CVE-2026-119379",
+        "CVE-2026-16742",
+        "CVE-2026-54369",
+        "CVE-2026-76642",
+        "CVE-2026-78408",
+        "CVE-2026-78409",
+        "CVE-2026-78410",
+        "CVE-2026-9538"
+      ]
+    }
+  ]
+}

@@ -1,5 +1,11 @@
 # Testing, contracts and coverage
 
+## Final submission verification correction
+
+The newer recovered [run 47337821948](https://github.com/OOO-Vector/Diplom/actions/runs/47337821948) tested synthetic PR merge `d51e3e6ff6e770570bedce635c37d06b3dffba62` for head `c530b01ffd15b743508ca8c65deccc9e0d5dae96`. Its XML confirms 217 main tests (137 PostgreSQL integration, 80 other JVM checks), 51 schema checks and 7 security spike checks: **275**, zero failures/errors/skips. Business LINE is **3,776/4,120 = 91.65%**, whole backend 4,043/4,404 = 91.80%. These are historical mixed-main-suite measurements, not unit-only coverage. The backend/API trees for that historical run match deployed baseline `9fd7a02`. The current isolated measurement is recorded separately below. See [exact provenance and retained counters](submission/evidence/VERIFICATION.md).
+
+## Reproduction and scope
+
 Run the complete backend verification from `backend/` with Java 21, Node.js 24 and Docker Linux containers.
 
 ~~~powershell
@@ -7,7 +13,9 @@ Run the complete backend verification from `backend/` with Java 21, Node.js 24 a
 python tools/coverage_summary.py build/reports/jacoco/test/jacocoTestReport.xml
 ~~~
 
-Unit tests cover graph validation, identity, provider envelopes and execution slots. Integration tests exercise authenticated HTTP and PostgreSQL 16 plus pgvector for permission, version, settlement, retry, rollback and concurrency behavior. `schemaTest` separately covers real migrations and SQL grants. `securitySpike` verifies selected Java security libraries and protocol assumptions. The `openApiValidate` task lints the public API and private ML contract. The primary evidence is the final successful CI run and its XML/HTML artifacts.
+Unit tests cover graph validation, in-process admission, Core services and execution slots. Provider envelopes are exercised by component tests with loopback HTTP fixtures. Integration tests exercise authenticated HTTP and PostgreSQL 16 plus pgvector for permission, version, settlement, retry, rollback and concurrency behavior. `schemaTest` separately covers real migrations and SQL grants. `securitySpike` verifies selected Java security libraries and protocol assumptions. The `openApiValidate` task lints the public API and private ML contract.
+
+The original isolated audit passed 60 cases with 12.01% seven-module line coverage. The first remediation passed 98 cases and measured 23.94% in the business-logic inventory. At `a97538d89f2db4b1fa9756909cdd7a3e12a720e4`, 339 isolated cases passed and business-logic line coverage reached 75.82% (2,879/3,797), with branch coverage of 58.80% (1,513/2,573). The unchanged seven-module scope reached 70.87% (2,920/4,120 lines). The mandatory 70% line threshold and 75% remediation target are met. [Current measurement and reproduction](submission/evidence/BUSINESS_LOGIC_REMEDIATION.md), [original audit](submission/evidence/UNIT_TEST_COVERAGE.md).
 
 ## Coverage definitions
 
@@ -18,9 +26,9 @@ Unit tests cover graph validation, identity, provider envelopes and execution sl
 
 [CI workflow and evidence](CI_CD.md) · [Verification status and blockers](SUBMISSION_CHECKLIST.md)
 
-## Executed on 4 December 2026
+## Earlier historical run on 4 December 2026
 
-GitHub Actions checked PR head `75d1adf1348aa7d5a25961bbee23fb2ef7d9a81d` against `develop` using Ubuntu 24.04, Temurin 21, Node.js 24 and Docker/Testcontainers. `clean check bootJar` passed. The previous runner attempt received HTTP 429 from Maven Central while resolving Gradle plugins. Retrying on GitHub Actions completed the suite. The Windows attempt encountered a native memory allocation failure and did not provide verification evidence. [Workflow and checkout revision](https://github.com/OOO-Vector/Diplom/actions/runs/47220715142) · [JUnit, OpenAPI and JaCoCo XML/HTML](https://github.com/OOO-Vector/Diplom/actions/runs/47220715142/artifacts/15780978251)
+GitHub Actions ran the PR for head `75d1adf1348aa7d5a25961bbee23fb2ef7d9a81d` against `develop` (the head is not necessarily the synthetic merge checkout) using Ubuntu 24.04, Temurin 21, Node.js 24 and Docker/Testcontainers. `clean check bootJar` passed. The previous runner attempt received HTTP 429 from Maven Central while resolving Gradle plugins. Retrying on GitHub Actions completed the suite. The Windows attempt encountered a native memory allocation failure and did not provide verification evidence. [Workflow and checkout revision](https://github.com/OOO-Vector/Diplom/actions/runs/47220715142) · [JUnit, OpenAPI and JaCoCo XML/HTML](https://github.com/OOO-Vector/Diplom/actions/runs/47220715142/artifacts/15780978251)
 
 | Suite | Passed |
 | --- | ---: |

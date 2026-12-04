@@ -1,0 +1,915 @@
+%PDF-1.4
+%“Œ‹ž ReportLab Generated PDF document (opensource)
+1 0 obj
+<<
+/F1 2 0 R /F2 3 0 R /F3 4 0 R /F4 22 0 R
+>>
+endobj
+2 0 obj
+<<
+/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
+>>
+endobj
+3 0 obj
+<<
+/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
+>>
+endobj
+4 0 obj
+<<
+/BaseFont /Courier /Encoding /WinAnsiEncoding /Name /F3 /Subtype /Type1 /Type /Font
+>>
+endobj
+5 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/pull/88)
+>> /Border [ 0 0 0 ] /Rect [ 273.0594 666.4208 363.4498 677.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+6 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/EXPERT_README.md)
+>> /Border [ 0 0 0 ] /Rect [ 309.893 603.4208 392.942 614.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+7 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/EVIDENCE_INDEX.md)
+>> /Border [ 0 0 0 ] /Rect [ 446.24 603.4208 508.938 614.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+8 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/SUBMISSION_CHECKLIST.md)
+>> /Border [ 0 0 0 ] /Rect [ 90.46882 589.4208 176.131 600.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+9 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/requirements/SRS.md)
+>> /Border [ 0 0 0 ] /Rect [ 331.8514 491.4208 351.1778 502.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+10 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/api/API_Implementation_Register.md)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 477.4208 154.7084 488.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+11 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/PRODUCTION_AND_INCIDENT.md)
+>> /Border [ 0 0 0 ] /Rect [ 417.5136 414.4208 501.6342 425.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+12 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/build.gradle)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 328.7008 423.4269 339.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+13 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/core/persistence)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 292.1008 459.8829 301.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+14 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/operations/OperationStore.java)
+>> /Border [ 0 0 0 ] /Rect [ 464.3309 292.1008 517.6909 301.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+15 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/resources/db/changelog/db.changelog-master.yaml)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 256.7008 436.3309 267.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+16 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/ml/app.py)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 220.1008 450.9949 229.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+17 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/ml/ML_REPORT.md)
+>> /Border [ 0 0 0 ] /Rect [ 455.4429 220.1008 494.5629 229.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+18 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/build.gradle)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 184.1008 416.3149 193.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+19 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/.github/workflows)
+>> /Border [ 0 0 0 ] /Rect [ 420.7629 184.1008 455.8749 193.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+20 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/compose.observability.yaml)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 148.7008 471.8829 159.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+21 0 obj
+<<
+/Annots [ 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R 10 0 R 11 0 R 12 0 R 13 0 R 14 0 R 
+  15 0 R 16 0 R 17 0 R 18 0 R 19 0 R 20 0 R ] /Contents 102 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 101 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+22 0 obj
+<<
+/BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding /Name /F4 /Subtype /Type1 /Type /Font
+>>
+endobj
+23 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/architecture/OPS-01_Operations.md)
+>> /Border [ 0 0 0 ] /Rect [ 209.5762 420.4208 283.7704 431.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+24 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/core/application/ProjectService.java)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 285.7008 450.9869 296.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+25 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/planning/backlog/BacklogGraph.java)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 260.7008 450.1069 271.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+26 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/operations/Operations.java)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 224.7008 438.5469 235.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+27 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/memory/ContextEngine.java)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 188.7008 451.8909 199.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+28 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/architecture/GitHub_Integration_MVP.md)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 152.7008 422.9869 163.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+29 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/ai/AiProviders.java)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 116.7008 440.3149 127.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+30 0 obj
+<<
+/Annots [ 23 0 R 24 0 R 25 0 R 26 0 R 27 0 R 28 0 R 29 0 R ] /Contents 103 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 101 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+31 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/REAL_TIME_ANALYTICS.md)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 746.7008 464.7789 757.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+32 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/infrastructure/security/ApiExceptionHandler.java)
+>> /Border [ 0 0 0 ] /Rect [ 399.4189 710.7008 474.1149 721.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+33 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/memory/ChatController.java)
+>> /Border [ 0 0 0 ] /Rect [ 192.263 504.1008 243.831 513.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+34 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/memory/PrivateChats.java)
+>> /Border [ 0 0 0 ] /Rect [ 248.279 504.1008 294.071 513.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+35 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/memory/ChatRecords.java)
+>> /Border [ 0 0 0 ] /Rect [ 298.519 504.1008 345.199 513.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+36 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/operations/OperationHandler.java)
+>> /Border [ 0 0 0 ] /Rect [ 192.263 468.7008 255.399 479.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+37 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/ai/AiProviders.java)
+>> /Border [ 0 0 0 ] /Rect [ 192.263 410.7008 326.087 421.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+38 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/ai/AiProviders.java)
+>> /Border [ 0 0 0 ] /Rect [ 192.263 330.7008 233.159 341.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+39 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/memory/ContextEngine.java)
+>> /Border [ 0 0 0 ] /Rect [ 192.263 283.7008 244.735 294.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+40 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/core/persistence/ProjectRepository.java)
+>> /Border [ 0 0 0 ] /Rect [ 338.6194 179.4208 412.7948 190.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+41 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/resources/application.properties)
+>> /Border [ 0 0 0 ] /Rect [ 378.9724 165.4208 481.376 176.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+42 0 obj
+<<
+/Annots [ 31 0 R 32 0 R 33 0 R 34 0 R 35 0 R 36 0 R 37 0 R 38 0 R 39 0 R 40 0 R 
+  41 0 R ] /Contents 104 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 101 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+43 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/containerization/BACKUP_RESTORE.md)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 748.4208 141.6518 759.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+44 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/api/openapi.yaml)
+>> /Border [ 0 0 0 ] /Rect [ 123.8952 692.4208 248.7742 703.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+45 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/api/ml-inference.openapi.yaml)
+>> /Border [ 0 0 0 ] /Rect [ 154.7178 678.4208 260.2516 689.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+46 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/API_DOCUMENTATION.md)
+>> /Border [ 0 0 0 ] /Rect [ 314.0214 664.4208 354.7798 675.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+47 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/architecture/Security_Design.md)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 461.4208 121.282 472.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+48 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/SECURITY_AUDIT.md)
+>> /Border [ 0 0 0 ] /Rect [ 126.5084 461.4208 191.8102 472.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+49 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/containerization/SECURITY.md)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 356.4208 187.646 367.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+50 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/containerization/RELEASE_FINDINGS.md)
+>> /Border [ 0 0 0 ] /Rect [ 192.8724 356.4208 267.0572 367.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+51 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/actions/runs/47337822067/artifacts/15844295613)
+>> /Border [ 0 0 0 ] /Rect [ 272.2836 356.4208 353.2646 367.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+52 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/infrastructure/security/ApiExceptionHandler.java)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 237.4208 144.7914 248.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+53 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/infrastructure/security/ApiProblems.java)
+>> /Border [ 0 0 0 ] /Rect [ 337.0308 237.4208 390.31 248.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+54 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/backend/src/main/java/com/teamai/orchestrator/infrastructure/telemetry/RequestTelemetry.java)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 188.4208 133.8122 199.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+55 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/OBSERVABILITY.md)
+>> /Border [ 0 0 0 ] /Rect [ 369.9778 160.4208 464.5324 171.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+56 0 obj
+<<
+/Annots [ 43 0 R 44 0 R 45 0 R 46 0 R 47 0 R 48 0 R 49 0 R 50 0 R 51 0 R 52 0 R 
+  53 0 R 54 0 R 55 0 R ] /Contents 105 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 101 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+57 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/actions/runs/47337821948)
+>> /Border [ 0 0 0 ] /Rect [ 120.2386 749.4208 262.893 760.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+58 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/actions/runs/47337821948/artifacts/15843560270)
+>> /Border [ 0 0 0 ] /Rect [ 273.0594 707.4208 301.1406 718.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+59 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/verification-summary.json)
+>> /Border [ 0 0 0 ] /Rect [ 502.1324 672.4208 538.3268 683.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+60 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/verification-summary.json)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 658.4208 95.66702 669.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+61 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/VERIFICATION.md)
+>> /Border [ 0 0 0 ] /Rect [ 407.0608 658.4208 457.2192 669.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+62 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/BUSINESS_LOGIC_REMEDIATION.md)
+>> /Border [ 0 0 0 ] /Rect [ 119.1952 169.4208 198.0894 180.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+63 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/pull/88/checks)
+>> /Border [ 0 0 0 ] /Rect [ 96.21222 78.42079 159.4272 89.70079 ] /Subtype /Link /Type /Annot
+>>
+endobj
+64 0 obj
+<<
+/Annots [ 57 0 R 58 0 R 59 0 R 60 0 R 61 0 R 62 0 R 63 0 R ] /Contents 106 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 101 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+65 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/.github/workflows/backend-quality.yml)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 706.4208 123.3782 717.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+66 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/.github/workflows/release-images.yml)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 643.4208 124.4122 654.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+67 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/compose.production.yaml)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 419.4208 144.7914 430.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+68 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/DEPLOYMENT_GUIDE.md)
+>> /Border [ 0 0 0 ] /Rect [ 259.7158 405.4208 360.0138 416.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+69 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/containerization/DEPLOYMENT_GUIDE.md)
+>> /Border [ 0 0 0 ] /Rect [ 380.9194 405.4208 496.389 416.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+70 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/OBSERVABILITY.md)
+>> /Border [ 0 0 0 ] /Rect [ 297.344 230.4208 395.5552 241.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+71 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/actions/runs/47337822047)
+>> /Border [ 0 0 0 ] /Rect [ 289.495 216.4208 357.927 227.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+72 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/actions/runs/47337822047/artifacts/15843060727)
+>> /Border [ 0 0 0 ] /Rect [ 378.3062 216.4208 489.5834 227.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+73 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/actions/runs/47235439659/artifacts/15787863358)
+>> /Border [ 0 0 0 ] /Rect [ 488.0606 202.4208 528.8096 213.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+74 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/actions/runs/47235439659/artifacts/15787863358)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 188.4208 126.0008 199.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+75 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/PERFORMANCE_REPORT.md)
+>> /Border [ 0 0 0 ] /Rect [ 128.6046 111.4208 208.5328 122.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+76 0 obj
+<<
+/Annots [ 65 0 R 66 0 R 67 0 R 68 0 R 69 0 R 70 0 R 71 0 R 72 0 R 73 0 R 74 0 R 
+  75 0 R ] /Contents 107 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 101 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+77 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/EVIDENCE_INDEX.md)
+>> /Border [ 0 0 0 ] /Rect [ 129.6574 721.4208 192.3554 732.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+78 0 obj
+<<
+/Annots [ 77 0 R ] /Contents 108 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 101 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+79 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/PRODUCTION_AND_INCIDENT.md)
+>> /Border [ 0 0 0 ] /Rect [ 412.306 423.4208 479.1776 434.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+80 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/BUSINESS_LOGIC_REMEDIATION.md)
+>> /Border [ 0 0 0 ] /Rect [ 154.7178 212.4208 314.0666 223.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+81 0 obj
+<<
+/Annots [ 79 0 R 80 0 R ] /Contents 109 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 101 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+82 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/OBSERVABILITY.md)
+>> /Border [ 0 0 0 ] /Rect [ 467.625 755.4208 527.1834 766.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+83 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/OBSERVABILITY.md)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 741.4208 80.01602 752.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+84 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/tools/render_report.py)
+>> /Border [ 0 0 0 ] /Rect [ 259.1988 657.4208 310.4006 668.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+85 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/observability-summary.json)
+>> /Border [ 0 0 0 ] /Rect [ 447.2834 573.4208 527.738 584.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+86 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/observability-summary.json)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 559.4208 78.96322 570.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+87 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/security-summary.json)
+>> /Border [ 0 0 0 ] /Rect [ 84.18962 559.4208 214.2762 570.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+88 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/EVIDENCE_INDEX.md)
+>> /Border [ 0 0 0 ] /Rect [ 75.83302 524.4208 138.531 535.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+89 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/VERIFICATION.md)
+>> /Border [ 0 0 0 ] /Rect [ 432.6664 524.4208 529.3172 535.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+90 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/verification-summary.json)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 510.4208 132.7782 521.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+91 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/evidence/PRODUCTION_AND_INCIDENT.md)
+>> /Border [ 0 0 0 ] /Rect [ 153.6838 510.4208 257.6478 521.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+92 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/TESTING_AND_COVERAGE.md)
+>> /Border [ 0 0 0 ] /Rect [ 497.423 510.4208 533.9984 521.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+93 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/TESTING_AND_COVERAGE.md)
+>> /Border [ 0 0 0 ] /Rect [ 57.02362 496.4208 84.71602 507.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+94 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/containerization/SECURITY.md)
+>> /Border [ 0 0 0 ] /Rect [ 89.94242 496.4208 122.3254 507.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+95 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/OBSERVABILITY.md)
+>> /Border [ 0 0 0 ] /Rect [ 127.5518 496.4208 179.7876 507.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+96 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/DEPLOYMENT_GUIDE.md)
+>> /Border [ 0 0 0 ] /Rect [ 185.014 496.4208 233.6026 507.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+97 0 obj
+<<
+/A <<
+/S /URI /Type /Action /URI (https://github.com/OOO-Vector/Diplom/blob/test/backend-unit-coverage/docs/expertise/backend/submission/SUBMISSION_CHECKLIST.md)
+>> /Border [ 0 0 0 ] /Rect [ 270.1874 496.4208 355.8496 507.7008 ] /Subtype /Link /Type /Annot
+>>
+endobj
+98 0 obj
+<<
+/Annots [ 82 0 R 83 0 R 84 0 R 85 0 R 86 0 R 87 0 R 88 0 R 89 0 R 90 0 R 91 0 R 
+  92 0 R 93 0 R 94 0 R 95 0 R 96 0 R 97 0 R ] /Contents 110 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 101 0 R /Resources <<
+/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
+>> /Rotate 0 
+  /Trans <<
+
+>> /Type /Page
+>>
+endobj
+99 0 obj
+<<
+/PageMode /UseNone /Pages 101 0 R /Type /Catalog
+>>
+endobj
+100 0 obj
+<<
+/Author (Team AI Orchestrator) /CreationDate (D:20261204201014+02'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20261204201014+02'00') /Producer (ReportLab PDF Library - \(opensource\)) 
+  /Subject (University submission: implementation and evidence) /Title (Backend Expertise - Team AI Orchestrator) /Trapped /False
+>>
+endobj
+101 0 obj
+<<
+/Count 9 /Kids [ 21 0 R 30 0 R 42 0 R 56 0 R 64 0 R 76 0 R 78 0 R 81 0 R 98 0 R ] /Type /Pages
+>>
+endobj
+102 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2979
+>>
+stream
+Gatm=>Ar99&q9SY(uV';>KAXfG;`6Wj.st?'$"%24;9bW/P"7?j=[dNPbOm:ra89ZOqQMI;SdkaBeOQ'k*sPOJIarKp:mO+?B4"B2$4W0GR?"m+rK4QebJ4sM3hgW&B<X>;96Tg]I]%O#'Xu\'ZA5eK.mTSMS1^(_@S2QUW<i&Xfk@,5?V?cdI"K2X=s>Ggh1m6*_V\FA`*`k+(lIY)'.q*@iHR7o2s!LN%6k.,Hp%b)Enum8*^S-g;#rBP)BQE"lP^cNKY.:+,Jhi$EPRf+Rk$EB,LXPj'P@V[ZE3;1-aKT_7$e$4Sa@[lqQ(=V*XCC^7TtTaAE1Fj$O[4mH:YT#\*?pk`\)[bk&`BV;T8$JCEA:X58qFiO)XtK\r&"TWuqIHL4hQ]JPGr#Oe-R-*<G9p$66Aah9NfJo4(obbO;GH1h@&6j..8:JP=ciBmf4"jr%^"]eM$/nBN*+;h2fEShrDJ"Bt(7b;naLFe^,m%6N2+S*#S8[r?MNi"An<:0=QG[)cs[&J"jLC8r3/:c>p.0Xon.knJpjPjO?<Ts@'fS0$54tT\##CaZ17bK'1M^So[;%b3"@qgO73/t4#%+iN(%8K(]]e6h4!ZE@*34*QJV71aqLZ`@kAjr"]K45HffTa*@E^(@/On'&d^sg*>kRfi83HeSQ54LW90?PNZ1@X9Op@HSp<XGH9B_W"pp(%(cAa;]Z]*]N:1N`>+V\HYV;V0gkZ6.=N9:eI+nUCP`nQad3hJg<SL-)abX1H4V'tJhBB+Qqa$IMC%K>u>hWuE8pUp;ib$A/r7V01K__+V;N#&]s$EoAS=/d7M<8669h4nCfPYWQ;I?G\.8cH&RE13JQs4*jMDE:(G!2<eh+>Dq'qIc0j]Rf_B8=S''h9?5M&k-'45!i1H8UBRJ7e-6:0*,#G+ZH.+k]N<*kQ'`FqTEhsNUm(qj&8829aATSa(p(5H()jSG,Gu.^&$E#egF/VS:XIh%;U;/kKSm-u`a0GY1kH(^Ol&^_MQ;=[*.2apqEI7p'nS-fTcmI!f4]4Ds$X`/O<*(:dlb-agc/D.2r>^m=.aB6m`,:=]=N7[mV6\$N^.8hS'n_8pKg$o/u]3UEkq'I'nbJ)`P\M(+d7PGUNe2`Fo+0Y_5T<upk;dI[Ji7@AoY&=q4CQ"Q[qLE,771sj_`^a*o%\4(K0$?cqsGkY<\?I:[pQ,IY?mFeK/FU_n;tY3jVOTW`^mglD\!.K4g4ie4)Oe<cpnu=`k-h/$;p[]1*sAlT/ED"0+.V`*p#L(d<*#\:&mqiUtud2GC!,Nls?-H!MB&i8k4Q\s@!aLq.UU>[r!b%n\KJ/7pkn!pNns[<AL=jQ.Ml5g`U<$K#PHKsPWtOVJS)(3nm%g;q%6J2bpTekD`SWSS5&]sYh:.pfBK'Xk%RI2Wf'Rt:\J/Qg%6%^K:`f%7C_]n"rGFA.h"D3C%dD<LW#r<LoHqn)b(iEi/l7SY@gPJi&N'@-D?lGecj3L==#[U/:_j:,+^YOOD_*L[(POHpMb,OM#ja-&J?l53J$"]!IlLPso&&A7.BEg:<$\C_7f/j._q,;hrT_ZtAr3QKB)eLi[/=DIF]/bK`m,6T2.0,5X61u^d_7uTT"]J0,S!fO:J\=0k*!F?HUA7%Es\QRP*U#''kF]WEO)*t),/A$<6etl]\'sM0U@4KO[*,Xc<m>h(<9#e>;VU\@=&c/LRRE@2G"U\Pcg.L(IB!@L?33-s9PqN+%`kdgB-unOF;,0&Z:,VQbn2I`)J'a'd?V63s<L`N61=$DpDkRU`B!LJdRW8R1UFYV)O?5WTOa;ll\S\p&TFg#,RLT+GGP=Sr!HAaLl-UtKi5$8L>j5/4<g6V&_gVbkYVVe[8WZCrG^0ij3I%>hRZMn#4p2IM-kF!6a?hio@PA):?VVHb?b_@B>C44t]uS<[..n8Co!Os-)LJ7Y'[-Ep:@6i\U?G*bp9VFkVnimK*'S*bH.QE`eIMS-$W&O9rB1-0"@;gR")`njHJGE,q?B\JM/*H`HP1'/`a05=d?+Q<D`.3*'5h[3CJ:i^5,h*j"^[S:iK5t-g?.@(nkrk@Fp(*88T__6=dFN/8E0-J1>hX+LObBB^2@S[QWcJ,4Q">;YMT4t3J)SlNKJ+dBpgT,CFC4kLLJ@fLZP's^%985U3m`0,WGi2\'up3pFP5A&7Tek&8nmu1P>EDDh'-dhd:BDiU-$Oq/:;*L3bhHC'0gVi!'?74r)KK7SVms="c5]9l4[_bI0e+gC/E/;S<IQoi%dRT_WXdN&64a.mH3^@I:1T?1Fbs80e#<@1X\S#_RIYa,7@jAq@g5@h4A"(*=b>DWKtM::S9F\YYIqc@#Kjl<1%4-4'InjK,!G\!kD;'(ETY9+M;ZNVi\Y=iHo3)4#UB$rFKa%([@f+D+/%7<9;[e,1Va?+ILHkHDF=(Ur!@CB"3%"]q=6cWCSthS9'nU?'l<*bOR=TpCQYI=H;IVGU)h#?8"c=9"/Emr#R@6'&k)G;i?3CZTldH5u*-3WdU1]!6(Z+5SD.#/"6LJYh=JNFi<3Iok'hO3p"WNO`#%lj2J=97<dDC9_Hia7ZN_d1Xfdi0>&g8=>t0'cb&Zh_+BkA)@+M?XZ-4A6BlSlMX^."a5hWkX2!,&'27NBn:/]Y0bFuYp4L'plm9mJfFY2cS*F=Dfn/aC/e]=Y1/liq&$/9O5Qa#j!q5,lkpFPZKj5++[*)D(@,\DIAJIiA&NV=_VhU20D!(D#[j%1ZHcTsDbdqVQGYOZD<;9'83d"E,Lb3VI2nQIBP/cO2G8M-ZfGc:;AsATUqs8HmcY4"<7k'@'E@UE3KrRBSGDB']R;L0mM_2[5EcQ&$N8:]F+guY-;5[J.apIUV2M53"tH`s8MArfZSuad?43G*\o.3(4kT$(H"ls62/qk)m'LG"qo8-9_$48^*>[(`i4j[9co!D!HnpiPh8f5oJppC,W"mgZJ"^&\C.N[?Z?#Z`>8*P)+3mUHR/~>endstream
+endobj
+103 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 3452
+>>
+stream
+Gb!TY968iI&qKHI'n,^L*12!?<HI_AP&.!X8LF/VASVf5"\VBW63/5kSsgb9eTd1?hh`X"k$k_lU=&9*f\HNu+b9cpqcgN0^RW-f)[_hGf`b2<"Iu$ula,9r)9IegnJ"M;39</^+r;\^:N'kdUm*-`B+.1#GUb\.(/c:]9.0aSi,faa(T>"m=\qkV18/7`K]\]D.1hdmBi0C`huI[8*@Kg1d"5.TCZ42F<\5<+K+Fhcb2/T0C'/t'03.s>G&rc&<mk+#9DBG/r$lL8SkB/:@G/ERlnb11K_%tei?]ocYqZKQh"o(XlYO'i%gM,u61Q9MTPi.S$2TDZ&Z)/-!0W3r.<#3S"B&3JoS*A]cIjLij+*?0pr_)ZAS#`17`&D1$WFGPVVGmE&F%+M\e3g;IO#ad$<OP:I[_YQH1p.q5m$Xsc!0EL8=Wg6"R5@ShO<EhN0HG;BaUY0ZQeEpb,iZdNgfEXc.rSH1Fc:1Gm`qtF"]C,c?#.]_L:Gg!LDo%n]]0F!qcsJSeQE&8i1P^a)RVi5]-:!],=F[AlLIfLN9&OEDAuIc=iRGmiCSNj3XB2D`q=MIeh+)-PB3QkI6-"nE90H:O=!n?4]`X**??)8rqSIWK$aIcG@Rp-*O+q,?Ph+=]l("N^)BnG\;br#q66Z!%W)&fGgSIM`eb)=4M\I%B<VLg%RGlfeta1^kQ`76N]5gJdmXj0G1QukpA;>p"83#`s/@P)uN/Qj.%Y)CtO84R!0B;"#b6cfT_>jLa_:)S(!X"h#`'*o+cY!I<l)fE-hA,?`7K]aa'$N@ign:g.8.DaH]c:K,;o"q7;^8967(I\RTGh)R2SB`!3t"(,R&:Tio<g((hL]Iu4[e4Z<*"YsE*B#/AR-3%#LS)k=`S'B^CUV&gTRge5(a,gGi-;tK>/<9K5D]opCSWJ;:/+hLq'iC]Rmdd.@8+sTP!F.epkk`]8MhF]$U0\:0<3`oG=]THf]i'_B09`d5;Z2ko%:O!9iapo@<3Gb3"_]QoB(9#Jd';6;+)1dXS6s)oX7Srf5#qLfCXq1e453guWN'.(!"R*5Qg8,BD-RmBhLk*DO==l.:D7/%;!^+NQNY%"/Q5l$J,tAYZl?BNa3DOT@a%;tH%-(4q:7EaoD?a0_GSU@>,q6at+m5Nb8rf*?a`130F`ACe^gQUPT\r7*ZD&1/c:=X6BpWkr_\'O=eOA"gqdQ>E8]f#)F/$Dt3.`s>Y4QVjn/2;Fkqb^914I.!a/@M1/jhV?AI'Z;kC"1KH8p;,E&5!D&VKEW:Guf#-bE(2,aU$O'FS(aLP7A5],*G)P,3!=(alnt)E;W1Z#/#kMnN+'?3h`qm,C@cGcsD^ZdNqq"%Lj>?/DkuX#6\DY_6sC1c$$g#RnC;TEs3j71>.@$,X7WV:7jE]+/!EC;NbJ4t'kS<6t]d&RGj2Nrl:#-LuWo>c#"hea>^o8M1VY3YB[9+4g-jYIcfB=NU"+h;2=5_K.7L-&]>!;U)%hoC[JS/S;*-W_miho^&dsbl\L/*BP<e1@W*D&1/bK%k)ZD]]>h,#N:oGan(&*4V?>t74)\3iQ0-DA'G)n:'c'!;2D*YF!%Lf:%7[`"!8W&b4\Q[gZ+?Aj.jNsNO$XG)l*Fr*N8Bm)Jjo>X?3Id\\hl#!ZII)*?)1.'T&k3+\GKt1gK]mBQtu^X<Y+AFi9u)aupY*/i4-18W*&DX#W?[q/oKo0oSFk`SOK_?BVV4N]Ed&<nVu+cf',VK)LhJ1J6(X*AYZl\s/jK.i3Yg"RGJR)Khb7r$EE@7fY6PqijG5-0trsoKc4/O4g2;"ibUkBaG5&_1OS_oS:q*TBmiTZL#SS<:+P#A[L8d5A[s4[(1_<0B7)X$eqHA(+@)n2MEJKq/^@r>?W#s\eP8'M="/_$Tp"lEO=Opca$i\a:([&@OA*m6.!]3@*`H)TnohcQ^f9qIn16=A=bm[[\UtZq-k/c%%:DAEhEhDbBXZu8Y1lq"I"#hbG[HI1Zq/mbl2VMN8oPfh7,8@DF#PqSV#^=VeZLTc%F0Ns80a[Od79/[O`tN(CCti<j-V?(Y:m(?=B0s2:1V`=m^Co-*BD8X&M55<KI1!6*K-2?gEt&GI9?`2-Nh>'ErI5e%F;:>+[aRNb:>E%Fhsp2:>*qNUH\1@@nUBWG2`^;lOrhc9L_Y\`?1>3P!p).hrp?hSRHhcm6pM%VJl2h"8PXCaGZO?blWT#nG7HW^f#%V1duco+.PD(+O5RfO\V[?:o9%`[(P^X/a4RJ>K?^a>rJ0WI(]=U64rFdH`eDF`.T!gH=Ifd+e`R6bPBIG.+q&%d*-+kk/DA#BU*oQ4hu?qgjNTae&B7p1iQQTb%*FR-T(Sb0K]Wc!/`m8p?';aJtU*+W+pQnj9J7c`XjQ76Tk2[>i,@"FdIhF^FahmIVWq7XgZ2m@h!h,K%Mc(tl)3g]%Zt?,#k;kT8mFaC&S$/c-TE?R`V:C[:r%]#?A&r)V@V\ULO6MFt>28rsi*3#@.mh64Fo)N,R4i<gFtFfc&^W-)1B7QE-XK^UP_dWB9fpO^3LrkQ[tI\jY_SZ>4_FlVEFDEBhmpAsd]Ii%[r%42a$bGqkk*mS>lYFmW`efF0m3/`gRE1\'ZcM`(p8%km_nDrZoF*1V+e[doLZ>(n4UaIfuKX$.Q#>ai1RGlK8bM[#<!=N-GZW*/Sd+`i#DXILoeHA:^$"F-oQRi:biSpaQ`M>?GPGEEY6cr*`8Htt!4t6#e'bNr5>UL&WG]oEc.`>We4Jk+f*n?de+&Ip>q:gNCH!t1k5RraY#kq9GIKJ<B*F@:4(L^(s^k7&RS1.5?j/(DVCnITNch4uXig'[";nfYB=%;nhZ^#Y@GcYbLrGHQK9o[5F(ASKcc8T@=[<[@RIrqj<?i$C$Rf3kE9ZF[0%l#lPFFFKb2mUIZ!3LTVWaDdVirPO7os>-RVcb+T'rSe*5326mD8G85VWt`am<QM5.K.!V0Nm<4IA\SuWs_r)9d0<Aq]ljd@:?1dEjEB+#ag_n4k@SFBj@`EBW;fueuF!^?q*pT,;Amr>,)mPdE76]_QkbHAScCY&/[OMI"#J_3t7AhBs.;4Aa?12P-.0uFEaJohL5adn3b<,N6CFbB>ioLj0$Ou9XYLs<jp^e59>o[_ETOlIsTc/*56OkWfcn,N6UX!eJo&>FM4blIlPAT/o*=.,dm%m)HGP]:>Fka)'/C/OM&FhhS.[ph*Q5pV6Ep8+Y!k2Qg=7`UE]IkU4Sm")fKC1_Nd5jCAe;dLg(kqbVjl-2EUKMK/!/`)*sW@Np\FN>O[*<T("jY_t!1GA+Wc+:Z8UkF/?c+gg$a&VmU%(I6>#]-"C8`m*/V*m]#;PLqp9Qa/=.+ptLbEk8>]]?8;`&C7t&kqXer#3*Zo@IQM_gp_A"-@P^6ZKO9L-!dCBZ9>^.Ca$tK'$""GXQZ>!tP-a*Kc__M'2I+lg^eaF.3+2H0&LFA`~>endstream
+endobj
+104 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2860
+>>
+stream
+Gatm=D,]IS')p1[k\lgB$6Hr/cL'FgblG4/;bY"mp'1l8'5N[U,KU6sm>o"sfo@'Y,f?FVK#3\_>MZFLV]Q0%K+EP1SWs2Ik4%?E!<aRi(D+Mk%.d-%R%HL2GgeJYUBJ4dNe1pO?94(0!,hcuOcT^;+%DG*il$b<3/XA^,`]Pl)*AONHd[dI8c$Z#[)+tUjp/4!GenJ7:BU+'WLot8kU!ph(`2g:U;./b+Fn_DUH,Um5(8&5SJ>h>Al`X@)a:On*b>iV=J<1Y+T)['S7@<8*GPlYE:Qels+'o`Ujo<gRX(kSDs<&^>JHdmS8@mo>D&f%i(\VaKrcOiV3>j:-fE7d,bBQGMh>CuTu0Fj+e:k\MnC`;,<-,Gcj5Qe:'.)\G0;-JCl'M+(2l*fVu?h3=mMk$"X<A@$Bnb9a\]bFUPl2AiYl^/g7;d^PKs)YK&K'b^=`XQ>]g@JD^qpoDY\)3YolZO0Ufu$;0ISh;UY%r0"?=U<G</&?8P<L@k"N:)O-Oj^-^ah-*V4b<Us-/V@Z8d;BB[(B9J*!b;6K^_bp2MqLWtDC!Ta]EbdB7>bSN$C%VQa3iX'Ma]*sS(s+7+-u4@T]JFAGH[E"^,/$pRUdX.[FBMN2OuVuE#=`7a'YkI0;.d#ph\;qXL]WnNc&C1qAnuf[ZG02up*"?/X#7@^O=@`ub?DN*)agLF;Fs-UQ$*0.Mj0<(+)iC#8+?MuMI/JX=HPV9REPj"*K%V'"RtHi9DrN>L9RY=C#b>F5>Sotem7erqaraQ>haLE+\[Uu@Bs&*LX1DCR-`L/_C)[/;o3`s8CCq+5L<t5j0I$;Y6>%bkHi*Z9D4#WF'q$Z\4)`U/pt-0QXA$F%Gf$o,jF]Ef[cIfe6#AAo$YKm7W!MRY9tHOjorVidKga5C,?\UAddN$S10pH0Y2-/^mU?d.j7a,WS90("59SUe17-LMs!$$.Dr:9:P0s)lr)m2pWHU^`n&NSf%_%3,@25V@QuOK[Ql6D77AY,-0#V7>&Krpkj:6(0l>;)rB-]ZdtP)rAbL=%NTC@@/sOWm=@QtUU1,[[#eCe].D6t3O%Z^G8].!cpcI^-PT3ET*2#W8\?T#']N8@lqT[2?15dg3B@mQ\,IU$c$k"A7>5&f?$`=B8N<Q#]HVcanc/mBEU(M6-XX.^1*>UC6YCMX1i:&.u=kQ<m,Pa";bV9c)UB/r8KuWVF)p:$>CMqOfk/!<7a:&:k%+GL?lhRG7=;ONd"_G^8EX]T3CWl,K_MXk^,T*R=>9YI).s)q\W6mV1,5*#_+"P/`DW1<dV$HUD)p7>9ZXq8"'L>f^bN6M8^`-:Jj^i5Pa6PBt5/1jTl9_fif1Op&P>X:*SpI%RcTR<hjGL$9(,E^N8QE>7BX*nEb%6SJb+,c49ic.rE,rYjpHOTILRaJKn&:gUFS6d&)+T=gP'!&O+<;ZTe3?WIi"+_&Vn43%kq;'^!I;S)EfARC'cSXIA]Cc<_!c9mSgg(Aasj*#.TZ>c.*;1,rSsik=><\A"23Y=3/3'r>RKai#JpAqc(4El)B-F24g0'N(nDCXd-[@S\,,<uWLIft][hJL/<XC^%!a,^"uE)sF$T4.rtognS2s*8ZlK7LD4rfd+6GhBD'@DTCCo^0Fhq)a3HY@j=jTd6H+hKt+UjPZUs;tonj=agl2/=:$.GsQ"[IH8@0=e^8&NY^'$PfF<f8<:'V@<iUhJ6r^dh$3#W6d(0YQ!S0rrDa-o!6>jJMhq=IqUE!;G7L*\PCn"TjCJReinZU9)NK>ZS8g$MFJ_^m\2GI4N=Rj;=Z>,rbR5"fB!iQ<SR9rNREBrfuGt?Y`(tV`*BZB!^Kk]L1l&meHn2&)-5c%h@jL3qYC]cZ-d9@DTI*H.mr7)3,rgf>MGLejV2]JP1b.XkNT245]ai,DV4Y9^nS/gggG$/HDd2WN:fHg0G(J#03:u'd_QF2Vg*?5indZ%0"ZP1$r`qLu+o:*aE;_)pH_!V<lpofV'r&$`-MI-ZZ&K>0oWE64f5rKD.iuVT6d*0@HS$YRJA+;Nmjdb0oq'8U:A,p6/K89Ql#?mM_$u*`/]&)'!#"%+PS0m<BJaL#A@&/f1Hll(GDX;T#;O'X40@)&]NCVJ2"[jitlc5M>=FHLJL8l.H_hfhN[e"4sUQKtn;e^di_pQWtS^l__^9+ua0m`t]80ktFgH&<hWM4SpXX7qB4N'uAC",ref'dAgLgD<9[AjjI7A3N.WFlA2dDeT;VS:#^Rf#`d>Z^I0<o4>UN%VR)jIMPI;M\G7u/bpn>lqKK:,D_Lqb;N_MkP4W#_<#G!GTRtke#cNRbkKG\_G3Q/8h0dsAEX&6;)W`gGha'7_]#bO@]Gpn(4k#]+foh('UZ#tP9\psq]L0L.1YQ:kibibbVH3D-n8$"7aVk&hq9s'r_d@o$jPB$\*=PqHeMJ1s#$/AUA_[>a,':nlauJ<m+6h?f9nD)/L%c\:T\XTOj4s#"W0gZU44KEro^Z7WZJ)>YFDZL$\T2SDUG8DkPc%cXXuNRI\E"/XV_f?FArc;a"dAGd'AqE*g8`UJaqd("M5)h6Z3!Z'\5L3&3Y-,?l<j*nZdl$f6XOLP<eW><>\R*iG+U7+/W&?;BO,@"hs)B`(I#mJ9P:sAb4$F^h\2VY.$51kBrE-9:eAPJ1!@Stch<m?RIQ#jfY(7"JbcU^-7p+4Z#-8UCBuf3M=mk:q2lcD@(rMP>B\o,oFmq4X.+#JCslDlQ8RGDTd:U$Eg>2I!-@p]rUJR-07mdA8H8plJWFG;FO@F.qJ>b-eLT.2$"O[I4##'PILLA,e1=*W?T+i_0J8h*916"c\A0D5Ua;eF5U-pE%_8j<EL:L&G7Pum-L2]Y[ZQ<.rrY8))P$~>endstream
+endobj
+105 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 3106
+>>
+stream
+Gatm<?$"c/&q0MXfXIp<OXO,bDOt+RBm_;-?!H^O\^M?#=HTOJJ6mbhe`i.0ZQM]YFr\,^]YkK;!;>I>fs@/6$7TNU?WdI.["RCn%'gHrf8r^i#qS<W`U`*h,ag;$U[]%]`FPKukE%7WPA(4[5G)&FAk>$%cUKUV-KF?$4GFKGP=[Nu*doe_HdZ68i7h%k=aPFWSu13*%$GEjS'3ZZ7e:`5=9.H1TJ8&\4>P3FClr;5/>9O@;8V!4>`gSa#84ibr!bjsH&#E$5#b'=H\B.B!q/uq\O(mF3h$!Ib<KG2Dgq`]On!.k810JTQlQ(hY:'&lh;?L^KBAA31/H@&aR\EkppLmV,PJEr/-_8c5NS98iFSXT[hA87Y(hTn3(!+8<5*;P8eGTb$DK]$&#9)/]b/a8anK3P'tHP+#2b3`'L(dY>-ETLOG0o!H41jJ<D_crPT6\[=X<V4^<X/n!m:X.JfrkGh@k00R#?JkBXUQ,@1K/+='L.'\c;f-&\8+MEclojPh<rZHN.`/GVFGrTL9@=2FenBDRThZ#%7prW\Rb8TUc7'2hJE@_'aS6P*?P<L1G<cag)'qe&aF0D.7^AdVY(hI%`r.[iToKgrZ>hIQ>;KG*LsPhg_0o.;,7D`7\KbG01ZcbnIUt\6Zu)p#YKMcR/7MTJ`-c"14?t@fb[3We%SfP.h^WWa6PpiMo4kG's\W,Yc9$SIHiTGVue"S?,Aj_='*?DJHpF'U9_WZ=h5\6LSZPkkdVi?_\-:#F2V:_92mQiVVP1etg4O!)B\>,"L"2Kd$?us%%&Fe(Usecq=3@c:+CO#R):\86-T&+FN*4X^#_.TNqUXW15\+0\Q`X*k%M6nH%6Es"asmn7d\fR[s]H?"Y8_oN]\]42;(HaYZMq%D"s+"NT\b6"#?:>-$7JKaH98D*=EHhL#;Hmq_;Jf4c=--j](!Oua;;oO"k\qbYijkXnYO?_Q!8[_.#1[)0+h!Nk/M_,X$#h,hl=D=]sgX5Xf05Zrm)=Ce\kgP\#?mW>$aWnk/VRM9@J;dDnuD[NW@ak;&,[C+`N+C/+WX#pY:YmMW?OUGtM@Aq:'_);4BEK0,fSAc_)6)T-A:1$YNhQL_DKi,Fe1<9]Lj@K'WAB^=H&"kM01.2*HUf)8e>TKUjO`@kX4pI1S$_cb`D9rLV5oAtJfnH]Oe24hO]mrAbqT;Y8jfgIX[B"uTq\B9p17Z.&>=tMP!ErJ`c"53E."rBr1(>6'ii'9Sh-<6HTn9ZsBN[j[SC%-9IW=a&Z\--jJ-p2',0uC+Z+RYp3KUNATR%D!D1MCbilGp$"4]0Hi;ceCG%dZHD/G\E@d^PT>G*jFICHYh8DpqQ[2?;Ad='i8a`R&NUY%s0+#SpKL)oFc<PpfAGgKK[=s9D5md*Ip?p&6G.4Bj&@^Y(JNi'-b%GjHkGK;'_AC)88YXj>)0Np?0cm;!B*.8[.)W6KU'D_bmHH'lU+`\#gqg]4$I934cD247-,#S1BS/&Rd5Jk6()d8EhmigFK=@O=p$XF4F[MB1J2Ff?sU$q\d`jF-ik+9GD_&j1FmP0AA:d>jL!CDDX@Ct+qBp+J<UW!;#>Ndr<)>_/C[V\>Uhi3en4sTJCCb@1C"h?ZIfR_Cs6+bP*Cj])@]@M8`Rc4SYKc2pdG&W3u.&/3VE1HLr?g@e7rY0[L2k^$d7f'<tQ;oHR#r`d3ha<9\VrO+o^0#abco\-3bLkL>WGCp*=r7g@@Y647%;sO?5rP>mCj`%?T/QB,3*i@fcok9/`HB!H7rUD("*[M/@;LZ?F^DF1q\WGg@PitPg*.]9_mBqiEfj%Nk<c-gUr-'%8N@edjq58XcA.qZp=E*%%;4-7Yn-3c>0&DM2ef4D]G!:8L"^5/B\*_;^AeI=Ohq:/Ke'\AY%,ae#C7#8e$YX&FS%["E=ceqLJWd,Ij$h.I]p.Zg?'GK'UG4#ChdIB`(Csh@em7V3I'+T]$[R6dZ!lY4O<HkmhZ(t#7%TgFSmFJg7X&H\lZ5:g3,=*j'cMh]L,;a#ruGh16fAjk)7pZ)%&DRqsq9KRnX\P$uATMWp+FB#!cV9%FE6<Lg'$C*\5'sB%TfFn'!QAVfD^2GCt5S*+a]%"7rNmn3<iMpn85D,(+QkGnB$1R&rMV'=bEN1DhiQ\dDZd&nM2t:u#r@b:s]YXbYWqq\nGkpPZN*H0:7R,oWG`Y?[hl^B\n$-oP8Z_K95^*nQS-4t63o_2>#:D\9PW&b<KRrHM_SVUmg0?&BV+$3I'UCF$n;(Fq[hkoEmU0t"`uO?>#b+MctPg0VPOAMfD*TKfW[^!q7,ZO&2<pu/))\iP)<0Kt>FN(*lXnjj^!%2+7p),/u"Oc]GAh3Ti4"(1kOJui&X12utKp@@QrY@@i</^a1^j*XQ,X85@&':,RR+*g=J5O7gD?L`;8.)V.YZEU?UQ.mj*?MtH1g+BH7kO.'G::YU4H?MmWU03sjS^jD6HtYE!rMXIb0mfT-h<soc69[cK[ifA\rNtp*!Z,hp08*>FlJ_SUe9B0tYAnijD>ja?db-R\f"Np)<r1g,a"HcG7lIN@=MI&`,>[)as2?*C>"u8#CD%q2*SiUM#G8Y;gog9,\Wt#%F[?+#-j"_a@ZA_UKD4/.%.=fqEBl3KV]%%NNX-Rpn9Af&?>H?\*U9-,n/tm2VO"kC\ObFCMfb)oj&l&FjX"Z+Snk#o:$C?*[X1#)MkjpS';?$RZ1LC,lsV]%qlk]fXFC=!ZdJ#Q6d6`JdWD#L_Ku+*TQ&@nr?\as&%$[H(X^Qr%0;T3#_)[<npMUgV"s<iSb(aTq&p9$bP0>oG/#&W4a_^.*YX;kAhY5n;F%#TNtCLI-ZY-CLYDLsdsfdFg,U:,b9M$_0(5[+!elMIiqo0'UcpKEHKL&BEs^VCC@ja"=2,`W+c[oZIP*C[A]XDo&I3IX<EtE4WgbKS7o4"aH:*Bk77M3?F9fn)\Wq*c:@Y36G])j6VUkEPl*9AjMl6JKmS68*38DbH)&j2eeWSN]]`+#6Z:]IM.el9Sk")$t%D#1X(/fk=*3iYMA[d<cd`Ab9jCqTlfKG62j\bARgfbf\g=)=tb;n<W*I-.i'qtkZ-q*HJZo5%t6hRgdi8jpQ"KV:~>endstream
+endobj
+106 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 3204
+>>
+stream
+Gau0FD/\Gm')nJ00u.4;^;?!];%f_[:YYNqmU@!gDLF/toF"BQD)N$+P#TjDrUC+jZ7I@um+qLL+Glp<B/o@-`\A#I&;T/;!VgsIMf3*]'3MC\:88Mhn)5A3X'`%S<YPkb+=^8-;[-+8dO^,Khd%\PieSj::E[n+R\c68"'M'^8N(in_bX@Op4_D;N:LEKLm0/;F,4:kV_!QN@3d?10H7d"(G=Q#TlCb_E=C"pAkV1o]QjlL(pQNq%!UF@+7M-(\#:dlhc_j3>(f*_Kl9dqZU+a#8b0X4neYDWjnV]?cn[(AHGCbpOT'Ltld\PL#(]l_7#[3/7,o"N]RD7sBplt\!E#.pUjRP.!h%qnnSJ>I)O+NRD9QH%_%Nl6C'+pVXfccJ2\3]("V#M,)6?*e4#D>;#D*s2/MG46Zig:fnHNY.qtIoXV)S,eSi6nuQ<OKEJNm0Hpcj77R-j80CWC5T*l)k);FW)cP.42D@K#fa^ii$e<`m1A)u017r_fPr7:,AA^A+#fmPGRp,qBV3f2\?C=@tAI#[W<LX&'(!,,ql*A(_fMEnje#2d7!*\oYZ@lZc]"J4&Y,K(#N4^0?:+ZbQ3`/D(3h[cjN;#0d?<kbaL1WBaH!,K5&DcB0iE0s\Yg?qrLD=[hlrXk)eQc]]^Xc,7QX"5K3SE*SLIkoG[t&s5;9^#ACWr)Qg_P,)3b1;RdtP!UirM@r?M794EF-r%&7.DH/$=\fs")^j6B\C4Kjk8*h5QSi.##ZYO6ZUbH.mj-c)#3i45DdIG(TpF84+03gPm*80"fk,4)n$qYmH13Q3k$YgO0.7f"%2IIXUfIkU%[I&)`0RG5g?=L*8E8mmJgPnNGV-8/TUD/-Z\%6WIBRD1^":!qVihPhoAP,EM3"0%H,oL7r/T[u)a1p"WkoNOL!%pV@(W;p7fJEJD]ReB'WZ#K:)h>r-(SChW6B_6LXYCL9%7.#(0WQHU?:#nOP9uEV.r's>Ago`kAW*1ejiK;2\rb,JHIKRnE7:.Bj!Y=I><\1JZ%W#l8+\/[mdO41W,[C="k<!Bt9@,X!"1Rf''+I_(2T@Z?9e>"YK=[*\[);V&;[4P,0Hm??VY31p2?o646=W)C7s@iB#)r+KW>hMS]>ZBOX#r8_H?BQ$LMC%T,6VZ1K>"h5uS+I'P4PNpRgM.<h5Q[kg[;/NVOOk/U$*T#aaD6@1sa`Ce/4@&HU$8O@T3n=64JJG*PnBF9./IIG@jFWe33NS^Rd-\dOn(+$=]0?!L;>I;^3UM1@g18>Xpp2?SV]d'R1Zm9<*?e*R0e[$GRLl:mr`q%6N))`Q3]G*pZpb%QmX+q5@Yqks4rXL$XFW5rtrV1i#1oVI4$kJK.QG9uU]HH`XTt&<!TX:)le+SV9rB++PG)Y$#j>H`'[,Mig;W2Is9+aq5pjTdO33)%GS(i(fn*PKnS\EnLc>BtO^\=2VC.uW'Tp=i#5p`+HD$G!+ZoJ$!/?R_D%D;SiLVD3,A($ouJ'+Pj3Q%T]k;lCfN7D.5C[R+a7<9g[/h5\%p!e:4`>i'Vmpq,aZkKWfld49Eh!nQK_2r_6*Eod>(3P?>\#AE2ph$ASiG29D6)WdIS#.6d4_m-3rilj]ntgRa^F[p^K6(8%`J48SHJ5<)aRE$R=a\r#XSb1MI?&Zul%9sROcMVsQi&/Ia(fDNSZL4_kJ7l(;>Cu3DRdU\!Ur#^S_LVF7gtKUQS8Dsc:dk0.rXsb%DIqeTk;S@PUX;!#prO"TCR:6JjjI^dmDZ]lGIID2Q0sSq=kS:AZ6]RccBO]i0CP5%"H$FY5aDL_j\d&(Yq*E1"q;`gYU(r82h2rAhW;6G?6NsEYT=BQ:V-f[p/J+IerI^U2W?jZ-C!9oH-5`ZYNShYPcH2'e'W!O^`^WP3EpON%aD2DKNW2R6E"WnW2#)nHBldpnIu6K]#h%*tr\#cY(ocOqZ)bG'`',ke<\:N#0S>gj?Q.el!YnU"_@YfL>Sl$m=#.aO;2'3#uWJ@JpLL=$L%D).`(X<rcMNXEo]hN3[C/T';c@'GceU;j*a'k!aN\EE&$$05-PU_Id/!<[tHl)I7LY3HpXEYbcE\nt=>h3MVkQ#gY8do'@ZV?G^G9g7/c>Qf(8G$4ENkjf@TbmH%1W^\Uk4O_"dj.iZZ2G#5*B^/,9<Hs/hB0.LcEgWpat'#[rD*3'msq%pjF@o.lt&(1N_CRALF!?FQ=?9Z)7MOjbe,280WFGkPLDbnij2-3DMc"Y=[FP?i)J!$nMAqr%Q8B9g*RW-Gp9W!(5i1r>QQ3hrE!smZtV#b5=ZE6$&dA!no3`NtW'Io("4&fmhJ<e^2caMP;9Vko3DOp$FLLQ:bBb5CLXK8WJ-h,C#i.a<%_"&o+C<W;JaeijdYm^-f2>BStiEkGWMGXI#YFsc"<,18c6I<U'k[l2R1(*$G/tnc"<*2HX1+Y/_$BdDeDi`Pl2nM1WUT_)*_eeQpoQT-1mOeRLP7DG+Ju9]PD%C(t@itMAj61_U>1cI5[#osl@>om]/5QBM*'M+HmQ?e@m>j<nFZ6Z0@AH78[>Nn%Hf@C=b@j`fjZ9AAkpg$:#C/m5;,rQRN"aJLK'Dl%]2q"hj^YU4#PV7-<s7KE:M>/)&*&C>os9mrr7;-iX-Jr#)+JmLh4\lC4RC+O:BX5N"Y1C2c:SlKa0@&=I\*eq.[!jts6[eHg2@_PZ^<A.H,_86$s.o5$U;tC_Y4g9G'SHDMg),&qqb`%AhV83-=d]\qGXpr<3YOGSfE!6DQn2Tc^;cJ(g>m%)dMm?6Nd4ja*d)t?tGGW<r2g[+CmMaBt11gR?Oo"(R,qBF.)jo,EEobi5JVbE!C[Mp!JXh$bP?!I!3VqW#B9c:[-8&VSR,Wa*?DoT#>A@@9`&Q]l36q.b>EqjQQsCoe6pbRAMk*+iZ[L1m9EAXrW:'_^oRo/[fGC$1J&6)FFQ,]acP>8LN<RrSVbVe6rUu_-7/07N56ql\knZ`u=o=FD'RpD+Il[NXQmAhEuc^&'&o#!EF:0oX1=BfCBETGAq6R)o566XSn[8b;.iZ6h2qpAX@-fT4YrU'#b/eXQW0855Ia%#cn9JqQ)K.+'MW^5/*S<XMO&uoJg1Ti8'kuq_&'DU"5.mN>B!:!iCk[.Tq$K*"G10bZ12iNV$R3.&IRNMh*nP.*1[@YssM4R7TBYXq4k8=p_<I1#/T'f,=ErAe<;_"?16@Kd9q%%h@+_5l~>endstream
+endobj
+107 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2955
+>>
+stream
+Gatm<gN)%.&q0LUoZL9\[qn[$W/Hie8'WC*3"o)hm!B+R8Ou*s_*tf0k2Woh,UM0)8(ppK@U"E1pN'(SLHb>R:]H:bi6<6f^ZCOf@(q<,a9n<l^t\\,pQKDKSIUB!aJQp1+&3rJ:5VmYTAQ1V)!+nM0H:Ur(hLT^0cWLdUS>g6UWu@JmS95:VgSA12Jt.nqA9,.@LQC')&JJVZGE>$RSL]$p^=KNq;01HcgkeA_n:ZO3FN5\fC6n=2>Q/a=9j>n)\h2N8>(`q>Yq$MD^aP$"I0@80^'%es+^>NR/_s/GE!"aZ>%'uA>=MDc]dfF]<d^@TulLBS+QSV&EV%.mVRBnV]97SGtK@&I_e$M_TO[OWM>IDb*iaq4t%M;=i";;@%@q/@5+:C#P+R4O_<_R^L4$Ad?+Z*?9#>85Qc[7.rsRB!AkG9&NC,r$q[ZmDrG#V22!gkBW\[>SdK674bW0!fKTjn0^8e4oslf3O;/R#SkgLK'r1cIdk^W*`!P],2FpDB6@QbM3R..(B%O`L<H=IT?uI&F=t(QKp96L9EW/iRMXcU9GfaSXD4Ba97'/fC^d"(nPjnd^p@&)A#_P6.nqWJ5KAqi*i?;LTqe]Gr^o>\6#/ltK2cs0$5+l[dlo[Bn"#<O8"F6A;8%h@`b)lA%_Ee)/2Q2o%?Zu\O<0=`(]h[^"V(G:M+2/R,H67*<B=>k6FXTT&M`$b*N[j@Hceq`(PCn5J^+Hb+pTPg=Q<X-/Es>:XD.2KCfS(]^_1gmMSF*CYcH7PeZK?OA]ulJ8i0,[O1nc;d!fbOa&ptCF]O+.!53)6Am/fmHj$<j@4p>B<8lHl.)H6]Nab-j,B3(:_hSNX\/8V%=jD)^Lq'-f&1bE$KR;r6S>39l>U+105']blJ`^>S0U=NP1b#]Fu3_ehe7Zk&$D6%<o!S0Cs>,!ducFjEe#'-q]H9)dA$06,H=r1%Ml.c6p(U^AkDh_/-cf!CNY]=j[k=mF?jjXJ:_8i#lj:#qd6FRamqApA]',U7sRh_RelfSj/;oOj7FTAKmXiSC8C;'5[gZSd2hn?dXJ?-8f50^7(rk-jW)/*9:DAuAR-iFNI5cPQEme?OG^fFF`L9P9h>j29sL8Bm4K8=)M%@PR2$2<KdRKuGNYjh)ZlndOs4SZE7Ptt.G-+R15U[?[8"(``XA0dS9[uAR,d=qXN0M[V>TZi-aY\ne]@h2'_2>2"Y'9k>Sd=`Z5ekspO22,XkiBa9&9H]b>4)7od@&@e*i2kKf#4?Xkqg;Jj$BifalaA_V].W$)DZO@P-(E\$`DL=OJYYom/K<_C3Pum']t1bDDfpCWK?nBBFM'g?D4+Kf!*7"gj!d:#G6:9iW1iaYNK:F(WC"WM5oV,l#QfR.<n88t8H&J<1$[[g*VNVtlprk$quiG%gd")qZq_Y/ngQn1/EI$3KDlR+.]/-gKe/,?U)4E]@[^*41`A!)l!uc$%O!rqh8$.D.p=@VCRc>Ti^5;LT(QCjS([1q1RQ%k2t6Y6A*Wu+TDr@4L+E*$7l)Tti6$pqjC#uPiTUqZk2R@7<uVdBK75`'-G,9tmq;T-IoK*LI_Sf&?.(k=]M+O-kK='e/eb^GLsECFdss0Ak:pHTC[9JWqbcZ,:Kfj3Qa[O#0r0:Q<.A#+`j,GBK(5P+/bno4L68Y7lhu3[HNtr%<<7@tPR!mZPpDEXMrCK,V:t?\O023^%[/bGqhBJ'pE^#KTVl*hX%>dg!k&j+@80"-`Rs*,9$h?ei+$X&?H4U^UO1M%[noPGVnfm93K*]\2`aN61#=V*2D2`aj])O4N=W1Pp]t0B&KJH3YOX_a]S]<&OiqoNfct633P1u5iYlKBmbX&[-C8Cu3[OtqfhcJh=#LWj4ckIqW1ak\PiPAR+kR9ke;-o"67>Z.WPf:VO6Fa&`T3,.jM;m2Mb1bFoRA)t/ImsqMcGg.bW:?&Cm;IS$&`Y@Itt/N@Ro>c<dnlf#THM-TF?(F>CN*YHg>rV=ZA9tV72LUT6EusETJ_:EM;Wr)dJN&V1CkKZpN!gj=*s"9Y7>22(Bad]'jV)^9[Ar:+3kQpure;'c;nf^E:d:J3.[;:oid-2d9_Rf/@Bci*sk:9q@EC18oaFYY73kLdl+\[059XdMu)(G%\0M,<:D2:(*VfOlu?Ja;NLjfKcH8JQri5r]--Bk^p\70_l'[\X6p0C`?YG]]8lF=N!ZVMOdBH1OG]]F=M,&>L%+_V^+A?OKkt80&"=q#!MaO194nGH9D+JqI>o/Vs^^4fR,k'rPUmC89Jm?CONZkReUO/,C$_@[\U.)aLe=eMYHA3g(:o<\3trldB=?%Sb-Q6WO:Q6?`U29Xq):clo0(\B^MB)X&'S!oY>"QVrgrZ2V"n[R?s@I.+-t1g^tYmlN1ODN@Ipf!l^uN0`b_+iacS2PmMp.ZuEr8UelCBgVCQ_AfT>_<F`5hQ9#OR#<dS/:r)NALL"5]5CBZl_1RXmW,aQ"%iTZriI9)QFj2)&>7lqSXtp^"mjg&mF/7:Q_^,QI7BBSBPoin=/EGV6#%!:N/"FH1jq[;4-ETjfk?;rUd=L[Bob/(rBZVo>#CFeiZ6N'3%Z`[BLhZ6PJ*F>SZ-c,'9rS/r=3tDpSPgg2rBfX;OP5ffM/?>slpR1f^$GLKD-/SnRjGVPO)_-_>lDC[oZi-:MO5f'.k&gGCLt5B"CIkmYIhDp._4FTZ$+^NkgQjU\b:<M<ZUP[=.>de(H_OVQ-gnfY">*9]=n?%l1$@,d/^W'3'DpE'D[+>;l:CngG!bU#+#Pe2CMG;gh=;\`te9]g6hY-isJg(gR"jNJ*mpN>XE.a@QI:gT\4[]S[rjm/pT2;3)T&L4B=Rk);M>S:CN`UFUCE=>HpPVG36EK[nnMjCFR+/I;gegE_G`@ZnBjHPfJ;\>s0:6IWObToj4;'[HD@2XfE;eHGVHkadjq,FS$"@4R#<tHY.hmrrG8=LD9~>endstream
+endobj
+108 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 2596
+>>
+stream
+Gau`VgMZ%2&q0LUeB7i`6!>&'4+^`\SP5s1aD@b9hR@d(WNsd*7&ii$h-%tB01\0f4mVm+'m:03J3o,nX@$%=3=:<K66Q7dY6!KU@IesLTeN#>M1ZYBp[IKjoPG:QGtt+;Jio&aPX1CDEC/ULm79Q1JriGNKfBC5,`X(I+c560-<ku"i,Q,,5'O%D6+U2]#`FcY.0Lnhj,?5gZS9LBcjTTbg,[S#M+BmP6==!7G`&SWX#p*Xq%A\;bUO'O_L':p:mQVr)Uqe)KKgW7)rt,I:]h/@qD1hFJE\`4rjIrf#kB\+Z&rltrA+4-lK2[tLU&`IZ7sLRf.KmnMbaIA>f;<V&0u6.(4Y.7#`2c5nppk!IBX(qNA67lpnnfVe4/)'d.j^X)JbSg!*=;A#pqZ!c)_[FFr]9*)VK:Na*pDs!4=b8mi<hsgiI]\%N&P7(XSncm%E.H1PQg91glXUP1<ZdE"ef"bR,XD\.U)KcOEqbJhU#1Xe^^\b=gJ=fJt[(R'qTHY8Le%"K2L)^s*"Y?\1"U0gfHUKLRILGID6pN0&r\Am3kJMWLO;)=&7Gc5JSSQ,?'.?o*G`#4PJ,X0gfdJo7@#\DpWs/o:493ENI'<Y^o$4<jWUrQskc#0-V!ZG\W_LEM2Zda2[gmasJB/e'N!A&5Ed24EIuZ&.IZqaBTrc/JkXJgPI<JTEP=h1:m[*+]94+poaC,Bu]lcj95M7KhMmbFCQJRM2Ne3C/eI=dVNPCpm3Nj:ZZTO`9Wg38:nt9qsYK9PLs(Xdt_K6/Jh$8Wr*aPN!$%kL%[b7!k]qYRNPUa!^W.k8W-Op)!K[Lm$sJM4Kfm6\s;bCm3:Q_RtZoDbQHL&O-BL_Hg%c?TiET8cfnGnN`rn/[MR)eQN[9+=`Of+DY&uTJ8'C]P90RLuq(C<0aC.(t:(cmu/Y,k*jiq?0S7#Jiec!43@MAGY*(M4]d=9e)2U^@R(5ni3CZr0&XE@(?-GF$8AL1**m=FEiWn77q:[u"j9(QcWX22#OnDj*?[7!bd&*BhBD[los`tK$tK$R9P>35B9+D:$pH(L(E+C1gg<=kRKcEp<Z2"8'iq!<kht*$jrso"*j0m$1i>psa,;UUAeQ=>0!oO1J1m$L]mbGeTQ)_PeF)!GC+OpM^(_?nD)Io8fH@WK5V.eJ\4,"A>-4e3on53*+^'#"V5frFPK%a6`hMN7/dN@iUSJL9dh0+EX;sVT/;?^TTC;5d!.Q[=.!#GBK33Q<j^R&?QH/M=76Ui<+2eM;/'0YPm'[A\Kj@$%7P).93Nbb%X9%8e!V[BW3Ih=UL+%(LIsmhRWHd/To>_F\`q&@QKqrer,TbZB-2=:`@`9n8k6C%u_]:R6CS2<gmSk.nXqg!jGg:>OH%9S$ZWE!5@0rm?d]d8fXFsiKJB'>bS;mhKLVVrM>RBgNjH@&irLh]B_A[==1/W=#e(55nX`gei#6jcd4@1eoX/T<13(g.!@W<:rK31<%;\e7FM<Y>3nEKK756+b[OgkCo[)Qi..uZ><1`GD[P:QH5Xk:=5&fj8%!)PFAh0[MKCtDh<q11a]C:VlD0]+IbCY\N$m*[&7s21/&E=fB7)PUBH<GGAS>Z[pW-[/W&TGmG@ft.u60c*quG2[+^nq3"Pl,2O.@&t+V266o1:IJ>,3pdf$P0G&,ep_aZ*mue"[minF`n`8`Tp<L/ZY2D"2<JY-ROo*Mmf,-C>8I3[_A3"+18.!Y:mM5Er<\-SPo$,D+^N-mhL69%hoG@5c\b;9OVQR<5@6_k'g?HLR6^oa1M1R2pbX2aa!f$HW1Xhc[3o=nr:P4I7.@n=EU$k?E0!cFI1^8'LIg&,3K7Wda?=]61trnB=Z>F6Q`VG*fF9.Kc;9\r6_r?P,"4GTms'uh:.2^`lM%ZlU\0)M]IK=<Um'$r:+3cNQ5-<2C,A,WWDW4%9o\5mEIB<shm.9i*u1a&[n(6jfb]Q&<%U]I&UVZcPMXK(7'0lKT.4Rb[*MZ=Xg>"Q?;n>MIV`Y9jbpKslat:3bm>88&DJR6@Zh7b_lm7EgaA!mY4$a`?2+Ya'ft$hX&Pt"`\ir3X$C0s/:sYcW]^VY3f&Zip_.BR2-]#8Zbc%Ll`V[$15PUiWk,(A0<GR8CUKP;#FT4c<^I")F]I1M_)Fhql+SO=mbHN2SGGFU'FQ`5KQQUd'>TSB<<ZF69ea:D"Q6hTBn*.uL,kA#4tpIeG85.YqI$qkK/eYlB95NE$j"mas8<F6R(JR(`F%-R/KW=G.C"8%WtHp:[<al%7_4KU?[6qGC,W+(R!G!FWKgG27X$6$;it!,jLJ7Xn4h[98pfgNOa-]9l,BO;Jkq/5RLcGN_m^Cc]E"QDf9p=?:@U7$[s%08-'[UWN@Q7O,nuM(L1rrRSh-,I.k`)[1oa_"<&)_\?Mj&H<]/SW[[TCZfpkWW*8a&@p\7A-aH\C0FiWeO-[`WG6qs/"=(&OM%>&/;JTc[@P<0_c<l.E2>DSTh/8'k)nrS#NKT>/*Lm']cm/N-e0J9Gl)Lhqg5=hkE*7/B,_#64OFCsaha>T/*4c=?FA"/YC4Yq1R@s]Vaqk5_$)%,tQ.,?&$C!R1O%P=J>.t!W'_<BbuXk_n~>endstream
+endobj
+109 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 3097
+>>
+stream
+Gau`UD3*F0')oV[@_NOqM`(0F8J`AnUht-DpR3qlHhgL2TV\p</4D$6j^%V,s8=X9/Bc.Qed2a)2V=!<MDLcJk*_!H"<iF0q;50SnE_'Fk7L*:>d#8B=UNb^nC.'LLC9Ca7@[o(MDU0Q**A?$=TiYM>U[Z;(<4H?L,<C3Q6lnpOJOCaZcS;^G8J0f"g)+:`NV<0b:kC^^nQ4=jq4gW&$qu1Z_eObkG!Tk,[sU_7<%(ull(-O:LCtS;f0lB_jr^T-TpG>%B:?9Y!qB(7JINop^o#mQ=qBNj2JKHr>r,V,PtCa8]ciD4gIpYVZ(o3iF8=H%h:1cK&pEC5h/](MFF&5)6bmAdLoZM7T$mmbp[mT;*nG5/<5Vkk&CS0@J/GF"SB$mPGXO(a^UXTb!hbS$Xi'-VNOi>Nc0WjI;^..SB$gBBn"dQEH[tp'SC?qObZWo+VToefnV#3.#Wi,S<W4K&rQPl'M?7Xbb!BiXt$NH1;]^s=rl^9R[GSG=IbW?R4Q*ogi`<VCIoGNUs,!CmF,7G[R'!r[$X2p0@!tjFc5N',rXu2%_/Ot)Ojd"&D+7UJ&@6Z>b2MZ./Pc@;0nkJ=+&3-i.hfE$Z<A_5m)FId;6?,>1k9r`kB\Jh6[e8_OI+NBGKaV/Tmt+O@%c2%CYB`@8,`YL?H@(7,o2gp_qE;=ZMD^PEV/rkK(c1Y.+U0qh,lafV64Y$/h@AUCM1cP]gL^.\A-I9DePUaO5,4^N7!F%VtjdE@KZQf%csI4:c)0rkj9$`tOTR?Y1q9m^)Z)n6.#8HAdN]nT'T$XZ"i$^gbh3iH@M`Pr$'n:i3GJYs]Pk>Ulb=e@3?%cX\Fg6\q=V<[b=uF;jpPD\7lrS&^_WT.rj?dKVVH3c,#9\^J`#-mFL?[jP_U*57XL>@cV&KfS)<.H0DmaW34ZD.i?hIe)bJK(g(_#a7$(@?`B5n&X6"(G(-l;3WmB+[@,@d671O/<1d*`V:jBVbcl.Hk9r>#B;Xc#cH^V+/XJAYK=Y%e7A;KaRX-sg-QF[$*]ZT=og0IZ`s?aoL%l]T$::IPs4n=`o(L+D\Ygj#hO9a#LblJOI#^)$`@Qc&X%,$!DnqE-_]BqGINg2!a\l+'Z*1pWYT=Yqq;51[RP1lE)d>OXf+<6kM&`]1jg`7ajn8:g'ZO9K.F2qGTkl"]&d&TYFfuU'*r.iQdY=[BYEN!S..A]-juU"U(Jo,21t3(:*AdZ#44n'RXAqu0mKIq>8qtalP0]eE,GHJ**P;@ERlcODM-<>4;d^-R@BbN6E.")U"5PqCXFc*iQC`6cP1-;NSqr^#!]a'l?"O_3D8N<@F3>=NS*e(mEQ.:BP=^[>$g"rbHtq$@4`cCRa*rr,&h&%>16f-d@ftE>,1Dd2`iJ)9B(\t1MU?h&^-1Q$k]L9ld;Xh@g>-aNB7JM-+R]nAre/f.H:`ONaPg#4cF^R9Yg9S%UhhPe1LC7/5`1:VMs",5c_:>XOTj')up*GV:YlCW62mG`2?H.`kN.1YV]Tb)kao#!2n7>,FlY=A#V@#>t[^$(2UH"&cf=/lT*9/j:9s7>D-ECE9e[#od)G.f(?Gk<pC^VTFDWdQ<VMbdk)B!0BFAEUC2TVo"%0Y?ZpS,>NA6\1giCPCo^<_D7Gfq=di9OM&Ih"S?hO5`PH$,%<jdK'e:otA=j<4*LD;rBG26TNGSp/6H+r2:I(Um)`35N/_YXYSWC-aq63nj0rWkEC^*,[;6uk0dI*ISl,Eosl`hh].c/jlUTLtB:8oBdBcS5+J=J>OE.^@0BH:GP@5h<+:mAD(>:Hc\&kti7Bc6^-+!t'V]c?qQK54oO+EKc&6"g^jAj7]KRG4CR6_Z[LH`WmdJ5DK0NUC<dI&dEJTA1#\8P;g"8D3kG_)4,Sq3qQae0uajn:N\=;CZluE%CDnCQI]hVrVXt@<C@F=&GIrXpt*/ol9ET7N:k&f$cVIGB$5tB>s[MfRgqDS=kNt4JGt&I+(;BTsl?,e@/r`&q:)V6k!BTM'$+laEmt1=s!']E\O/+3>?G7X,a^!haUu*I0'\Xq^0038tiIZD"'RO`RV%peN"0#@<?U62Pt-\%pq4;XHrjii2*XFg_5dj\*0BNdbmB7ST;:d=>6B_r7Noe0&[UP,C=>P:;)]QlACV$=$h%R'6<YCM8oC`[iB:tI(NqY1L^_D(Y$WS*jX:3Lu)m]-5Cjaj_5-<mPo(@ScH=2a<+#iqA!.m)*Bjhq)ITUL4W3qIL2n;aTh3eF]?4J(i;^rBCWI!O4\C.roJer/])3>Pt<$0FFBK-MF@TJ>`^H'0>lp4rCb>8f:Y\r>_^Y;a+rK<'g<OE+,pDDk3l:Df4MB]]CF1kqX)U2YkD_6gS<.g,$2f0"L+Y`V:P&L2b.BLH)6eV'*$ZX0)?;FGZoThOW7)=>"]h$O&<[HY%bE!Z$(>-VA$6FW;_a^_0]MQ8d>L1iW%MCh-9oDh)4bV^eZf`3B6$+Jq"),lW`ZurXl*Kn?O?ai5=:#.SRa(<9*IGfbUWn8PTi^6U?'k)ml/X2Y[f2]'N59'T(#Hl@.?B)n[Hl9>gf.`6>.fjGq&TY6[1A,kUr>*3%%IO#fgcK<"8eKZ`<%IQM9Unn4srM(C-X4+iT<?m6Vseg]%CQ<;Bb2[]EqQmBi'LQWa-NAO?H>\e'a^4l7-R-:UPd[*er>9u-S,r7B=O)P_C7@IbF0[@R3;mdgX+qFJ5V)1u2]SN=</aac6]^'K0KEL$j.r+P04\(J1>h5mjc=*6=g'L^oV>:.Db'HZ?iego@2Aj2X$20=,;!pWq3IP5P+8G^]Hp2#1T]L&)3#rE)`-T-nh>QsCOpA]W48.N[k0&?Dn=l[AE9aiCn^)9GDMLb8$O=/XD$D0A)gB!9UJJDMSZ.]-j/,'#+Ad$m+KmBpqsRT_ktX5qp@<1Z_)na0aZ4JnB"S\boP<LCE+l4qlT0YU8A2GtbBHngVmQB=POt3up8/?h-"ZRA/k+#*"pPg5Osi$_%0AY?oC?\%T>sHNIKB0&#I4:goMsYhZ:!C&%0r*qaS,mS?--AK8b%5QMO=(LEn"+P<%jjZ&8t"1>?&6MCr_=&3h#?KXOr$h,<2U#)tur$Ko>s3AXF\%~>endstream
+endobj
+110 0 obj
+<<
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 1596
+>>
+stream
+Gatm:bAn7f&A7<Znn9r*=<if3bK2jT`'Ris]D'lu8Q3-sHedF%=TfgB<(iNf@Z;(T00[J+ouP;"WZ5;dOf,s*%D84ji[RIT_fUpOa9kU*i6AWMgW;qFEN_Sl2D4iOItVW#.L%oI]^8f0nuUU3%so]/=as9?qku4tMQA`rprVH0B,c:Nd3mUd)a*F]](olm/0>=Z;3%_:l41gDpk:i_'US9Po^aUUk;fCscDICP>e\6+?WIl8=4)<k^e7\aOO^#9L4&&IpjiLMWMFi0*kcH0p^GViR/SE-&!QW5fsk6Ka>#^MoQ03(ZhnpQ/SI!+B;9?gN3_m,*_,IiO="c(#tJ]X,*:+?Gfr)DLT!N!H)W!]F>eGF7X25-4PL$E6`JDpcC/m1[pEc984?iiof(g#\VBH^_uD1'>".0EGF/=<L2@?d\QJ6>K^;"&s5.UqGc]MGmgkj-AGAJaVA3Q/TK<W<of*??QYONpiu0H2Ds#'A/sMDZQV&uF+(BsTkFjG3'A6N"?tff)8nAQKG=1P\4(I&\K20u4k4XoPP9S>na9KVV45&+,fkY4\3l1S4LU0FmH3<$mR_Xej"bkOuD+eIMX(p)0*#]XCbRe*k\oE;JGk[3?R,NGrgX<Ht!n:f`c5=uKD,^mpRtG4$>?T0.ABs\umHUu0+tC@#-m<_;9)iiOTi.K1e"nj;9rH3W3#Wd\oJAGna*fZ*c/d3*)6S0P?+dqb`f`I1\Q&.;3D*)9Ch.+Qpa$/gQL3ZOTi;f!C=8V9KsDW>Y$lRCYZnC[J+8ib]68q7U@KYHdr!:"G0hKUKrAU<6R@8#jWa.d$6d<o@X6Na+/.Cj3R?S3^cH.DN*FnEUL6Z;N=2j9TkN]'`kTu(Lg3UF\d@Q3P]S8[%Bf@MiTn,!<&`EO.od.jQAK?_:_;bMT4gjFN%O8t4DB)EN&cD8U`aLsT@cFfSheFEn4D.j'!MYnYHP_B$aKg[C!=8k&I$18b2;F$de.;ug\;W]US9e>)oN)tUd9E*ZNSABqI;&;#`@A_[RAeCA'(EE#+mQTI<G,1Ye;3N"s67rleMi"F,K?J)5<#*[koM@jMd^K[43]8o\>YY1>6#/:O<tN0W2a_pHW_Z62#8NK8nZ4Bng]iPGGX7Pi9l8,LU']+b.md;P".c"D?bZ-@K9t>:$3O4\t(o)u,:Q6(-ZH2DeA?X`U&hKQ^C;&6JZ(32\l-`V)UGh,NN17Y_YEG!_MC[8q%tLcLQ!>$N;`W6FcG8Or-`[V6s9'e8a%EORMBW$s3uU4W17Xspen08fFb<OP##S642G>Ur:-8$A-8+3s^2?9;`'eT?"_J_$h-&5:\(4\,(;\EL_N@n?NB]/l+1lW0r/kM8&>`he\2Fh!-SL%MkP\-MhR_1T$5q)`;,R,X0j,5#o^lMLO&_7#SOjV1s=LaQ:Q)GbBD&QF^\B5Oq%I.FpX\X"]TU6p$TV<&H[SWN7/_R;u.Idp=Ih4?rNJ]_$Sob=YPS<?Y[E.9,q4))PUi8YjH4E#;m(_4U(B=PU`%opbhPOa!^CI'/pD2=SH4X3BBN>^!3-WJ6'[j:u_ZSnJ8Z]tAXc:`kGI''J(:AM3T-2m*ekkkRID>TL~>endstream
+endobj
+xref
+0 111
+0000000000 65535 f 
+0000000061 00000 n 
+0000000123 00000 n 
+0000000230 00000 n 
+0000000342 00000 n 
+0000000447 00000 n 
+0000000643 00000 n 
+0000000912 00000 n 
+0000001181 00000 n 
+0000001458 00000 n 
+0000001703 00000 n 
+0000001964 00000 n 
+0000002255 00000 n 
+0000002497 00000 n 
+0000002781 00000 n 
+0000003079 00000 n 
+0000003365 00000 n 
+0000003596 00000 n 
+0000003848 00000 n 
+0000004090 00000 n 
+0000004329 00000 n 
+0000004577 00000 n 
+0000004907 00000 n 
+0000005023 00000 n 
+0000005283 00000 n 
+0000005587 00000 n 
+0000005889 00000 n 
+0000006183 00000 n 
+0000006476 00000 n 
+0000006741 00000 n 
+0000007028 00000 n 
+0000007297 00000 n 
+0000007556 00000 n 
+0000007872 00000 n 
+0000008164 00000 n 
+0000008454 00000 n 
+0000008743 00000 n 
+0000009041 00000 n 
+0000009326 00000 n 
+0000009611 00000 n 
+0000009902 00000 n 
+0000010209 00000 n 
+0000010479 00000 n 
+0000010779 00000 n 
+0000011050 00000 n 
+0000011293 00000 n 
+0000011549 00000 n 
+0000011814 00000 n 
+0000012071 00000 n 
+0000012333 00000 n 
+0000012597 00000 n 
+0000012870 00000 n 
+0000013106 00000 n 
+0000013422 00000 n 
+0000013728 00000 n 
+0000014042 00000 n 
+0000014303 00000 n 
+0000014617 00000 n 
+0000014830 00000 n 
+0000015066 00000 n 
+0000015356 00000 n 
+0000015646 00000 n 
+0000015926 00000 n 
+0000016220 00000 n 
+0000016424 00000 n 
+0000016693 00000 n 
+0000016952 00000 n 
+0000017210 00000 n 
+0000017455 00000 n 
+0000017719 00000 n 
+0000017991 00000 n 
+0000018251 00000 n 
+0000018463 00000 n 
+0000018699 00000 n 
+0000018935 00000 n 
+0000019171 00000 n 
+0000019437 00000 n 
+0000019737 00000 n 
+0000020010 00000 n 
+0000020237 00000 n 
+0000020527 00000 n 
+0000020821 00000 n 
+0000021055 00000 n 
+0000021315 00000 n 
+0000021576 00000 n 
+0000021854 00000 n 
+0000022144 00000 n 
+0000022435 00000 n 
+0000022721 00000 n 
+0000022993 00000 n 
+0000023273 00000 n 
+0000023563 00000 n 
+0000023854 00000 n 
+0000024121 00000 n 
+0000024389 00000 n 
+0000024654 00000 n 
+0000024915 00000 n 
+0000025178 00000 n 
+0000025457 00000 n 
+0000025792 00000 n 
+0000025863 00000 n 
+0000026214 00000 n 
+0000026332 00000 n 
+0000029404 00000 n 
+0000032949 00000 n 
+0000035902 00000 n 
+0000039101 00000 n 
+0000042398 00000 n 
+0000045446 00000 n 
+0000048135 00000 n 
+0000051325 00000 n 
+trailer
+<<
+/ID 
+[<2cdf3fbbca0ff4355f9c7b2f029ebdfa><2cdf3fbbca0ff4355f9c7b2f029ebdfa>]
+% ReportLab generated PDF document -- digest (opensource)
+
+/Info 100 0 R
+/Root 99 0 R
+/Size 111
+>>
+startxref
+53014
+%%EOF

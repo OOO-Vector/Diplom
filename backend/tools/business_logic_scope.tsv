@@ -1,0 +1,119 @@
+source	decision	responsibility
+OrchestratorApplication.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+ai/AiProviders.java	include	Domain and business validation
+ai/AssistantScenario.java	include	Domain algorithms and mixed data access
+ai/FrozenConflictInference.java	include	Domain algorithms and mixed data access
+ai/FrozenModel.java	include	Domain algorithms and mixed data access
+ai/GenerativeDecomposition.java	include	Domain and business validation
+ai/GenerativeMemory.java	include	Domain and business validation
+ai/GenerativePayload.java	include	Domain and business validation
+ai/OpenAiEmbeddings.java	include	Domain algorithms and mixed data access
+ai/OpenAiGenerative.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+ai/OpenAiResponses.java	include	Domain algorithms and mixed data access
+ai/ProviderHttp.java	exclude	Protocol transport or credential primitives
+analytics/AnalyticsController.java	exclude	Transport routing, protocol checks or response mapping
+analytics/AnalyticsProcessor.java	include	Domain algorithms and mixed data access
+analytics/AnalyticsReadModel.java	include	Domain algorithms and mixed data access
+analytics/AnalyticsSnapshot.java	exclude	Declarative mapping, value DTO or exception representation
+analytics/AnalyticsSubscriptions.java	include	Domain algorithms and mixed data access
+analytics/AnalyticsWindow.java	include	Domain algorithms and mixed data access
+core/api/AddMemberRequest.java	include	Domain and business validation
+core/api/CreateProjectRequest.java	include	Domain and business validation
+core/api/LoginController.java	exclude	Transport routing, protocol checks or response mapping
+core/api/LoginRequest.java	include	Domain and business validation
+core/api/MemberController.java	exclude	Transport routing, protocol checks or response mapping
+core/api/MemberResponse.java	exclude	Declarative mapping, value DTO or exception representation
+core/api/PageResponse.java	exclude	Declarative mapping, value DTO or exception representation
+core/api/ProjectController.java	exclude	Transport routing, protocol checks or response mapping
+core/api/ProjectResponse.java	exclude	Declarative mapping, value DTO or exception representation
+core/api/RefreshSessionController.java	exclude	Transport routing, protocol checks or response mapping
+core/api/RegisterRequest.java	include	Domain and business validation
+core/api/TokenResponse.java	exclude	Declarative mapping, value DTO or exception representation
+core/api/TransferOwnershipRequest.java	exclude	Declarative mapping, value DTO or exception representation
+core/api/UnicodeLength.java	exclude	Declarative mapping, value DTO or exception representation
+core/api/UnicodeLengthValidator.java	include	Domain and business validation
+core/api/UpdateProjectRequest.java	include	Domain and business validation
+core/api/UserController.java	exclude	Transport routing, protocol checks or response mapping
+core/api/UserResponse.java	exclude	Declarative mapping, value DTO or exception representation
+core/application/CoreException.java	exclude	Declarative mapping, value DTO or exception representation
+core/application/LoginService.java	include	Application services and workflow rules
+core/application/MembershipService.java	include	Application services and workflow rules
+core/application/ProjectAccess.java	include	Authorization and admission policies
+core/application/ProjectService.java	include	Application services and workflow rules
+core/application/RefreshSessionService.java	include	Application services and workflow rules
+core/application/RefreshTokens.java	exclude	Protocol transport or credential primitives
+core/application/UserService.java	include	Application services and workflow rules
+core/domain/Project.java	include	Domain and business validation
+core/domain/ProjectMember.java	include	Domain and business validation
+core/domain/User.java	include	Domain and business validation
+core/persistence/ProjectMemberRepository.java	exclude	Repository declarations; runtime semantics verified by integration
+core/persistence/ProjectRepository.java	exclude	Repository declarations; runtime semantics verified by integration
+core/persistence/RefreshSessionStore.java	include	Operation execution and state transitions
+core/persistence/UserRepository.java	exclude	Repository declarations; runtime semantics verified by integration
+github/GitHubClient.java	include	Domain algorithms and mixed data access
+github/GitHubConnections.java	include	Application services and workflow rules
+github/GitHubController.java	include	Transport with business validation or preconditions
+github/GitHubEffects.java	include	Application services and workflow rules
+github/GitHubJobConfiguration.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+github/GitHubPublicationRecovery.java	include	Application services and workflow rules
+github/GitHubPublications.java	include	Application services and workflow rules
+github/GitHubRequests.java	include	Domain and business validation
+github/GitHubScope.java	include	Authorization and admission policies
+github/GitHubSecrets.java	exclude	Protocol transport or credential primitives
+github/GitHubWebhook.java	include	Application services and workflow rules
+infrastructure/security/AccessTokenIssuer.java	exclude	Protocol transport or credential primitives
+infrastructure/security/AccessTokenValidator.java	exclude	Protocol transport or credential primitives
+infrastructure/security/ActiveUserFilter.java	include	Authorization and admission policies
+infrastructure/security/ApiExceptionHandler.java	exclude	Transport routing, protocol checks or response mapping
+infrastructure/security/ApiProblems.java	exclude	Transport routing, protocol checks or response mapping
+infrastructure/security/AuthRateLimiter.java	include	Authorization and admission policies
+infrastructure/security/BrowserAuthFilter.java	exclude	Transport routing, protocol checks or response mapping
+infrastructure/security/JsonConfiguration.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+infrastructure/security/JwtConfiguration.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+infrastructure/security/MetricsSecurity.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+infrastructure/security/ProjectBodyLimitFilter.java	exclude	Transport routing, protocol checks or response mapping
+infrastructure/security/RefreshRateLimiter.java	include	Authorization and admission policies
+infrastructure/security/SecurityConfiguration.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+infrastructure/security/WebInputConfiguration.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+infrastructure/telemetry/RequestTelemetry.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+memory/AdrReviews.java	include	Application services and workflow rules
+memory/ChatAnswerHandler.java	include	Application services and workflow rules
+memory/ChatController.java	include	Transport with business validation or preconditions
+memory/ChatRecords.java	include	Operation execution and state transitions
+memory/ConflictCheckHandler.java	include	Application services and workflow rules
+memory/ConflictExplanations.java	include	Application services and workflow rules
+memory/ConflictRecords.java	include	Operation execution and state transitions
+memory/ContextEngine.java	include	Domain algorithms and mixed data access
+memory/DecisionWorkflowController.java	include	Transport with business validation or preconditions
+memory/Decisions.java	include	Application services and workflow rules
+memory/IndexKnowledge.java	include	Application services and workflow rules
+memory/Knowledge.java	include	Application services and workflow rules
+memory/KnowledgeStore.java	include	Operation execution and state transitions
+memory/KnowledgeTokens.java	include	Domain algorithms and mixed data access
+memory/MemoryAccess.java	include	Authorization and admission policies
+memory/MemoryCommands.java	include	Authorization and admission policies
+memory/MemoryController.java	include	Transport with business validation or preconditions
+memory/MemoryRequests.java	include	Domain and business validation
+memory/PrivateChats.java	include	Application services and workflow rules
+memory/SystemKnowledgeIndexing.java	include	Operation execution and state transitions
+memory/WorkflowEvidence.java	include	Application services and workflow rules
+operations/AssistantRateLimit.java	include	Authorization and admission policies
+operations/EvaluatorAdmission.java	include	Authorization and admission policies
+operations/OperationController.java	exclude	Transport routing, protocol checks or response mapping
+operations/OperationExecution.java	include	Operation execution and state transitions
+operations/OperationHandler.java	include	Operation execution and state transitions
+operations/OperationStore.java	include	Operation execution and state transitions
+operations/OperationTelemetry.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+operations/OperationView.java	exclude	Declarative mapping, value DTO or exception representation
+operations/OperationWorker.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
+operations/Operations.java	include	Operation execution and state transitions
+planning/api/SpecificationController.java	exclude	Transport routing, protocol checks or response mapping
+planning/api/SpecificationMetadata.java	exclude	Declarative mapping, value DTO or exception representation
+planning/application/SpecificationExtractor.java	include	Application services and workflow rules
+planning/application/SpecificationService.java	include	Application services and workflow rules
+planning/backlog/BacklogController.java	include	Transport with business validation or preconditions
+planning/backlog/BacklogGraph.java	include	Domain and business validation
+planning/backlog/BacklogStore.java	include	Operation execution and state transitions
+planning/backlog/Backlogs.java	include	Application services and workflow rules
+planning/backlog/DecompositionHandler.java	include	Application services and workflow rules
+planning/persistence/SpecificationRepository.java	exclude	Repository declarations; runtime semantics verified by integration
