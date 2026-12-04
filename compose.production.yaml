@@ -1,0 +1,39 @@
+services:
+  postgres:
+    image: ${POSTGRES_RELEASE_IMAGE:?set reviewed PostgreSQL image}
+    container_name: !reset null
+    ports: !reset []
+  backend:
+    image: ${BACKEND_RELEASE_IMAGE:?set reviewed backend image}
+    command: !reset null
+    ports: !reset []
+    volumes: !override
+      - "${APP_KEY_DIRECTORY:?set JWT key directory}:/app/keys:ro"
+    environment:
+      APP_ALLOWED_ORIGINS: https://${PUBLIC_HOST:?set public hostname}
+      SERVER_SHUTDOWN: graceful
+      SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 25s
+    stop_grace_period: 35s
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  ml-inference:
+    image: ${ML_RELEASE_IMAGE:?set reviewed inference image}
+    build: !reset null
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  edge:
+    profiles: [ml]
+    image: ${FRONTEND_RELEASE_IMAGE:?set reviewed frontend image}
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?set public hostname}
+    ports:
+      - "${EDGE_BIND_ADDRESS:-0.0.0.0}:${EDGE_HTTP_PORT:-80}:80"
+      - "${EDGE_BIND_ADDRESS:-0.0.0.0}:${EDGE_HTTPS_PORT:-443}:443"
+    volumes:
+      - edge_data:/data
+      - edge_config:/config
+    security_opt: [no-new-privileges:true]
+volumes:
+  edge_data:
+  edge_config:

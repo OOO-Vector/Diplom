@@ -35,8 +35,14 @@ jobs:
       - name: Build images
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          docker build --tag "$image/backend:$GITHUB_SHA" backend
-          docker build --target runtime --tag "$image/ml-inference:$GITHUB_SHA" ml
+          git archive HEAD frontend | tar -xf - -C "$RUNNER_TEMP"
+          cp deployment/Caddyfile "$RUNNER_TEMP/frontend/"
+          revision="org.opencontainers.image.revision=$GITHUB_SHA"
+          source="org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          docker build --label "$revision" --label "$source" --tag "$image/backend:$GITHUB_SHA" backend
+          docker build --label "$revision" --label "$source" --tag "$image/frontend:$GITHUB_SHA" -f deployment/frontend.Dockerfile "$RUNNER_TEMP/frontend"
+          docker build --label "$revision" --label "$source" --tag "$image/postgres:$GITHUB_SHA" -f database/Dockerfile.release database
+          docker build --label "$revision" --label "$source" --target runtime --tag "$image/ml-inference:$GITHUB_SHA" ml
       - name: Publish commit-addressed images
         if: inputs.publish
         env:
@@ -45,4 +51,6 @@ jobs:
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$image/backend:$GITHUB_SHA"
+          docker push "$image/frontend:$GITHUB_SHA"
+          docker push "$image/postgres:$GITHUB_SHA"
           docker push "$image/ml-inference:$GITHUB_SHA"

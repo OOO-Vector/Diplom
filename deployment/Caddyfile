@@ -1,0 +1,40 @@
+{$PUBLIC_HOST} {
+	header {
+		-Server
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		X-Frame-Options DENY
+	}
+
+	handle /api/v1/* {
+		route {
+			request_body {
+				max_size 12MiB
+			}
+			header Cache-Control "no-store"
+			reverse_proxy backend:8080 {
+				flush_interval -1
+				transport http {
+					dial_timeout 5s
+					response_header_timeout 30s
+				}
+			}
+		}
+	}
+
+	handle /actuator* {
+		respond 404
+	}
+	handle /api/* {
+		respond 404
+	}
+
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		header /index.html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
