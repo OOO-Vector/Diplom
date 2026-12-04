@@ -18,6 +18,7 @@ from reportlab.graphics.shapes import Drawing, Rect, String, Line, Polygon
 
 BASE = Path(__file__).resolve().parents[1]
 REPO = BASE.parents[3]
+LINK_REF = "develop"
 INK = colors.HexColor("#172D45")
 TEAL = colors.HexColor("#087E8B")
 styles = getSampleStyleSheet()
@@ -45,7 +46,7 @@ def inline(text):
         if not target.startswith(("http://", "https://")):
             path, _, anchor = target.partition("#")
             relative = (BASE / path).resolve().relative_to(REPO).as_posix()
-            target = "https://github.com/OOO-Vector/Diplom/blob/docs-backend-expertise-submission/" + relative
+            target = f"https://github.com/OOO-Vector/Diplom/blob/{LINK_REF}/{relative}"
             if anchor:
                 target += "#" + anchor
         tokens.append('<a href="' + escape(target, quote=True) + '" color="#087E8B">' + escape(label) + '</a>')
@@ -153,7 +154,11 @@ def render():
 
 
 if __name__ == "__main__":
-    parser=argparse.ArgumentParser();parser.add_argument("--preview",type=Path);args=parser.parse_args()
+    parser=argparse.ArgumentParser()
+    parser.add_argument("--preview",type=Path)
+    parser.add_argument("--link-ref",default=LINK_REF,help="Repository ref for rendered links to local files.")
+    args=parser.parse_args()
+    LINK_REF = args.link_ref
     output=render();print(output)
     if args.preview:
         import pymupdf
