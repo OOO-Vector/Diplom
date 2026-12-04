@@ -1,5 +1,7 @@
 # Team AI Orchestrator backend
 
+For the final academic submission, use the [consolidated report](submission/BACKEND_EXPERTISE_REPORT.md). This page remains a focused architecture reference.
+
 [University matrix](../BACKEND.md) · [Testing](TESTING_AND_COVERAGE.md) · [Security](SECURITY_AUDIT.md) · [Operations monitoring](OBSERVABILITY.md) · [API](API_DOCUMENTATION.md)
 
 ## Architecture and purpose
@@ -40,4 +42,4 @@ Project association is checked before mutation and again when operation results 
 
 REST exposes RFC 9457 Problem Details with a safe code and correlation ID. RS256 bearer authentication, active-user checks, strict Origin/CSRF on browser auth, Argon2id and refresh rotation protect the main boundary. Operational telemetry has a separate credential and network policy. The monitoring overlay provisions Prometheus, Grafana, Loki, Alloy, Tempo and Alertmanager for isolated use; the [observability report](OBSERVABILITY.md) distinguishes running evidence from configuration. [Security assessment](SECURITY_AUDIT.md)
 
-The delivery pipeline builds and verifies the backend on PostgreSQL, validates both OpenAPI contracts and produces JaCoCo evidence for full Java and business modules. The deployment guide identifies external HTTPS, backup/restore and reviewer-access prerequisites. [Delivery](CI_CD.md) · [Deployment](DEPLOYMENT_GUIDE.md) · [Performance](PERFORMANCE_REPORT.md)
+The delivery pipeline builds and verifies the backend on PostgreSQL, validates both OpenAPI contracts and produces JaCoCo evidence for full Java and business modules. Google Cloud deployment and a manual backup/restore snapshot are operator-confirmed; public HTTPS and examiner access remain pending. The deployment guide distinguishes production statements from disposable CI checks. [Delivery](CI_CD.md) · [Deployment](DEPLOYMENT_GUIDE.md) · [Performance](PERFORMANCE_REPORT.md)

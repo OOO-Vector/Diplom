@@ -1,0 +1,20 @@
+{
+  "source_run": 47337822047,
+  "source_artifact": 15843060727,
+  "source_head": "c530b01ffd15b743508ca8c65deccc9e0d5dae96",
+  "input_sha256": "396505e471ad9f5083ed2c89b9337816bb6d74c91cd250ff0c44763717aa3ab6",
+  "result": {
+    "backendAndMlScraped": true,
+    "targetStartupSeconds": 58.21,
+    "backendUnavailableAlertActive": true,
+    "unauthorizedStatus": 401,
+    "requestCorrelationId": "29e6be5e-0041-49b9-915c-b59cdf1204f3",
+    "backendTraceId": "318bca1d9885d830f0eb18bebe9fa8c8",
+    "lokiBackendAndMl": true,
+    "mlPrediction": {
+      "status": 200,
+      "classification": "conflict"
+    },
+    "grafanaDashboards": 5
+  }
+}
