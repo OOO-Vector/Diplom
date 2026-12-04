@@ -36,7 +36,9 @@ jobs:
           docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" team-ai-ml-base:exp15 python prefetch_nli.py
           docker build --target runtime -t team-ai-ml:exp15 ml
       - name: Verify isolated production stack
-        run: bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence"
+        run: |
+          bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/core"
+          bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/observability" observability
       - name: Scan built images
         if: always()
         run: |

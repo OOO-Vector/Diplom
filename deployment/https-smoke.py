@@ -3,6 +3,7 @@ import json
 import secrets
 import ssl
 import sys
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
 base, ca = sys.argv[1:]
@@ -46,4 +47,14 @@ with call(f"/api/v1/projects/{project_id}/analytics/events?from=2026-01-01T00:00
             break
     else:
         raise RuntimeError("The gateway did not stream an analytics snapshot")
+with call(f"/api/v1/projects/{project_id}/github/authorizations", headers, {
+    "intent": "connect", "installationId": "900001", "repositoryId": "800001",
+}) as response:
+    authorization = urlsplit(json.load(response)["authorizationUrl"])
+    assert authorization.scheme == "https"
+    assert authorization.hostname == "github.com"
+    assert parse_qs(authorization.query)["redirect_uri"] == [base + "/github/callback"]
+with call("/github/callback") as response:
+    assert response.status == 200 and '<div id="root"' in response.read().decode()
 print("https_auth_project_sse=passed")
+print("github_key_mount_and_redirect_wiring=passed")
