@@ -43,9 +43,9 @@ Downloaded the original [PR #84 JUnit and JaCoCo artifact](https://github.com/OO
 
 The [failed scan on PR #88](https://github.com/OOO-Vector/Diplom/actions/runs/47379768398/job/145204396185) stopped in “Inventory actual runtime dependencies.” Maven Central returned HTTP 429 for Gradle plugin dependencies, including Spring Boot tooling, Commons Compress and Spring Core. The scanner step was never reached. Neither this work nor the earlier measurement changes runtime dependencies. The failed run supplies no new vulnerability finding or clean scan.
 
-## Current local measurements
+## First remediation baseline
 
-Tested code revision: `f3113fb01bfdd61b4f254308af11809ebabd3472` (includes the latest synchronized `develop` at `f31c6af`). Windows with Java 21.0.12.1 and Gradle wrapper 9.8.2. The independent `unitTest` execution passed **98 cases** (38 added, zero failures, errors or skips); `securitySpike` passed **7** cases. `jacocoUnitTestReport`, `openApiValidate` and `bootJar` completed successfully at the same revision.
+Tested code revision: `f3113fb01bfdd61b4f254308af11809ebabd3472` (integrated into initial PR head `b162fd8bc668d6cfb2fe2ee4262547f45f0e0498`). Windows with Java 21.0.12.1 and Gradle wrapper 9.8.2. The independent `unitTest` execution passed **98 cases** (38 added, zero failures, errors or skips); `securitySpike` passed **7** cases. `jacocoUnitTestReport`, `openApiValidate` and `bootJar` completed successfully at the same revision.
 
 | Independent unit scope | Lines | Branches | Methods | Instructions |
 | --- | ---: | ---: | ---: | ---: |
@@ -67,6 +67,51 @@ The module breakdown below uses the unchanged seven-module definition.
 
 The local full pipeline attempt reached `:test` and was interrupted after Testcontainers stalled waiting for the Docker API. An independent Docker server version probe also timed out. The current schema, PostgreSQL integration and combined coverage gate results remain unverified locally. Historical artifacts retain their own attribution above. Branch verification and the dependency scan are available from the [PR checks](https://github.com/OOO-Vector/Diplom/pull/88/checks).
 
-## Remaining requirement
+## Gap at the first remediation baseline
 
-The mandatory 70% line requirement is unmet. On the fixed 3,797-line scope, **1,749** additional lines are needed to meet 70% and **1,939** to meet 75%, assuming no changes to the denominator. The next highest-value work is GitHub remote-effect reconciliation and freeze decisions, memory retrieval completeness and ADR lifecycle, operation lease and retry decisions, and transactional backlog workflow policy. Follow with provider response acceptance and analytics eligibility/rollups. Keep PostgreSQL tests for SQL consistency, concurrency and transaction invariants. Complete the full pipeline on a responsive Docker host before relying on current combined gates; this remediation documents progress while the university coverage criterion remains open.
+The mandatory 70% line requirement was unmet at that baseline. On the fixed 3,797-line scope, **1,749** additional lines are needed to meet 70% and **1,939** to meet 75%, assuming no changes to the denominator. The next highest-value work is GitHub remote-effect reconciliation and freeze decisions, memory retrieval completeness and ADR lifecycle, operation lease and retry decisions, and transactional backlog workflow policy. Follow with provider response acceptance and analytics eligibility/rollups. Keep PostgreSQL tests for SQL consistency, concurrency and transaction invariants. Complete the full pipeline on a responsive Docker host before relying on current combined gates; the initial remediation documented progress toward the university coverage criterion.
+
+
+## Final remediation: independent unit measurement
+
+Tested backend revision: `a97538d89f2db4b1fa9756909cdd7a3e12a720e4`. The verification used Java 21.0.12.1, Gradle 9.8.2, and Windows. The source inventory, module denominator, production classes, integrations and combined coverage gates stayed fixed.
+
+| Isolated scope | First remediation lines | Final lines | First remediation branches | Final branches |
+| --- | ---: | ---: | ---: | ---: |
+| Business responsibilities | 909/3,797 (23.94%) | 2,879/3,797 (75.82%) | 539/2,573 (20.95%) | 1,513/2,573 (58.80%) |
+| Seven business modules | 918/4,120 (22.28%) | 2,920/4,120 (70.87%) | 530/2,689 (19.71%) | 1,525/2,689 (56.71%) |
+| Whole backend | 944/4,404 (21.44%) | 2,947/4,404 (66.92%) | 545/2,837 (19.21%) | 1,540/2,837 (54.28%) |
+
+The university's 70% isolated business-logic line criterion and the 75% remediation target are met. The final business-logic scope has **804/1,093 methods (73.56%)** and **21,776/29,729 instructions (73.25%)** covered. The separate historical combined figure of 91.65% retains its original attribution above.
+
+| Module with unchanged denominator | Lines | Branches | Methods | Instructions |
+| --- | ---: | ---: | ---: | ---: |
+| Core | 257/345 (74.49%) | 108/152 (71.05%) | 116/158 (73.42%) | 1,872/2,409 (77.71%) |
+| Operations | 410/624 (65.71%) | 229/462 (49.57%) | 120/174 (68.97%) | 3,068/4,874 (62.95%) |
+| Planning | 454/645 (70.39%) | 252/443 (56.88%) | 121/191 (63.35%) | 3,264/5,004 (65.23%) |
+| GitHub | 595/862 (69.03%) | 327/646 (50.62%) | 171/253 (67.59%) | 4,816/7,045 (68.36%) |
+| Memory | 774/1,019 (75.96%) | 335/519 (64.55%) | 187/278 (67.27%) | 5,922/8,182 (72.38%) |
+| AI | 328/418 (78.47%) | 242/369 (65.58%) | 79/108 (73.15%) | 2,464/3,060 (80.52%) |
+| Analytics | 102/207 (49.28%) | 32/98 (32.65%) | 36/57 (63.16%) | 819/1,400 (58.50%) |
+
+### Added isolated scenarios
+
+The 29 new test classes add 241 JUnit cases over the 98-case baseline. They use mocked collaborators, mapped JDBC row fixtures, in-memory HTTP responses, and controlled clocks or latches. SQL validity, transaction boundaries, authentication wiring and live provider behavior are verified separately.
+
+| Module | Examples |
+| --- | --- |
+| Memory | Scoped retrieval with partial indexes, bounded embedding batches, exact chat citations, stale ADR reviews, historical model/evidence and durable indexing admission |
+| GitHub | OAuth repository binding, remote-effect reconciliation, release snapshots, lease fences, guarded Issue creation, monotonic webhook deliveries and request validation |
+| Planning | Owner reviews, approval invalidation, idempotency, version preconditions, specification upload, and deferred installation of a valid generated graph |
+| Operations | Active leases, retry exhaustion, ordered fenced settlement, nullable provider usage and durable outbox inputs |
+| AI | Provider response status/schema, model identity, out-of-order embeddings, frozen prediction acceptance and exact grounding |
+| Analytics | Cursor ownership and freshness, auth expiry and per-user/global stream quotas |
+| Core | Digest-only refresh persistence, rotation linkage, family expiry and stale generation protection |
+
+### Verification artifacts
+
+`jacocoUnitTestReport securitySpike openApiValidate bootJar --continue --console=plain` succeeded locally. Unit suite: **339 passing, zero failures, errors or skips**. Security spike: **7 passing**. The local Docker API did not respond to its version probe, so the complete PostgreSQL suite and combined coverage gates run through [Backend quality](https://github.com/OOO-Vector/Diplom/actions/workflows/backend-quality.yml) for [PR #88](https://github.com/OOO-Vector/Diplom/pull/88/checks). This workflow uploads a revision-specific `backend-quality-<checkout SHA>` artifact containing JUnit XML and JaCoCo HTML/XML. On pull requests GitHub uses its synthetic merge revision for the checkout.
+
+The local archive `backend-unit-evidence-a97538d89f2db4b1fa9756909cdd7a3e12a720e4.zip` preserves the JUnit results, JaCoCo HTML/XML, OpenAPI validation output and Gradle log outside the tracked submission. SHA-256 `f6ca8747e03f8163d52a5795cde0b6915022d283da28c871964f5a25ec7d2f7b`.
+
+The [code revision's Backend quality run](https://github.com/OOO-Vector/Diplom/actions/runs/47394542990) tests the new suite remotely. The [dependency scan for the same PR revision](https://github.com/OOO-Vector/Diplom/actions/runs/47394542882/job/145256453556) stopped before scanning because Maven Central returned HTTP 429 while Gradle resolved its plugin classpath. This run supplied no new vulnerability result.

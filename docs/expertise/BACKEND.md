@@ -2,7 +2,7 @@
 
 **Final submission:** [Examiner entry point](backend/submission/EXPERT_README.md) · [Consolidated report](backend/submission/BACKEND_EXPERTISE_REPORT.md) · [PDF](backend/submission/BACKEND_EXPERTISE_REPORT.pdf) · [Evidence index](backend/submission/EVIDENCE_INDEX.md). The consolidated report is the current assessment; the specialist pages retain labelled historical evidence.
 
-Google Cloud deployment at `9fd7a0208a1e48b89d443b4636c8176e53f48733` is operator-confirmed with private IAP access. Public HTTPS remains pending. Historical 275-case verification yielded 91.65% combined business line coverage; unit-only coverage is unmeasured.
+Google Cloud deployment at `9fd7a0208a1e48b89d443b4636c8176e53f48733` is operator-confirmed with private IAP access. Public HTTPS remains pending. Historical 275-case verification yielded 91.65% combined business line coverage. The separate 339-case unit suite covers 75.82% of the reviewed business-logic scope (2,879/3,797 lines).
 
 [Academic report](backend/BACKEND_REPORT.md) · [Test and coverage evidence](backend/TESTING_AND_COVERAGE.md) · [Security](backend/SECURITY_AUDIT.md) · [Observability](backend/OBSERVABILITY.md) · [API](backend/API_DOCUMENTATION.md) · [Deployment](backend/DEPLOYMENT_GUIDE.md) · [Submission checklist](backend/SUBMISSION_CHECKLIST.md)
 
@@ -38,4 +38,4 @@ Google Cloud deployment at `9fd7a0208a1e48b89d443b4636c8176e53f48733` is operato
 | Security scanning — partially satisfied pending unresolved items | [Scan report](backend/SECURITY_AUDIT.md) | Check separate Git history and dependency/image targets. |
 | Performance — partially satisfied | [Performance report](backend/PERFORMANCE_REPORT.md) | Review executed real PostgreSQL pilot profiles and limits on external/load claims. |
 
-The examiner determines the grade. Public accessibility and the literal unit-only business coverage threshold remain unresolved mandatory evidence items. See the final submission matrix for scoped advanced claims.
+The examiner determines the grade. Public accessibility remains an unresolved evidence item. The isolated business-logic measurement meets the 70% unit criterion. See the final submission matrix for scoped advanced claims.

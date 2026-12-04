@@ -1,6 +1,6 @@
 # Backend unit-test coverage audit
 
-**The university's 70% unit-only business line coverage requirement is not met.** The isolated suite passed 60 cases and covered **495 of 4,120 business-module lines (12.01%)**.
+**Historical audit baseline.** The current result and university criterion are recorded in [the final remediation evidence](BUSINESS_LOGIC_REMEDIATION.md). The isolated suite passed 60 cases and covered **495 of 4,120 business-module lines (12.01%)**.
 
 ## Revision and measurement
 
