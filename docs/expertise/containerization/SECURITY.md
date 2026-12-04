@@ -32,3 +32,18 @@ The Trixie trial removed the original SQLite and zlib Critical findings from bot
 - CVE-2026-6653 affects the PostgreSQL release image's libxml2 parser. Debian Trixie still lists the installed package as affected. A stable-suite fixed version is unavailable. The upstream fix is in a newer libxml2 line. Keep PostgreSQL private, restrict SQL access to the application and migration roles, prevent untrusted SQL/XML invocation, and require a release decision. [Debian tracker](https://security-tracker.debian.org/tracker/CVE-2026-6653)
 - CVE-2025-68121 was reported for the Go stdlib linked into /usr/local/bin/gosu. gosu switches user/group and execs PostgreSQL and has no TLS client/server function in this startup path. The release image rebuilds the exact upstream gosu source revision using the pinned Go 1.26.11 toolchain, above the versions affected by this advisory. The build checks privilege switching. The release scan verifies the resulting binary. [Go advisory](https://pkg.go.dev/vuln/GO-2026-4337)
 - Caddy is updated to a digest-pinned 2.11.9 and receives scoped Alpine updates for BusyBox, ssl_client, libcrypto3 and libssl3. The backend image recipe retains its prior pinned Java base. ML leaves model and dependency lockfiles intact while its runtime behavior is verified offline. Unresolved target/package/CVE rows are preserved in the unfiltered Trivy artifacts. Public ingress, the private ML network, scoped DB roles and non-root Java/ML are separate controls and do not clear scanner findings.
+
+## Verified hardening scan
+
+Trivy 0.74.0 scanned these four built image archives on source revision 1434e144360e55845fd080f3e3b873c22e24c1b6 on 4 December 2026.
+
+| Image | Critical | High | Medium | Low | Unknown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Backend | 0 | 0 | 106 | 12 | 0 |
+| Frontend and Caddy | 0 | 2 | 8 | 0 | 1 |
+| ML | 0 | 53 | 80 | 89 | 12 |
+| PostgreSQL | 1 | 71 | 179 | 177 | 22 |
+
+The Go 1.26.11 gosu rebuild removed CVE-2025-68121. CVE-2026-6653 remains a release blocker. Removing the unused Python installer and bundled wheels removed the five fixable Python High matches from the trial. Caddy retains CVE-2026-78661 in x/net/html and CVE-2026-116587 in Go JOSE v3. Caddy currently serves static files and proxies streams without parsing untrusted HTML or accepting user-supplied JWKs. Keep that configuration. The x/net module fix is available upstream, but the reviewed official Caddy binary still contains the earlier module. Go JOSE v3 has no patched version in the advisory. Review an upstream Caddy rebuild before release.
+
+[Individual findings and controls](RELEASE_FINDINGS.md) · [Unfiltered scan reports](https://github.com/OOO-Vector/Diplom/actions/runs/47269851632/artifacts/15810458017) · [x/net advisory](https://pkg.go.dev/vuln/GO-2026-6860) · [Go JOSE advisory](https://github.com/advisories/GHSA-mgcc-cww5-fp2q)
