@@ -84,7 +84,7 @@ class DecompositionHandlerTests {
 
         assertThatThrownBy(() -> handler.execute(work)).isInstanceOfSatisfying(ClassifiedFailure.class, failure -> {
             assertThat(failure.code()).isEqualTo(FailureCode.INVALID_PROVIDER_RESPONSE);
-            assertThat(failure.diagnostic()).isEqualTo(AiProviders.Diagnostic.INVALID_SOURCE_REFERENCE);
+            assertThat(failure.diagnostic()).isEqualTo(AiProviders.Diagnostic.UNKNOWN_SOURCE_REFERENCE);
         });
         assertThat(work.usage().snapshot()).isEqualTo(new Usage.Counts(7, 0, "fixture", "model"));
         verify(store, never()).install(any(), any(), any(), any());

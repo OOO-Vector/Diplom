@@ -45,7 +45,9 @@ public final class AiProviders {
         INVALID_MODEL_IDENTITY, INCOMPLETE_RESPONSE, OUTPUT_TOKEN_LIMIT, CONTENT_FILTERED,
         PROVIDER_REFUSAL, MISSING_STRUCTURED_OUTPUT, INVALID_JSON, SCHEMA_MISMATCH,
         DUPLICATE_TASK_ID, UNKNOWN_PARENT_ID, INVALID_HIERARCHY, INVALID_DEPENDENCY,
-        DEPENDENCY_CYCLE, MISSING_ACCEPTANCE_CRITERIA, INVALID_SOURCE_REFERENCE
+        DEPENDENCY_CYCLE, MISSING_ACCEPTANCE_CRITERIA, INVALID_SOURCE_REFERENCE,
+        MISSING_SOURCE_REFERENCE, UNKNOWN_SOURCE_REFERENCE, MALFORMED_SOURCE_REFERENCE,
+        DUPLICATE_SOURCE_REFERENCE, OVERSIZED_SOURCE_REFERENCE
     }
 
     public static final class Failure extends Exception {
@@ -78,11 +80,21 @@ public final class AiProviders {
     public record Node(String id, String type, String parentId, String title, String description,
                        String acceptanceCriteria, Integer priority, Integer sortOrder, List<String> requirementReferences) {
         public void validateEvidence(String specification) throws Failure {
+            if (requirementReferences == null || "task".equals(type) && requirementReferences.isEmpty())
+                throw new Failure(Reason.INVALID_RESPONSE, Diagnostic.MISSING_SOURCE_REFERENCE);
+            if (requirementReferences.size() > 30)
+                throw new Failure(Reason.INVALID_RESPONSE, Diagnostic.OVERSIZED_SOURCE_REFERENCE);
             var seen = new java.util.HashSet<String>();
-            if (requirementReferences == null || "task".equals(type) && requirementReferences.isEmpty()
-                    || requirementReferences.stream().anyMatch(ref ->
-                        ref == null || ref.isBlank() || !seen.add(ref) || !specification.contains(ref)))
-                throw new Failure(Reason.INVALID_RESPONSE, Diagnostic.INVALID_SOURCE_REFERENCE);
+            for (String ref : requirementReferences) {
+                if (ref == null || ref.isBlank() || ref.codePoints().anyMatch(c -> c == 0 || c >= 0xd800 && c <= 0xdfff))
+                    throw new Failure(Reason.INVALID_RESPONSE, Diagnostic.MALFORMED_SOURCE_REFERENCE);
+                if (ref.codePointCount(0, ref.length()) > 120)
+                    throw new Failure(Reason.INVALID_RESPONSE, Diagnostic.OVERSIZED_SOURCE_REFERENCE);
+                if (!specification.contains(ref))
+                    throw new Failure(Reason.INVALID_RESPONSE, Diagnostic.UNKNOWN_SOURCE_REFERENCE);
+                if (!seen.add(ref))
+                    throw new Failure(Reason.INVALID_RESPONSE, Diagnostic.DUPLICATE_SOURCE_REFERENCE);
+            }
         }
     }
     public record Edge(String blockingId, String blockedId) {}

@@ -93,7 +93,7 @@ class OperationsPolicyTests {
     }
 
     @ParameterizedTest
-    @CsvSource({"INVALID_SOURCE_REFERENCE,false,true", "INVALID_JSON,true,false",
+    @CsvSource({"INVALID_SOURCE_REFERENCE,false,true", "UNKNOWN_SOURCE_REFERENCE,false,true", "INVALID_JSON,true,false",
             "INVALID_RESPONSE_ENVELOPE,false,false", "INVALID_MODEL_IDENTITY,false,false"})
     void generationFailurePersistsCorrelationAndOffersOnlyPermittedExplicitRecovery(
             Diagnostic diagnostic, boolean retry, boolean explicitRecovery) throws Exception {
