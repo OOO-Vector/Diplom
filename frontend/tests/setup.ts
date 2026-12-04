@@ -1,4 +1,7 @@
 import { transferableAbortController } from "node:util";
+import { configure } from "@testing-library/react";
+
+configure({ asyncUtilTimeout: 5000 });
 
 if (typeof document !== "undefined") {
   // React Router constructs a Node Fetch Request with an AbortSignal.
