@@ -19,6 +19,9 @@ repositories {
 }
 
 dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+	runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
 	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
 	implementation 'org.springframework.boot:spring-boot-starter-liquibase'
 	implementation 'org.springframework.boot:spring-boot-starter-security'
@@ -64,6 +67,33 @@ tasks.named('jacocoTestCoverageVerification') {
 	violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.70 } } }
 }
 
+tasks.register('jacocoBusinessCoverageVerification', JacocoCoverageVerification) {
+    dependsOn test
+    executionData.from(layout.buildDirectory.file('jacoco/test.exec'))
+    classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching {
+        ['core', 'operations', 'planning', 'github', 'memory', 'ai', 'analytics'].each {
+            include "com/teamai/orchestrator/${it}/**"
+        }
+    })
+    violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.80 } } }
+}
+
+tasks.register('releaseRuntimeInventory') {
+    group = 'verification'
+    description = 'Exports resolved runtime artifacts for a read-only vulnerability assessment.'
+    def inventory = layout.buildDirectory.file('reports/release/gradle.lockfile')
+    inputs.files configurations.runtimeClasspath
+    outputs.file inventory
+    doLast {
+        def lines = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.collect {
+            "${it.moduleVersion.id.group}:${it.name}:${it.moduleVersion.id.version}=runtimeClasspath"
+        }.unique().sort()
+        def target = inventory.get().asFile
+        target.parentFile.mkdirs()
+        target.setText(lines.join('\n') + '\n', 'UTF-8')
+    }
+}
+
 tasks.register('openApiValidate', Exec) {
 	group = 'verification'
 	description = 'Validates the OpenAPI structure and references with pinned Redocly CLI (Node 22.12+ required).'
@@ -84,7 +114,7 @@ tasks.register('openApiValidate', Exec) {
 		}
 	}
 }
-tasks.named('check') { dependsOn 'securitySpike', 'schemaTest', 'openApiValidate', 'jacocoTestCoverageVerification' }
+tasks.named('check') { dependsOn 'securitySpike', 'schemaTest', 'openApiValidate', 'jacocoTestCoverageVerification', 'jacocoBusinessCoverageVerification' }
 
 // SET-01: isolated library/protocol experiment; never included in the application jar.
 sourceSets {

@@ -6,6 +6,18 @@ info:
 servers:
 - url: http://ml-inference:8000
 paths:
+  /metrics:
+    get:
+      operationId: scrapeMlMetrics
+      x-implementation-status: IMPLEMENTED
+      x-requirements: [NFR-MNT-006]
+      description: Prometheus exposition on the isolated inference network. Labels contain only fixed HTTP outcome codes.
+      responses:
+        '200':
+          description: Inference duration histogram and readiness state.
+          content:
+            text/plain:
+              schema: {type: string}
   /health:
     get:
       operationId: getMlHealth

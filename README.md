@@ -10,6 +10,8 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 
 **[AI Assistant — University Expertise](docs/expertise/AI_ASSISTANT.md)**
 
+**[Backend — University Expertise](docs/expertise/BACKEND.md)**
+
 ## Project Goals
 
 - Turn project requirements into a reviewable, dependency-aware task backlog.

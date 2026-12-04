@@ -1,0 +1,75 @@
+{
+  "uid": "teamai-ai-operations",
+  "title": "AI Operations and Provider Health",
+  "schemaVersion": 39,
+  "refresh": "10s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Attempts per outcome",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teamai-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome)(rate(teamai_operations_execution_seconds_count[5m]))"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Operations in progress or queued",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teamai-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "teamai_operations_unfinished"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Started operations",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "teamai-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (type)(teamai_operations_submitted_total)"
+        }
+      ]
+    }
+  ]
+}

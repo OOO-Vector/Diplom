@@ -13,9 +13,10 @@ public class ApiProblems {
     private final ObjectMapper json;
     public ApiProblems(ObjectMapper json) { this.json = json; }
     public Map<String, Object> body(int status, String code, String title) {
+        String correlation = org.slf4j.MDC.get("correlationId");
         return Map.of("type", "urn:team-ai:problem:" + code.toLowerCase(Locale.ROOT).replace('_', '-'),
                 "title", title, "status", status, "code", code, "detail", title,
-                "correlationId", UUID.randomUUID().toString());
+                "correlationId", correlation == null ? UUID.randomUUID().toString() : correlation);
     }
     public Map<String, Object> unexpected(Exception exception) {
         var problem = body(500, "INTERNAL_ERROR", "Unexpected server failure");

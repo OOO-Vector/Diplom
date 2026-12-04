@@ -26,7 +26,7 @@ class AnalyticsSubscriptions {
     private final Set<Subscription> active=new HashSet<>();
     private final java.util.concurrent.ExecutorService writers=Executors.newVirtualThreadPerTaskExecutor();
 
-    AnalyticsSubscriptions(AnalyticsReadModel read,Clock clock,
+    AnalyticsSubscriptions(AnalyticsReadModel read,Clock clock,io.micrometer.core.instrument.MeterRegistry metrics,
                            @Value("${teamai.analytics.stream-global-limit:100}") int globalLimit,
                            @Value("${teamai.analytics.stream-user-limit:5}") int userLimit) {
         if (globalLimit<1 || globalLimit>500 || userLimit<1 || userLimit>globalLimit)
@@ -35,6 +35,9 @@ class AnalyticsSubscriptions {
         this.clock=clock;
         this.globalLimit=globalLimit;
         this.userLimit=userLimit;
+        io.micrometer.core.instrument.Gauge.builder("teamai.analytics.sse.active", this, subscriptions -> {
+            synchronized (subscriptions.active) { return subscriptions.active.size(); }
+        }).register(metrics);
     }
 
     SseEmitter subscribe(UUID project,UUID actor,Instant expiresAt,AnalyticsWindow window,String lastEventId) {

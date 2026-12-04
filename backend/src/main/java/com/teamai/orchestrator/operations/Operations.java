@@ -7,6 +7,8 @@ import com.teamai.orchestrator.operations.OperationHandler.*;
 import com.teamai.orchestrator.operations.OperationStore.Claim;
 import com.teamai.orchestrator.operations.OperationStore.Job;
 import com.teamai.orchestrator.operations.OperationStore.Reservation;
+import io.micrometer.observation.Observation;
+import io.micrometer.observation.ObservationRegistry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -42,10 +44,12 @@ public class Operations {
     private final int deadlineMillis;
     private final OperationExecution execution;
     private final AssistantRateLimit assistantRate;
+    private final OperationTelemetry telemetry;
+    private final ObservationRegistry observations;
 
     Operations(OperationStore store, ProjectAccess access, List<OperationHandler> configured,
                GitHubPublicationRecovery publicationRecovery,
-               PlatformTransactionManager manager, OperationExecution execution, AssistantRateLimit assistantRate,
+               PlatformTransactionManager manager, OperationExecution execution, AssistantRateLimit assistantRate, OperationTelemetry telemetry, ObservationRegistry observations,
                @Value("${teamai.operations.project-limit:8}") int projectLimit,
                @Value("${teamai.operations.global-limit:100}") int globalLimit,
                @Value("${teamai.operations.max-attempts:3}") int attempts,
@@ -61,6 +65,8 @@ public class Operations {
         this.deadlineMillis = deadlineMillis;
         this.execution = execution;
         this.assistantRate = assistantRate;
+        this.telemetry = telemetry;
+        this.observations = observations;
         if (deadlineMillis < 1 || deadlineMillis + 500L > lease * 1000L)
             throw new IllegalArgumentException("Execution deadline must end at least 500 ms before the lease");
         if (projectLimit < 1 || globalLimit < projectLimit || attempts < 1 || attempts > 100 || lease < 1 || lease > 3600)
@@ -206,7 +212,16 @@ public class Operations {
                     store.claim(handlers.keySet(), worker, lease)));
             if (next.isEmpty()) return false;
             var claim = next.get();
-            if (!claim.exhausted()) dispatch(slot, claim, deadline);
+            if (!claim.exhausted()) {
+                // Async work starts a separate trace. The durable operation ID links it to submission.
+                var observation = Observation.createNotStarted("teamai.operation.dispatch", observations)
+                        .highCardinalityKeyValue("operation.id", claim.job().toString()).start();
+                try (var scope = observation.openScope()) {
+                    dispatch(slot, claim, deadline);
+                } finally {
+                    observation.stop();
+                }
+            }
             if (claim.github() && !Thread.currentThread().isInterrupted()) publicationRecovery.releaseOne(claim.project());
             return true;
         }
@@ -224,46 +239,57 @@ public class Operations {
         });
         if (job == null) return;
         var handler = handlers.get(job.input().kind());
+        long started = System.nanoTime();
         var usage = new Usage();
         var work = new Work(job.id(), job.project(), job.actor(), job.input(), claim.generation(), deadline, usage);
         try {
             var result = slot.execute(() -> handler.execute(work), deadline);
             var counts = usage.snapshot();
-            transactions.executeWithoutResult(tx -> {
-                if (authorized(job)) store.succeed(claim, result, counts.plus(result));
-                else store.failure(claim, "OPERATION_ACCESS_REVOKED", false, store.budget(claim), 0, counts);
+            var disposition = transactions.execute(tx -> {
+                if (authorized(job)) return store.succeed(claim, result, counts.plus(result)) ? "completed" : null;
+                return store.failure(claim, "OPERATION_ACCESS_REVOKED", false, store.budget(claim), 0, counts);
             });
+            if (disposition != null) {
+                boolean completed = disposition.equals("completed");
+                telemetry.settled(job.id(), job.input().kind(), disposition, completed ? null : "OPERATION_ACCESS_REVOKED",
+                        started, completed ? counts.plus(result) : counts);
+            }
         } catch (TimeoutException e) {
-            fail(claim, job, "OPERATION_TIMEOUT", true, usage.snapshot());
+            fail(claim, job, "OPERATION_TIMEOUT", true, usage.snapshot(), started);
         } catch (InterruptedException e) {
             // Shutdown/interruption does not have to reach the database. Lease recovery owns the
             // attempt if the supervisor did not reach settlement. Its late result is discarded.
             Thread.currentThread().interrupt();
         } catch (ExecutionException e) {
             if (e.getCause() instanceof ClassifiedFailure failure) {
-                fail(claim, job, failure.code().name(), failure.code().retryable(), usage.snapshot());
+                fail(claim, job, failure.code().name(), failure.code().retryable(), usage.snapshot(), started);
                 return;
             }
             boolean timeout = e.getCause() instanceof TimeoutException;
             boolean transientFailure = e.getCause() instanceof TransientFailure;
             String code = timeout ? "OPERATION_TIMEOUT" : transientFailure ? "PROVIDER_UNAVAILABLE" : "OPERATION_FAILED";
-            fail(claim, job, code, timeout || transientFailure, usage.snapshot());
+            fail(claim, job, code, timeout || transientFailure, usage.snapshot(), started);
         } catch (ClassifiedFailure failure) {
             // The local result writer may also exhaust the operation deadline.
-            fail(claim,job,failure.code().name(),failure.code().retryable(),usage.snapshot());
+            fail(claim,job,failure.code().name(),failure.code().retryable(),usage.snapshot(), started);
         } catch (RuntimeException e) {
             // The result writer, job and outbox update already rolled back as one transaction.
-            fail(claim, job, "OPERATION_FAILED", false, usage.snapshot());
+            fail(claim, job, "OPERATION_FAILED", false, usage.snapshot(), started);
         }
     }
 
-    private void fail(Claim claim, Job job, String code, boolean retryable, Usage.Counts usage) {
-        transactions.executeWithoutResult(tx -> {
+    private void fail(Claim claim, Job job, String code, boolean retryable, Usage.Counts usage, long started) {
+        var settlement = transactions.execute(tx -> {
             boolean allowed = authorized(job);
-            store.failure(claim, allowed ? code : "OPERATION_ACCESS_REVOKED", allowed && retryable,
+            String effectiveCode = allowed ? code : "OPERATION_ACCESS_REVOKED";
+            String disposition = store.failure(claim, effectiveCode, allowed && retryable,
                     store.budget(claim), OperationStore.retryDelay(claim.generation()), usage);
+            return disposition == null ? null : new Settlement(disposition, effectiveCode);
         });
+        if (settlement != null) telemetry.settled(job.id(), job.input().kind(), settlement.outcome, settlement.code, started, usage);
     }
+
+    private record Settlement(String outcome, String code) {}
 
     public boolean recoverExpired() {
         boolean recovered=Boolean.TRUE.equals(transactions.execute(tx -> store.recoverExpired()));

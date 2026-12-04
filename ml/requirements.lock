@@ -20,6 +20,7 @@ numpy==2.4.6
 onnxruntime==1.32.0
 packaging==26.4
 pandas==2.2.3
+prometheus-client==0.25.0
 protobuf==7.36.2
 pydantic==2.14.4
 pydantic_core==2.50.5

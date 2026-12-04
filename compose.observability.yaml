@@ -1,0 +1,100 @@
+services:
+  backend:
+    networks: [default, ml-private, observability]
+    environment:
+      TEAMAI_METRICS_ENABLED: "true"
+      TEAMAI_METRICS_TOKEN: ${TEAMAI_METRICS_TOKEN:?set a dedicated scrape credential}
+      TEAMAI_MANAGEMENT_EXPOSURE: prometheus
+      MANAGEMENT_SERVER_PORT: "9091"
+      TEAMAI_TRACING_EXPORT_ENABLED: "true"
+      TEAMAI_TRACE_SAMPLE_RATE: ${TEAMAI_TRACE_SAMPLE_RATE:-0.1}
+      MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://tempo:4318/v1/traces
+      LOGGING_FILE_NAME: /telemetry/backend.log
+      LOGGING_STRUCTURED_FORMAT_FILE: logstash
+      LOGGING_LOGBACK_ROLLINGPOLICY_MAX_FILE_SIZE: 5MB
+      LOGGING_LOGBACK_ROLLINGPOLICY_MAX_HISTORY: "2"
+      LOGGING_LOGBACK_ROLLINGPOLICY_TOTAL_SIZE_CAP: 10MB
+    volumes:
+      - ${TEAMAI_TELEMETRY_DIR:?set an isolated writable telemetry directory}:/telemetry
+  ml-inference:
+    environment:
+      ML_TELEMETRY_LOG_FILE: /telemetry/ml.log
+    volumes:
+      - ${TEAMAI_TELEMETRY_DIR:?set an isolated writable telemetry directory}:/telemetry
+  prometheus:
+    profiles: [observability]
+    image: prom/prometheus:v3.12.0
+    networks: [observability, ml-private]
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d", "--storage.tsdb.retention.size=512MB"]
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus_data:/prometheus
+      - ${TEAMAI_METRICS_TOKEN_FILE:?set the scrape credential file}:/run/secrets/metrics-token:ro
+    mem_limit: 512m
+  alertmanager:
+    profiles: [observability]
+    image: prom/alertmanager:v0.35.1
+    networks: [observability]
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager", "--data.retention=24h"]
+    volumes:
+      - ./observability/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
+    mem_limit: 128m
+  grafana:
+    profiles: [observability]
+    image: grafana/grafana:13.3.0
+    networks: [observability, grafana-access]
+    ports:
+      - "127.0.0.1:${GRAFANA_HOST_PORT:-3001}:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set a Grafana administrator password}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/etc/grafana/dashboards:ro
+      - grafana_data:/var/lib/grafana
+    mem_limit: 400m
+  tempo:
+    profiles: [observability]
+    image: grafana/tempo:2.9.5
+    networks: [observability]
+    command: ["-config.file=/etc/tempo/config.yml"]
+    volumes:
+      - ./observability/tempo.yml:/etc/tempo/config.yml:ro
+      - tempo_data:/var/tempo
+    mem_limit: 450m
+  loki:
+    profiles: [observability]
+    image: grafana/loki:3.7.0
+    networks: [observability]
+    command: ["-config.file=/etc/loki/config.yml"]
+    volumes:
+      - ./observability/loki.yml:/etc/loki/config.yml:ro
+      - loki_data:/loki
+    mem_limit: 450m
+  alloy:
+    profiles: [observability]
+    image: grafana/alloy:v1.22.0
+    networks: [observability]
+    command: ["run", "--storage.path=/var/lib/alloy", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./observability/config.alloy:/etc/alloy/config.alloy:ro
+      - ${TEAMAI_TELEMETRY_DIR:?set an isolated telemetry directory}:/telemetry:ro
+      - alloy_data:/var/lib/alloy
+    mem_limit: 300m
+
+networks:
+  observability:
+    internal: true
+  grafana-access: {}
+
+volumes:
+  prometheus_data:
+  alertmanager_data:
+  grafana_data:
+  loki_data:
+  alloy_data:
+  tempo_data:
