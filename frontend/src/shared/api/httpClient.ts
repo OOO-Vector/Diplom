@@ -27,7 +27,11 @@ httpClient.defaults.adapter = async (config) => {
   pendingRequests += 1;
   listeners.forEach((listener) => listener());
   try {
-    return await adapter(config);
+    // XHR does not honor Fetch's redirect and origin policies.
+    const transport = config.fetchOptions
+      ? axios.getAdapter("fetch", config)
+      : adapter;
+    return await transport(config);
   } finally {
     pendingRequests -= 1;
     listeners.forEach((listener) => listener());

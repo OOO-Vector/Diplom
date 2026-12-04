@@ -63,6 +63,10 @@ with call(f"/api/v1/projects/{project_id}/github/authorizations", headers, {
     assert parse_qs(authorization.query)["redirect_uri"] == [base + "/github/callback"]
 with call("/github/callback") as response:
     assert response.status == 200 and '<div id="root"' in response.read().decode()
+    policy = response.headers["Content-Security-Policy"]
+    assert "form-action 'self'" in policy and "script-src 'self'" in policy
+    assert "https://api.github.com" in policy
+    assert response.headers["Strict-Transport-Security"].startswith("max-age=")
 payload = b"{}"
 signature = hmac.new(os.environ["GITHUB_WEBHOOK_SECRET"].encode(), payload, hashlib.sha256).hexdigest()
 delivery = {"Content-Type": "application/json",

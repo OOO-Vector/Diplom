@@ -165,13 +165,21 @@ export function AccountAccessPage({
       <div className="account-access__brand">
         <img src={brand} alt="Team AI Orchestrator" />
         <p>
-          Turn project specifications into tasks, make decisions and collaborate
-          with AI in one workspace.
+          Team AI Orchestrator is an independent university project for
+          AI-assisted project planning and collaboration.
         </p>
       </div>
       <form
         key={mode}
         className="account-card"
+        method="post"
+        action={
+          demo
+            ? undefined
+            : registering
+              ? "/api/v1/auth/register"
+              : "/api/v1/auth/login"
+        }
         onSubmit={submit}
         noValidate={!demo}
         aria-busy={pending}
@@ -183,6 +191,12 @@ export function AccountAccessPage({
               ? "Create an account"
               : "Sign in"}
         </h1>
+        {!demo && (
+          <p>
+            Use a Team AI Orchestrator account with a password unique to this
+            project.
+          </p>
+        )}
         {resetting && !email && (
           <p>No account is available to recover in this browser.</p>
         )}

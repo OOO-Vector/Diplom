@@ -25,8 +25,13 @@ final class OpenAiResponses {
     private final String key;
     private final String model;
     private final String reasoning;
+    private final AiSpendGuard spend;
 
     OpenAiResponses(URI endpoint,String key,String model,String reasoning) {
+        this(endpoint,key,model,reasoning,null);
+    }
+
+    OpenAiResponses(URI endpoint,String key,String model,String reasoning,AiSpendGuard spend) {
         if (!model.matches("[a-zA-Z0-9][a-zA-Z0-9._:-]{0,80}")
                 || !List.of("", "none","low","medium","high","xhigh","max").contains(reasoning)
                 || !reasoning.isEmpty() && !model.matches("gpt-6-luna(?:-\\d{4}-\\d{2}-\\d{2})?"))
@@ -35,6 +40,7 @@ final class OpenAiResponses {
         this.key=key;
         this.model=model;
         this.reasoning=reasoning;
+        this.spend=spend;
     }
 
     record Limits(int inputBytes,int outputTokens,Duration timeout) {
@@ -98,6 +104,7 @@ final class OpenAiResponses {
         request.put("tools",List.of());
         request.put("max_output_tokens",limits.outputTokens());
         if (!reasoning.isEmpty()) request.put("reasoning",Map.of("effort",reasoning));
+        if (spend!=null) spend.generation(inputBytes,limits.outputTokens());
         var response=http.json(endpoint,request,key,budget,limits.timeout(),2*1024*1024,error->observe(error,usage));
 
         var actual=observe(response,usage);

@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
@@ -23,15 +24,21 @@ final class OpenAiEmbeddings implements AiProviders.BatchEmbeddingProvider {
     private final URI endpoint;
     private final String key;
     private final ProviderHttp http;
+    private final AiSpendGuard spend;
 
     @Autowired
-    OpenAiEmbeddings(ObjectMapper json,@Value("${OPENAI_API_KEY:}") String key) {
-        this(json,key,ENDPOINT);
+    OpenAiEmbeddings(ObjectMapper json,@Value("${OPENAI_API_KEY:}") String key,AiSpendGuard spend) {
+        this(json,key,ENDPOINT,spend);
     }
 
     OpenAiEmbeddings(ObjectMapper json,String key,URI endpoint) {
+        this(json,key,endpoint,null);
+    }
+
+    OpenAiEmbeddings(ObjectMapper json,String key,URI endpoint,AiSpendGuard spend) {
         this.key=key;
         this.endpoint=endpoint;
+        this.spend=spend;
         http=new ProviderHttp(json);
     }
 
@@ -40,6 +47,10 @@ final class OpenAiEmbeddings implements AiProviders.BatchEmbeddingProvider {
         if (key.isBlank()) throw new AiProviders.Failure(AiProviders.Reason.UNAVAILABLE);
         if (texts.isEmpty() || texts.size()>32 || texts.stream().anyMatch(text->text==null || text.isBlank()))
             throw new AiProviders.Failure(AiProviders.Reason.REJECTED);
+        long inputEstimate=1024+texts.stream().mapToLong(text->text.getBytes(StandardCharsets.UTF_8).length).sum();
+        if (inputEstimate>900_000) throw new AiProviders.Failure(AiProviders.Reason.REJECTED,AiProviders.Diagnostic.INPUT_LIMIT);
+        budget.check();
+        if (spend!=null) spend.embedding(inputEstimate);
         var json=http.json(endpoint,Map.of("model",EMBEDDING_MODEL,"input",texts,"dimensions",EMBEDDING_DIMENSIONS,
                 "encoding_format","float"),key,budget,Duration.ofSeconds(25),2*1024*1024);
         var data=json.path("data");

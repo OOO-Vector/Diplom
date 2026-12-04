@@ -9,12 +9,16 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 import jakarta.servlet.http.HttpServletRequest;
 import com.teamai.orchestrator.infrastructure.security.AuthRateLimiter;
+import com.teamai.orchestrator.infrastructure.security.AuthClientAddress;
 
 @RestController
 public class UserController {
     private final UserService users;
     private final AuthRateLimiter limits;
-    public UserController(UserService users, AuthRateLimiter limits) { this.users = users; this.limits = limits; }
+    private final AuthClientAddress addresses;
+    public UserController(UserService users, AuthRateLimiter limits, AuthClientAddress addresses) {
+        this.users = users; this.limits = limits; this.addresses = addresses;
+    }
 
     @GetMapping("/api/v1/auth/csrf")
     public Map<String, String> csrf(CsrfToken csrf) {
@@ -23,7 +27,8 @@ public class UserController {
     @PostMapping("/api/v1/auth/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest request, HttpServletRequest http) {
-        limits.acquire("register:" + http.getRemoteAddr(), 5);
+        limits.acquire("register:" + addresses.resolve(http), 5);
+        limits.acquire("register-global", 30);
         return users.register(request);
     }
 

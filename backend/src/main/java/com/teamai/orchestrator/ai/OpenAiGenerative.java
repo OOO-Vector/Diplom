@@ -15,9 +15,9 @@ import java.time.Duration;
 @ConditionalOnProperty(prefix="teamai.llm",name="enabled",havingValue="true")
 @Conditional(OpenAiGenerative.Credentials.class)
 class OpenAiGenerative {
-    @Bean OpenAiResponses openAiResponses(Environment env) {
+    @Bean OpenAiResponses openAiResponses(Environment env,AiSpendGuard spend) {
         return new OpenAiResponses(OpenAiResponses.ENDPOINT,env.getRequiredProperty("OPENAI_API_KEY"),
-                env.getProperty("teamai.llm.model","gpt-6-luna"),env.getProperty("teamai.llm.reasoning-effort",""));
+                env.getProperty("teamai.llm.model","gpt-6-luna"),env.getProperty("teamai.llm.reasoning-effort",""),spend);
     }
 
     @Bean

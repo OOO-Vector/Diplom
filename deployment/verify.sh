@@ -11,6 +11,9 @@ output="$(realpath -m "${1:-deployment-evidence}")"
 mkdir -p "$output"
 work="$(mktemp -d)"
 export APP_KEY_DIRECTORY="$work"
+export SEARCH_CONSOLE_DIRECTORY="$work/search-console"
+mkdir -p "$SEARCH_CONSOLE_DIRECTORY"
+printf 'google-site-verification: google0123456789abcdef.html\n' > "$SEARCH_CONSOLE_DIRECTORY/google0123456789abcdef.html"
 export OPENAI_API_KEY='' TEAMAI_EMBEDDING_ENABLED=false TEAMAI_LLM_ENABLED=false
 export ML_NLI_CACHE=./ml/local/nli-cache
 project="teamai-verify-$(openssl rand -hex 6)"
@@ -48,6 +51,12 @@ done
 curl -fsS --cacert "$work/root.crt" "$https/projects/example" | grep -q '<div id="root"'
 [[ "$(curl -sS --cacert "$work/root.crt" -o /dev/null -w '%{http_code}' "$https/actuator/health")" == 404 ]]
 python deployment/https-smoke.py "$https" "$work/root.crt" | tee "$output/https.txt"
+verification="$https/google0123456789abcdef.html"
+curl -fsS --cacert "$work/root.crt" "$verification" | cmp - "$SEARCH_CONSOLE_DIRECTORY/google0123456789abcdef.html"
+[[ "$(curl -sS --cacert "$work/root.crt" -o /dev/null -w '%{http_code}' "$https/google0000000000000000.html")" == 404 ]]
+"${compose[@]}" up -d --no-build --no-deps --force-recreate edge
+curl -fsS --retry 5 --retry-connrefused --retry-delay 1 --cacert "$work/root.crt" "$verification" | cmp - "$SEARCH_CONSOLE_DIRECTORY/google0123456789abcdef.html"
+printf 'search_console_file_after_recreate=passed\n' | tee -a "$output/https.txt"
 for service in postgres backend ml-inference; do
   container="$("${compose[@]}" ps -q "$service")"
   [[ "$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$container")" == 0 ]]

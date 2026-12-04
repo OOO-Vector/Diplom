@@ -1,5 +1,14 @@
 ﻿import { z } from "zod";
-import { requestApi } from "../../shared/api/requestApi";
+import { ApiError, requestApi } from "../../shared/api/requestApi";
+
+const authTransport = {
+  withCredentials: true,
+  fetchOptions: {
+    mode: "same-origin",
+    redirect: "error",
+    cache: "no-store",
+  } satisfies RequestInit,
+};
 
 const csrfSchema = z.object({
   headerName: z.literal("X-CSRF-Token"),
@@ -49,15 +58,22 @@ function authPost<S extends z.ZodType>(
 ) {
   const request = async () => {
     signal?.throwIfAborted();
+    const { protocol, hostname } = window.location;
+    const loopbackMock =
+      import.meta.env.DEV &&
+      import.meta.env.MODE === "mock" &&
+      hostname === "127.0.0.1";
+    if (protocol !== "https:" && !loopbackMock)
+      throw new ApiError("Use HTTPS to sign in or create an account.");
     const csrf = await requestApi(csrfSchema, {
+      ...authTransport,
       url: "/auth/csrf",
-      withCredentials: true,
       signal,
     });
     return requestApi(schema, {
+      ...authTransport,
       url: `/auth/${path}`,
       method: "POST",
-      withCredentials: true,
       headers: { [csrf.headerName]: csrf.token },
       data,
       signal,
