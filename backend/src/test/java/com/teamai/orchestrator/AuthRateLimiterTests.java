@@ -45,6 +45,16 @@ class AuthRateLimiterTests {
         assertEquals("10.0.0.2", new AuthClientAddress(true).resolve(request));
     }
 
+    @Test void trustedEdgeUsesOnlyOneValidAddressAndFallsBackWhenAbsent() {
+        var addresses = new AuthClientAddress(true);
+        var request = new MockHttpServletRequest();
+        request.setRemoteAddr("10.0.0.2");
+        request.addHeader("X-Forwarded-For", "192.0.2.1");
+        assertEquals("10.0.0.2", addresses.resolve(request));
+        request.addHeader("X-TeamAI-Client-IP", "2001:db8::5");
+        assertEquals("2001:db8::5", addresses.resolve(request));
+    }
+
     @Test void limitIsAtomicAndWindowExpires() throws Exception {
         var now = new java.util.concurrent.atomic.AtomicReference<>(Instant.parse("2026-11-23T12:00:00Z"));
         Clock clock = new Clock() {

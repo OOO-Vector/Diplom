@@ -75,6 +75,7 @@ tasks.register('unitTest', Test) {
 			'analytics.AnalyticsReadModelTests',
 			'analytics.AnalyticsSubscriptionPolicyTests',
 			'ai.GenerativePayloadTests',
+			'ai.AiSpendGuardTests',
 			'ai.ResponsesDecodingTests',
 			'ai.EmbeddingAndInferencePolicyTests',
 			'ai.StructuredGenerationPolicyTests',
