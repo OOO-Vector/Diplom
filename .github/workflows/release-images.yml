@@ -50,7 +50,10 @@ jobs:
         run: |
           image="ghcr.io/${GITHUB_REPOSITORY,,}"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker push "$image/backend:$GITHUB_SHA"
-          docker push "$image/frontend:$GITHUB_SHA"
-          docker push "$image/postgres:$GITHUB_SHA"
-          docker push "$image/ml-inference:$GITHUB_SHA"
+          for component in backend frontend postgres ml-inference; do
+            tag="$image/$component:$GITHUB_SHA"
+            docker push "$tag"
+            digest="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+            printf '%s@%s\n' "$image/$component" "$digest" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
