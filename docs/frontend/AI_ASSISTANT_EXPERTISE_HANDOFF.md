@@ -1,6 +1,6 @@
-# AI Assistant browser integration handoff
+# Historical AI Assistant browser integration handoff
 
-The current [ProjectChatPage](../../frontend/src/pages/ProjectChatPage.tsx) provides a composer, sidebar, attachment controls and simulated generation, stop and retry states. It uses local counters and names, keeps message bodies in component state and calls `demoReply`. Local project document controls and timing from the preview are not server indexing, chat history or live performance measurements. The backend contract and SRS US-11 govern the integration. [API guide](../expertise/assistant/USER_GUIDE.md#api-workflow)
+This handoff describes the preview before the server integration. For the verified current workflow see the [assistant user guide](../expertise/assistant/USER_GUIDE.md). The earlier ProjectChatPage provided a composer, sidebar, attachment controls and simulated generation, stop and retry states. It used local counters and names, kept message bodies in component state and called `demoReply`. Local project document controls and timing from the preview are not server indexing, chat history or live performance measurements. The backend contract and SRS US-11 govern the integration. [API guide](../expertise/assistant/USER_GUIDE.md#api-workflow)
 
 ## Connect the real workflow
 

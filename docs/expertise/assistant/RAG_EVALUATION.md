@@ -11,3 +11,6 @@ The existing production [Context Engine](../../../backend/src/main/java/com/team
 The shortlist is based on rank and has no calibrated assistant similarity cutoff. Citation correctness and retrieval hit quality are different measures. The live smoke demonstrates these two cases under the recorded inputs and configuration, with no population-level retrieval estimate. The 100-document/page corpus and independently labeled retrieval measurements are deferred for the deadline. Precision@1/3/5, Recall@1/3/5, MRR and hit rate are unmeasured.
 
 A future evaluation should freeze in-scope reusable documents and SHA-256 digests, independently label the exact source-version relevance of questions before retrieval, and score distinct source versions rather than counting repeated chunks as additional hits. Report unanswerable cases separately and distinguish retrieval ranking from answer correctness. Use an isolated project and obtain authorization before external embedding calls.
+
+
+The current browser passes selected source IDs to the same server-side retrieval boundary. Supported indexed task snapshots and current approved decisions can be cited for read-only advice. A valid citation proves the referenced chunk exists in the retrieved set. Reviewers must check that the answer follows from it. [Browser workflow](USER_GUIDE.md)

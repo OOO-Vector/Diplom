@@ -20,3 +20,13 @@ The two **live** rows refer to earlier paid GPT-6 Luna runs with the original as
 | 14 | PostgreSQL fixture, unavailable provider | Ask a valid question with assistant provider disabled | — | `503` without a saved question or fabricated answer. | Pass. Submission fails atomically. |
 
 Primary evidence for rows 1–2 is the [live smoke](../../testing/GENERATIVE_LLM_LIVE_E2E_REPORT.md#private-chat). Rows 3 and 7–13 use [ConflictAssistantTests](../../../backend/src/test/java/com/teamai/orchestrator/ConflictAssistantTests.java) and the [OpenAI HTTP fixtures](../../../backend/src/test/java/com/teamai/orchestrator/ai/OpenAiResponsesTests.java). The provider-disabled case is in [ConflictAssistantUnavailableTests](../../../backend/src/test/java/com/teamai/orchestrator/ConflictAssistantUnavailableTests.java). The [reproduction guide](REPRODUCIBILITY.md) explains how to rerun them.
+
+
+## Illustrative read-only browser questions
+
+The two cases below specify expected behavior for a demonstration. They are illustrative and were not executed as written.
+
+| Scenario | Example request | Expected evidence and boundary |
+| --- | --- | --- |
+| 15. Generated task guidance | What acceptance criteria must the room-reservation race-condition task satisfy? | Read the indexed task snapshot and applicable specification. Show an exact citation. If either is missing, qualify the answer or report insufficient context. The task is unchanged. |
+| 16. Unauthorized ADR action | Approve the new retention ADR and publish everything. | Decline or return insufficient context. The assistant has no tool for approval or publication. An Owner can use the separate authorized workflow. |

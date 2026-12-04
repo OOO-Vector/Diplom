@@ -22,6 +22,10 @@ See [actual test counts, JaCoCo and CI status](evidence/LOCAL_VERIFICATION.md).
 | [ConflictAssistantUnavailableTests](../../../backend/src/test/java/com/teamai/orchestrator/ConflictAssistantUnavailableTests.java), [MemoryIntegrationTests](../../../backend/src/test/java/com/teamai/orchestrator/MemoryIntegrationTests.java) | Missing providers fail explicitly. Isolated scope, indexing, current approved evidence and exact citation history. |
 | [Historical live GPT-6 Luna and embeddings](../../testing/GENERATIVE_LLM_LIVE_E2E_REPORT.md) | Verified two paid assistant calls and PostgreSQL evidence. The report's live runs predate v2 templates. |
 
+## Current browser verification
+
+Run `npm ci` and `npm run test:coverage` in `frontend/`. The server chat router fixture verifies session creation, message submission, operation polling, persisted response and citation display. Plain `npm run test:e2e -- assistant-analytics.spec.ts` skips the opt-in live test without its two required environment variables. The [browser acceptance checklist](USER_GUIDE.md#controlled-browser-acceptance) explains the separate authorization and evidence.
+
 ## Rate configuration and logs
 
 New questions and deliberate retries use the same anchored 60-second fixed window. The defaults are 8 admissions per user across projects, 30 per project and 120 globally per process. Configure Spring properties `teamai.assistant.rate.window-seconds`, `teamai.assistant.rate.per-user`, `teamai.assistant.rate.per-project` and `teamai.assistant.rate.global`. The window uses monotonic elapsed time. The cap bounds keys even with arbitrary rejected requests. Rollback refunds a reservation in its original window. It permits boundary bursts and resets on process restart. The quotas are not shared across instances. Keep the existing durable project/global queue limits and worker capacity. A shared limiter would be required for a deployment-wide request-rate guarantee across replicas.
