@@ -4,7 +4,8 @@ WORKDIR /src
 RUN git init -q \
     && git fetch --depth 1 https://github.com/tianon/gosu.git 29b939aa5bd4dc588af765b8248f6e39150d2565 \
     && git checkout --detach FETCH_HEAD \
-    && CGO_ENABLED=0 GOTOOLCHAIN=local go build -mod=readonly -trimpath -ldflags="-s -w" -o /gosu .
+    && CGO_ENABLED=0 GOTOOLCHAIN=local go build -mod=readonly -trimpath -ldflags="-s -w" -o /gosu . \
+    && go version -m /gosu
 
 FROM pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8
 RUN apt-get update \

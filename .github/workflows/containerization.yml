@@ -59,7 +59,7 @@ jobs:
             report="${image##*/}"
             report="${report//:/-}"
             docker save "$image" -o "$RUNNER_TEMP/image.tar"
-            docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 image --input /scan/image.tar --scanners vuln --timeout 5m --format json > "$RUNNER_TEMP/deployment-evidence/$report.json"
+            docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 image --input /scan/image.tar --scanners vuln --list-all-pkgs --timeout 5m --format json > "$RUNNER_TEMP/deployment-evidence/$report.json"
             rm "$RUNNER_TEMP/image.tar"
           done
       - uses: actions/upload-artifact@v4

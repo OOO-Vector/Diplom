@@ -24,7 +24,9 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-tor
     && python -m pip check \
     && useradd --uid 10001 --create-home mluser \
     && mkdir -p /cache/huggingface \
-    && chown -R 10001:10001 /cache
+    && chown -R 10001:10001 /cache \
+    && python -m pip uninstall --yes pip \
+    && rm -rf /usr/local/lib/python3.13/ensurepip/_bundled
 ENV HF_HOME=/cache/huggingface HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 USER 10001
 EXPOSE 8000
