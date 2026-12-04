@@ -268,3 +268,10 @@ def test_private_metrics_report_real_rejections_without_request_values(predictor
     for status in ("200", "400"):
         assert f'teamai_ml_inference_duration_seconds_count{{status="{status}"}} 1.0' in scrape.text
     assert "private_marker" not in scrape.text and "do_not_export" not in scrape.text
+
+
+def test_incomplete_pinned_cache_has_a_safe_reason(tmp_path):
+    from runtime import StartupError, verify_nli_snapshot
+
+    with pytest.raises(StartupError, match="^NLI_CACHE_INCOMPLETE$"):
+        verify_nli_snapshot(tmp_path)

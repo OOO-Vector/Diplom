@@ -7,6 +7,10 @@ from pathlib import Path
 from model_identity import MODEL, NLI_REPO, NLI_REVISION, NLI_CHECKSUMS, THRESHOLD
 
 
+class StartupError(ValueError):
+    """Fixed diagnostic code for startup without paths or dependency output."""
+
+
 def file_digest(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -54,8 +58,12 @@ def open_predictor(root):
 
 def verify_nli_snapshot(snapshot):
     for filename, digest in NLI_CHECKSUMS.items():
-        if file_digest(snapshot / filename) != digest:
-            raise ValueError("Unexpected NLI snapshot file")
+        try:
+            actual = file_digest(snapshot / filename)
+        except OSError as exc:
+            raise StartupError("NLI_CACHE_INCOMPLETE") from exc
+        if actual != digest:
+            raise StartupError("NLI_CACHE_INTEGRITY")
 
 
 def production_predictor(root):
@@ -67,16 +75,33 @@ def production_predictor(root):
     from huggingface_hub import snapshot_download
     import torch
 
-    snapshot = Path(snapshot_download(NLI_REPO, revision=NLI_REVISION, local_files_only=True))
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    try:
+        snapshot = Path(snapshot_download(NLI_REPO, revision=NLI_REVISION,
+                                          allow_patterns=list(NLI_CHECKSUMS), local_files_only=True))
+    except LocalEntryNotFoundError as exc:
+        raise StartupError("NLI_CACHE_MISSING") from exc
     verify_nli_snapshot(snapshot)
     torch.set_num_threads(1)
     torch.set_num_interop_threads(1)
-    predictor = open_predictor(root)
-    predictor.load_nli(device="cpu")
+    try:
+        predictor = open_predictor(root)
+    except (OSError, ValueError) as exc:
+        raise StartupError("MODEL_BUNDLE_INVALID") from exc
+    # The frozen loader accepts a local directory as its model lookup source.
+    # Restore the verified contract immediately so inference keeps its original identity.
+    predictor.contract["nli_model"] = str(snapshot)
+    try:
+        predictor.load_nli(device="cpu")
+    except Exception as exc:
+        raise StartupError("NLI_INITIALIZATION_FAILED") from exc
+    finally:
+        predictor.contract["nli_model"] = NLI_REPO
     a = [1.0, *([0.0] * 1535)]
     b = [0.0, 1.0, *([0.0] * 1534)]
     smoke = predictor.predict("Use transactions to persist task changes.", "Store task changes in PostgreSQL.",
                               "Task management and persistence.", a, b)
     if smoke["model_version"] != MODEL["modelVersion"] or not 0 <= smoke["conflict_score"] <= 1:
-        raise ValueError("Startup inference smoke check failed")
+        raise StartupError("STARTUP_INFERENCE_INVALID")
     return predictor
