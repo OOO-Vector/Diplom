@@ -70,15 +70,20 @@ class OperationsPolicyTests {
         verifyNoInteractions(writer);
     }
 
-    @Test void transientAndTerminalFailuresSettleWithDistinctRetryPolicies() throws Exception {
+    @Test void transientProviderFailureRetainsTheAttemptBudget() throws Exception {
         var claim = claim();
         when(store.authorizedForWork(projectId, actor)).thenReturn(true);
-        when(handler.execute(any())).thenThrow(new TransientFailure(), new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE));
+        when(handler.execute(any())).thenThrow(new TransientFailure());
         assertTrue(operations.dispatchOne(claim.owner()));
+        verify(store).failure(claim, "PROVIDER_UNAVAILABLE", true, 3, 1, new Usage.Counts(null, null, null, null));
+    }
+
+    @Test void invalidProviderResponseDoesNotConsumeAnotherAutomaticAttempt() throws Exception {
+        var claim = claim();
+        when(store.authorizedForWork(projectId, actor)).thenReturn(true);
+        when(handler.execute(any())).thenThrow(new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE));
         assertTrue(operations.dispatchOne(claim.owner()));
-        var usage = new Usage.Counts(null, null, null, null);
-        verify(store).failure(claim, "PROVIDER_UNAVAILABLE", true, 3, 1, usage);
-        verify(store).failure(claim, "INVALID_PROVIDER_RESPONSE", false, 3, 1, usage);
+        verify(store).failure(claim, "INVALID_PROVIDER_RESPONSE", false, 3, 1, new Usage.Counts(null, null, null, null));
     }
 
     @Test void claimedButReplacedLeaseDoesNotRunTheHandler() throws Exception {
