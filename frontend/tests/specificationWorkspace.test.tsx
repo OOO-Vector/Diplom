@@ -1,3 +1,4 @@
+// @vitest-environment-options {"url": "https://team-ai.test"}
 import { AxiosError, AxiosHeaders } from "axios";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";

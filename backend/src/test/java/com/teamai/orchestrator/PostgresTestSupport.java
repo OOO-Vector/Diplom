@@ -59,6 +59,7 @@ public abstract class PostgresTestSupport {
                 statement.executeUpdate("delete from specifications");
                 statement.executeUpdate("delete from projects");
                 statement.executeUpdate("delete from users");
+                statement.execute("truncate table ai_daily_spend");
             }
             connection.commit();
         }

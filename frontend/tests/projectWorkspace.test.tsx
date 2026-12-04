@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// @vitest-environment-options {"url": "https://team-ai.test"}
 import { AxiosError, AxiosHeaders } from "axios";
 import {
   cleanup,

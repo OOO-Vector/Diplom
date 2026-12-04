@@ -70,8 +70,8 @@ class GitHubIntegrationSchemaTests {
         try (var c=admin(database)) {
             assertEquals(snapshot,history(c,16));
             assertEquals(snapshot17,history(c,17));
-            assertEquals("25",scalar(c,"SELECT count(*) FROM databasechangelog"));
-            assertEquals("48",scalar(c,tableCount()));
+            assertEquals("26",scalar(c,"SELECT count(*) FROM databasechangelog"));
+            assertEquals("49",scalar(c,tableCount()));
             assertEquals("901:1101:confirmed:unknown",scalar(c,"""
                     SELECT repository_id||':'||github_issue_id||':'||creation_state||':'||remote_state
                     FROM github_issues WHERE project_id='%s'

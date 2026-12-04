@@ -64,7 +64,8 @@ class OpenAiResponsesTests {
     @AfterEach void stop() { server.stop(0); }
 
     @Test void onlyEnabledProvidersWithCredentialsBecomeAvailable() {
-        var runner=new ApplicationContextRunner().withUserConfiguration(OpenAiGenerative.class);
+        var runner=new ApplicationContextRunner().withUserConfiguration(OpenAiGenerative.class)
+                .withBean(AiSpendGuard.class, () -> org.mockito.Mockito.mock(AiSpendGuard.class));
         runner.withPropertyValues("OPENAI_API_KEY=fixture").run(c->assertFalse(c.containsBean("openAiResponses")));
         runner.withPropertyValues("teamai.llm.enabled=true","teamai.llm.assistant-enabled=true","OPENAI_API_KEY=")
                 .run(c->assertFalse(c.containsBean("openAiResponses")));

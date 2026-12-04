@@ -1,6 +1,7 @@
 source	decision	responsibility
 OrchestratorApplication.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
 ai/AiProviders.java	include	Domain and business validation
+ai/AiSpendGuard.java	include	Authorization and admission policies for paid AI requests
 ai/AssistantScenario.java	include	Domain algorithms and mixed data access
 ai/FrozenConflictInference.java	include	Domain algorithms and mixed data access
 ai/FrozenModel.java	include	Domain algorithms and mixed data access
@@ -66,6 +67,7 @@ infrastructure/security/AccessTokenValidator.java	exclude	Protocol transport or 
 infrastructure/security/ActiveUserFilter.java	include	Authorization and admission policies
 infrastructure/security/ApiExceptionHandler.java	exclude	Transport routing, protocol checks or response mapping
 infrastructure/security/ApiProblems.java	exclude	Transport routing, protocol checks or response mapping
+infrastructure/security/AuthClientAddress.java	exclude	Trusted proxy header and socket address resolution at the HTTP boundary
 infrastructure/security/AuthRateLimiter.java	include	Authorization and admission policies
 infrastructure/security/BrowserAuthFilter.java	exclude	Transport routing, protocol checks or response mapping
 infrastructure/security/JsonConfiguration.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry

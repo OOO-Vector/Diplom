@@ -11,6 +11,12 @@ services:
       - "${APP_KEY_DIRECTORY:?set JWT key directory}:/app/keys:ro"
     environment:
       APP_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-https://${PUBLIC_HOST:?set public hostname}}
+      APP_SECURITY_TRUST_EDGE_CLIENT_IP: ${APP_SECURITY_TRUST_EDGE_CLIENT_IP:-true}
+      TEAMAI_AI_SPEND_REQUIRED: "true"
+      TEAMAI_AI_SPEND_DAILY_MICROUSD: ${TEAMAI_AI_SPEND_DAILY_MICROUSD:-0}
+      TEAMAI_AI_SPEND_EMBEDDING_MICROUSD_PER_MILLION: ${TEAMAI_AI_SPEND_EMBEDDING_MICROUSD_PER_MILLION:-0}
+      TEAMAI_AI_SPEND_INPUT_MICROUSD_PER_MILLION: ${TEAMAI_AI_SPEND_INPUT_MICROUSD_PER_MILLION:-0}
+      TEAMAI_AI_SPEND_OUTPUT_MICROUSD_PER_MILLION: ${TEAMAI_AI_SPEND_OUTPUT_MICROUSD_PER_MILLION:-0}
       GITHUB_APP_ID: ${GITHUB_APP_ID:-}
       GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
       GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:-}
@@ -43,6 +49,12 @@ services:
     volumes:
       - edge_data:/data
       - edge_config:/config
+      - type: bind
+        source: ${SEARCH_CONSOLE_DIRECTORY:-./deployment/search-console}
+        target: /search-console
+        read_only: true
+        bind:
+          create_host_path: false
     security_opt: [no-new-privileges:true]
 volumes:
   edge_data:
