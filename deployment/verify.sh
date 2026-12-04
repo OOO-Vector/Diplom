@@ -51,4 +51,8 @@ restored="$(psql_db -d deployment_restore -c "$query")"
 [[ "$original" == "$restored" && "$restored" =~ ^[1-9][0-9]*\|t\|42\|1$ ]]
 "${compose[@]}" up -d --no-build --force-recreate --wait --wait-timeout 120 postgres
 [[ "$(psql_db -d team_ai_db -c "$query")" == "$original" ]]
+"${compose[@]}" restart ml-inference
+"${compose[@]}" up -d --no-build --wait --wait-timeout 180 ml-inference
+"${compose[@]}" exec -T ml-inference python -c "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/ready', timeout=5).status == 200"
+printf 'ml_ready_after_restart=passed\n' | tee -a "$output/summary.txt"
 printf 'restored_and_persisted=%s\n' "$restored" | tee -a "$output/summary.txt"
