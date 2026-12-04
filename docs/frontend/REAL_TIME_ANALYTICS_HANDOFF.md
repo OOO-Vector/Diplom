@@ -1,6 +1,6 @@
 # Real-time analytics frontend handoff
 
-The backend implements project analytics. The current frontend's local-storage demo still needs to be replaced with this integration. The API does not expose demo DAG counters or IDE activity.
+The backend and React frontend implement project analytics. The authenticated SSE client replaces complete snapshots, shows connection loss after a six-second no-bytes watchdog, reconnects with bounded backoff and accepts a full reset. The user/project-scoped UTC date range persists in browser storage and URL state. The API does not expose demo DAG counters or IDE activity. This handoff retains the transfer contract; [final implementation and evidence](../expertise/analytics/submission/REAL_TIME_ANALYTICS_REPORT.md) distinguish fixture tests, production Caddy transport and pending live browser update acceptance.
 
 ## Endpoints and authorization
 

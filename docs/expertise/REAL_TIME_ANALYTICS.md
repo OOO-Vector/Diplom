@@ -1,5 +1,7 @@
 # Real-time analytics expertise
 
+**Final university package:** [examiner README](analytics/submission/README.md) · [academic report](analytics/submission/REAL_TIME_ANALYTICS_REPORT.md) · [PDF](analytics/submission/REAL_TIME_ANALYTICS_REPORT.pdf) · [criterion evidence index](analytics/submission/EVIDENCE_INDEX.md). The matrix and report supersede outdated implementation-status statements below.
+
 Project owners and members can see operational success, duration and usage alongside effective human review outcomes for the selected period. Keeping the review and operation metrics together lets users inspect generated-work quality without attributing mixed token usage to a single model or estimating time that was never measured.
 
 | Claimed criterion | Where implemented | How to verify |
@@ -9,7 +11,7 @@ Project owners and members can see operational success, duration and usage along
 | Aggregation and current state API | AnalyticsReadModel and GET project analytics | Compare terminal counts, ratios, duration and token samples with the measured test fixtures |
 | Live backend delivery | Authenticated SSE snapshots and updates | Use the real HTTP subscriptions in AnalyticsIntegrationTests |
 | Recovery and authorization | Full-snapshot reset, bearer JWT, per-user/global limits and repeated membership check | Reconnect with the old cursor, remove a member and retry the connection |
-| Browser charts and deployment | Frontend handoff for SCR-04 | Pending frontend integration and external deployment |
+| Browser charts and deployment | [React analytics page](../../frontend/src/pages/ProjectAnalyticsPage.tsx), [authenticated SSE client](../../frontend/src/features/projects/model/projectAnalytics.ts) | Fixture replacement/loss tests and production Caddy connection passed; live provider-driven browser update and public access remain pending |
 
 ## Component view
 
@@ -24,7 +26,7 @@ flowchart LR
   E -. revision notification .-> G[SSE subscription]
   F --> G
   G --> H[Authenticated client]
-  H -. pending integration .-> I[Analytics cards and charts]
+  H --> I[React analytics cards and UTC daily chart]
 ```
 
 ```mermaid
@@ -58,4 +60,4 @@ Operation rows use finish time and effective review rows use review time in `[fr
 
 PostgreSQL provides local ACID capture, durable checkpoints, pgvector coexistence and low-latency signaling without a second data store. Project/time indexes bound the aggregation range. Replica instances can run independent listeners and claim pending events safely. For larger traffic, measure query cost and journal retention, then consider project-based partitioning, coalesced shared snapshots or an external broker with the journal as its durable publication boundary. Current revision rows serialize updates per project, not globally. A very large project or expensive ranges can need tuning.
 
-NFR-PER-005 keeps a five-second freshness target. Delivery timing is bounded under the observed pilot rather than guaranteed across arbitrary networks, loads or outages. See the [actual verification and measurement report](../testing/REAL_TIME_ANALYTICS_E2E_REPORT.md) for environments and sample sizes, and the [frontend handoff](../frontend/REAL_TIME_ANALYTICS_HANDOFF.md) for the transfer contract, user-visible recovery behavior and acceptance checks.
+NFR-PER-005 keeps a five-second freshness target. Delivery timing is bounded under the observed pilot rather than guaranteed across arbitrary networks, loads or outages. See the [actual verification and measurement report](../testing/REAL_TIME_ANALYTICS_E2E_REPORT.md) for environments and sample sizes, and the [frontend handoff](../frontend/REAL_TIME_ANALYTICS_HANDOFF.md) for the transfer contract. The frontend now implements the authenticated stream, snapshot replacement, watchdog, reconnect/reset, scoped UTC range persistence and dashboard. [Frontend fixture/production transport evidence](frontend/MVP_ACCEPTANCE_REPORT.md) is separate from pending live two-browser update acceptance.
