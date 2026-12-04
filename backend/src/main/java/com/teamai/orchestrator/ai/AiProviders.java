@@ -40,15 +40,30 @@ public final class AiProviders {
 
     public enum Reason { UNAVAILABLE, RATE_LIMITED, TIMEOUT, INVALID_RESPONSE, REJECTED }
 
+    public enum Diagnostic {
+        INPUT_LIMIT, RESPONSE_TOO_LARGE, INVALID_RESPONSE_ENVELOPE, INVALID_RESPONSE_STATUS,
+        INVALID_MODEL_IDENTITY, INCOMPLETE_RESPONSE, OUTPUT_TOKEN_LIMIT, CONTENT_FILTERED,
+        PROVIDER_REFUSAL, MISSING_STRUCTURED_OUTPUT, INVALID_JSON, SCHEMA_MISMATCH,
+        DUPLICATE_TASK_ID, UNKNOWN_PARENT_ID, INVALID_HIERARCHY, INVALID_DEPENDENCY,
+        DEPENDENCY_CYCLE, MISSING_ACCEPTANCE_CRITERIA, INVALID_SOURCE_REFERENCE
+    }
+
     public static final class Failure extends Exception {
         private final Reason reason;
+        private final Diagnostic diagnostic;
 
         public Failure(Reason reason) {
+            this(reason, null);
+        }
+
+        public Failure(Reason reason, Diagnostic diagnostic) {
             super("AI provider operation failed");
             this.reason = Objects.requireNonNull(reason);
+            this.diagnostic = diagnostic;
         }
 
         public Reason reason() { return reason; }
+        public Diagnostic diagnostic() { return diagnostic; }
     }
 
     public record Result<T>(T value, String provider, String model, Integer inputTokens, Integer outputTokens) {}
@@ -61,7 +76,15 @@ public final class AiProviders {
     public record Specification(UUID id, int version, String title, String text) {}
     public record Decomposition(List<Node> tasks, List<Edge> dependencies) {}
     public record Node(String id, String type, String parentId, String title, String description,
-                       String acceptanceCriteria, Integer priority, Integer sortOrder, List<String> requirementReferences) {}
+                       String acceptanceCriteria, Integer priority, Integer sortOrder, List<String> requirementReferences) {
+        public void validateEvidence(String specification) throws Failure {
+            var seen = new java.util.HashSet<String>();
+            if (requirementReferences == null || "task".equals(type) && requirementReferences.isEmpty()
+                    || requirementReferences.stream().anyMatch(ref ->
+                        ref == null || ref.isBlank() || !seen.add(ref) || !specification.contains(ref)))
+                throw new Failure(Reason.INVALID_RESPONSE, Diagnostic.INVALID_SOURCE_REFERENCE);
+        }
+    }
     public record Edge(String blockingId, String blockedId) {}
 
     @FunctionalInterface

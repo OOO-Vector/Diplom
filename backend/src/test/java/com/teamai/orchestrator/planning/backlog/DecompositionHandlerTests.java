@@ -35,7 +35,8 @@ class DecompositionHandlerTests {
         when(provider.generate(same(version), any(), same(work.usage())))
                 .thenReturn(new AiProviders.Result<>(new AiProviders.Decomposition(List.of(
                         node("epic", "epic", null), node("story", "story", "epic"),
-                        node("reserve", "task", "story"), node("approve", "task", "story")),
+                        node("reserve", "task", "story", "A booking is exclusive."),
+                        node("approve", "task", "story", "A coordinator approves equipment use.")),
                         List.of(new AiProviders.Edge("reserve", "approve"))), "fixture", "model", 12, 14));
         when(store.install(eq(project), eq(spec), eq(work.id()), any())).thenAnswer(call -> {
             BacklogGraph graph = call.getArgument(3);
@@ -44,11 +45,14 @@ class DecompositionHandlerTests {
             assertThat(prerequisite.structure().title()).isEqualTo("reserve");
             assertThat(dependent.structure().title()).isEqualTo("approve");
             assertThat(graph.tasks()).extracting(BacklogGraph.Task::status).containsOnly("draft");
+            assertThat(prerequisite.structure().requirementReferences()).containsExactly("A booking is exclusive.");
+            assertThat(dependent.structure().requirementReferences()).containsExactly("A coordinator approves equipment use.");
             return resultId;
         });
         var result = handler.execute(work);
         verify(store, never()).install(any(), any(), any(), any());
         assertThat(result.provider()).isEqualTo("fixture");
+        assertThat(work.usage().snapshot()).isEqualTo(new Usage.Counts(12, 14, "fixture", "model"));
         assertThat(result.writer().persist()).isEqualTo(resultId);
     }
 
@@ -61,8 +65,29 @@ class DecompositionHandlerTests {
 
     @Test void unknownParentNeverPersistsPartialGraph() throws Exception {
         when(provider.generate(any(), any(), any())).thenReturn(new AiProviders.Result<>(
-                new AiProviders.Decomposition(List.of(node("reserve", "task", "unknown")), List.of()), "fixture", "model", 3, 5));
-        assertFailure(FailureCode.INVALID_PROVIDER_RESPONSE);
+                new AiProviders.Decomposition(List.of(node("reserve", "task", "unknown", "A booking is exclusive.")), List.of()), "fixture", "model", 3, 5));
+        assertThatThrownBy(() -> handler.execute(work)).isInstanceOfSatisfying(ClassifiedFailure.class, failure -> {
+            assertThat(failure.code()).isEqualTo(FailureCode.INVALID_PROVIDER_RESPONSE);
+            assertThat(failure.diagnostic()).isEqualTo(AiProviders.Diagnostic.UNKNOWN_PARENT_ID);
+        });
+        assertThat(work.usage().snapshot()).isEqualTo(new Usage.Counts(3, 5, "fixture", "model"));
+        verify(store, never()).install(any(), any(), any(), any());
+    }
+
+    @Test void forgedEvidenceStopsAlternativeProviderAndRetainsExactlyOneUsageSample() throws Exception {
+        when(provider.generate(any(), any(), same(work.usage()))).thenAnswer(call -> {
+            work.usage().record(7, null);
+            work.usage().identify("fixture", "model");
+            return new AiProviders.Result<>(new AiProviders.Decomposition(
+                    List.of(node("reserve", "task", null, "Invented policy")), List.of()), "fixture", "model", 7, 0);
+        });
+
+        assertThatThrownBy(() -> handler.execute(work)).isInstanceOfSatisfying(ClassifiedFailure.class, failure -> {
+            assertThat(failure.code()).isEqualTo(FailureCode.INVALID_PROVIDER_RESPONSE);
+            assertThat(failure.diagnostic()).isEqualTo(AiProviders.Diagnostic.INVALID_SOURCE_REFERENCE);
+        });
+        assertThat(work.usage().snapshot()).isEqualTo(new Usage.Counts(7, 0, "fixture", "model"));
+        verify(store, never()).install(any(), any(), any(), any());
     }
 
     @ParameterizedTest
@@ -79,7 +104,7 @@ class DecompositionHandlerTests {
         verify(store, never()).install(any(), any(), any(), any());
     }
 
-    private static AiProviders.Node node(String id, String type, String parent) {
-        return new AiProviders.Node(id, type, parent, id, "Description of " + id, "Verify behavior", 2, 0, List.of("FR-BOOK-001"));
+    private static AiProviders.Node node(String id, String type, String parent, String... references) {
+        return new AiProviders.Node(id, type, parent, id, "Description of " + id, "Verify behavior", 2, 0, List.of(references));
     }
 }

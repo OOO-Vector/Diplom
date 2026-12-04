@@ -13,7 +13,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.*;
@@ -52,6 +54,24 @@ class ResponsesDecodingTests {
         verifyNoMoreInteractions(usage);
         verify(transport).sendAsync(argThat((HttpRequest request) -> request.method().equals("POST")
                 && request.uri().getHost().equals("provider.example.test")), any(HttpResponse.BodyHandler.class));
+    }
+
+    @Test void smartCampusFixtureAcceptsAllNineExplicitRequirementsAndRecordsUsageOnce() throws Exception {
+        var specification = new AiProviders.Specification(UUID.randomUUID(), 1, "SmartCampus",
+                SmartCampusFixture.read("smartcampus.txt"));
+        reply(200, output(MODEL, textPart(SmartCampusFixture.read("smartcampus-response.json")), 320, 1540));
+        var result = GenerativeDecomposition.generate(responses, OpenAiResponses.Template.load("decomposition_v1"),
+                new OpenAiResponses.Limits(830_000, 20_000, DEADLINE), specification, () -> DEADLINE, usage);
+
+        var ids = List.of("AUTH-01", "RESOURCE-01", "BOOK-01", "APPROVAL-01", "NOTICE-01", "ANALYTICS-01",
+                "DATA-01", "DEPLOY-01", "TEST-01");
+        assertThat(result.value().tasks().stream().filter(task -> task.type().equals("task"))
+                .flatMap(task -> task.requirementReferences().stream())).containsAll(ids);
+        assertThat(result.value().tasks()).hasSize(12);
+        assertThat(result.value().dependencies()).hasSize(8);
+        verify(usage).record(320, 1540);
+        verify(usage).identify("openai", MODEL);
+        verifyNoMoreInteractions(usage);
     }
 
     @ParameterizedTest
@@ -126,10 +146,14 @@ class ResponsesDecodingTests {
     }
 
     private static String output(String model, String parts) {
+        return output(model, parts, 11, 0);
+    }
+
+    private static String output(String model, String parts, int inputTokens, int outputTokens) {
         return """
-                {"status":"completed","model":"%s","usage":{"input_tokens":11,"output_tokens":0},
+                {"status":"completed","model":"%s","usage":{"input_tokens":%d,"output_tokens":%d},
                  "output":[{"type":"reasoning"},{"type":"message","role":"assistant","status":"completed","content":[%s]}]}
-                """.formatted(model, parts);
+                """.formatted(model, inputTokens, outputTokens, parts);
     }
 
     @SuppressWarnings("unchecked")

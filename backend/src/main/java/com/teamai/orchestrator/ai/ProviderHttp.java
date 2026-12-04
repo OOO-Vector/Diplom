@@ -19,6 +19,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import static com.teamai.orchestrator.ai.AiProviders.Reason.*;
+import static com.teamai.orchestrator.ai.AiProviders.Diagnostic.INVALID_RESPONSE_ENVELOPE;
+import static com.teamai.orchestrator.ai.AiProviders.Diagnostic.RESPONSE_TOO_LARGE;
 
 final class ProviderHttp {
     private final HttpClient client=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3))
@@ -58,13 +60,17 @@ final class ProviderHttp {
             if (status==429) throw new AiProviders.Failure(RATE_LIMITED);
             if (status==408 || status==504) throw new AiProviders.Failure(TIMEOUT);
             if (status>=500) throw new AiProviders.Failure(UNAVAILABLE);
-            if (status!=200) throw new AiProviders.Failure(status==409?INVALID_RESPONSE:REJECTED);
+            if (status!=200) {
+                if (status==409) throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_RESPONSE_ENVELOPE);
+                throw new AiProviders.Failure(REJECTED);
+            }
             try {
                 var node=json.readTree(response.body());
-                if (node==null || !node.isObject()) throw new AiProviders.Failure(INVALID_RESPONSE);
+                if (node==null || !node.isObject())
+                    throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_RESPONSE_ENVELOPE);
                 return node;
             } catch (tools.jackson.core.JacksonException e) {
-                throw new AiProviders.Failure(INVALID_RESPONSE);
+                throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_RESPONSE_ENVELOPE);
             }
         } catch (TimeoutException e) {
             pending.cancel(true);
@@ -76,7 +82,7 @@ final class ProviderHttp {
         } catch (ExecutionException e) {
             var cause=e.getCause();
             if (cause instanceof HttpTimeoutException) throw new AiProviders.Failure(TIMEOUT);
-            if (cause instanceof OversizedBody) throw new AiProviders.Failure(INVALID_RESPONSE);
+            if (cause instanceof OversizedBody) throw new AiProviders.Failure(INVALID_RESPONSE, RESPONSE_TOO_LARGE);
             throw new AiProviders.Failure(UNAVAILABLE);
         }
     }

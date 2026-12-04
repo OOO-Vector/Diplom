@@ -215,6 +215,7 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
               (confirm ? (
                 <button
                   type="button"
+                  className="button"
                   disabled={start.isPending}
                   onClick={() =>
                     start.mutate({
@@ -226,16 +227,27 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
                     })
                   }
                 >
-                  Start AI decomposition
+                  {start.isPending ? "Submitting…" : "Start AI decomposition"}
                 </button>
               ) : (
-                <Link to={project + "/tasks?" + decomposeParams}>
+                <Link
+                  className="button"
+                  to={project + "/tasks?" + decomposeParams}
+                >
                   Decompose into tasks
                 </Link>
               ))}
           </>
         )}
-        {start.isError && <p role="alert">{start.error.message}</p>}
+        {start.isError && (
+          <p role="alert">
+            {start.error instanceof ApiError && start.error.status === 503
+              ? "AI decomposition is currently unavailable. Try again later."
+              : start.error instanceof ApiError && start.error.status === 400
+                ? "The generation request was invalid. Select a specification version and try again."
+                : start.error.message}
+          </p>
+        )}
         {operationId && (
           <section aria-label="Decomposition status">
             {job.isPending && <p role="status">Loading operation…</p>}
@@ -247,21 +259,49 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
                 </button>
               </p>
             )}
-            {job.data && (
-              <p role="status">
-                Decomposition{" "}
+            {job.data && job.data.status !== "failed" && (
+              <p role="status" className="decomposition-status">
+                {active && (
+                  <span
+                    className="decomposition-status__spinner"
+                    aria-hidden="true"
+                  />
+                )}
                 {job.data.stage === "retry_wait"
-                  ? "waiting to retry"
-                  : job.data.status}
-                .
+                  ? "Waiting for a scheduled retry…"
+                  : job.data.status === "queued"
+                    ? "Generation is queued…"
+                    : job.data.status === "running"
+                      ? "Generating and validating the backlog…"
+                      : "Backlog draft created."}
               </p>
             )}
-            {job.data?.error && <p role="alert">{job.data.error.message}</p>}
+            {job.data?.status === "failed" && (
+              <>
+                <p role="alert">
+                  {decompositionError(
+                    job.data.error?.code,
+                    Boolean(job.data.error?.retryable),
+                  )}
+                </p>
+                <p className="decomposition-reference">
+                  Operation reference <code>{operationId}</code>
+                  {job.data.error?.correlationId && (
+                    <>
+                      {" "}
+                      · Support correlation{" "}
+                      <code>{job.data.error.correlationId}</code>
+                    </>
+                  )}
+                </p>
+              </>
+            )}
             {!archived &&
               job.data?.status === "failed" &&
               job.data.error?.retryable && (
                 <button
                   type="button"
+                  className="button"
                   disabled={start.isPending}
                   onClick={() =>
                     start.mutate({
@@ -269,7 +309,9 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
                     })
                   }
                 >
-                  Retry decomposition
+                  {start.isPending
+                    ? "Submitting retry…"
+                    : "Retry decomposition"}
                 </button>
               )}
           </section>
@@ -317,6 +359,27 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
       </div>
     </section>
   );
+}
+
+function decompositionError(code: string | undefined, retryable: boolean) {
+  switch (code) {
+    case "INVALID_PROVIDER_RESPONSE":
+      return retryable
+        ? "The generated backlog did not pass validation. Retry from the same specification version."
+        : "The generated backlog did not pass validation. Review the specification before starting a new generation.";
+    case "PROVIDER_REJECTED":
+      return "The AI provider could not process this specification. Check for clear, concise requirements or split a large specification before starting again.";
+    case "PROVIDER_UNAVAILABLE":
+    case "PROVIDER_RATE_LIMITED":
+    case "RETRY_EXHAUSTED":
+      return "The AI provider could not complete generation within the allowed attempts. Try again later when retry is available.";
+    case "OPERATION_TIMEOUT":
+      return "Generation exceeded its time limit. Retry when available, or use a shorter specification.";
+    case "OPERATION_ACCESS_REVOKED":
+      return "Generation stopped because project access changed. Check your project permissions.";
+    default:
+      return "The draft could not be saved. Use the operation reference when contacting support.";
+  }
 }
 
 const validation = z.object({

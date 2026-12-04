@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static com.teamai.orchestrator.ai.AiProviders.Diagnostic.*;
 
 class BacklogGraphTests {
     private static AiProviders.Node node(String id, String type, String parent) {
@@ -50,6 +51,20 @@ class BacklogGraphTests {
         invalid("INVALID_TASK_REFERENCE",() -> graph(tasks,new AiProviders.Edge("a","foreign")));
         invalid("DEPENDENCY_CYCLE",() -> graph(tasks,new AiProviders.Edge("a","a")));
         invalid("DEPENDENCY_CYCLE",() -> graph(tasks,edge,new AiProviders.Edge("b","a")));
+    }
+
+    @Test void distinguishesInvalidGeneratedGraphReferencesAndCycles() {
+        var first=node("a","task",null);
+        var second=node("b","task",null);
+        assertEquals(DUPLICATE_TASK_ID,assertThrows(BacklogGraph.Invalid.class,()->graph(List.of(first,first))).diagnostic());
+        assertEquals(UNKNOWN_PARENT_ID,assertThrows(BacklogGraph.Invalid.class,
+                ()->graph(List.of(node("a","task","unknown")))).diagnostic());
+        assertEquals(INVALID_HIERARCHY,assertThrows(BacklogGraph.Invalid.class,
+                ()->graph(List.of(first,node("story","story","a")))).diagnostic());
+        assertEquals(INVALID_DEPENDENCY,assertThrows(BacklogGraph.Invalid.class,
+                ()->graph(List.of(first,second),new AiProviders.Edge("b","unknown"))).diagnostic());
+        assertEquals(DEPENDENCY_CYCLE,assertThrows(BacklogGraph.Invalid.class,
+                ()->graph(List.of(first,second),new AiProviders.Edge("a","b"),new AiProviders.Edge("b","a"))).diagnostic());
     }
 
     @Test void embeddingBoundaryRequiresFiniteCoordinatesAndBudgetStopsOnExpiry() throws Exception {

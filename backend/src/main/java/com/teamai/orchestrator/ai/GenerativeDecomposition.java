@@ -1,12 +1,13 @@
 package com.teamai.orchestrator.ai;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import static com.teamai.orchestrator.ai.GenerativePayload.*;
+import static com.teamai.orchestrator.ai.AiProviders.Diagnostic.*;
+import static com.teamai.orchestrator.ai.AiProviders.Reason.INVALID_RESPONSE;
 
 final class GenerativeDecomposition {
     private GenerativeDecomposition() {}
@@ -20,23 +21,29 @@ final class GenerativeDecomposition {
         exact(graph,"tasks","dependencies");
         List<AiProviders.Node> tasks=new ArrayList<>();
         for (var node:array(graph.get("tasks"),300)) {
+            var acceptance=node.path("acceptanceCriteria");
+            if ("task".equals(node.path("type").asString())
+                    && (acceptance.isMissingNode() || acceptance.isNull() || acceptance.isString() && acceptance.asString().isBlank()))
+                throw new AiProviders.Failure(INVALID_RESPONSE, MISSING_ACCEPTANCE_CRITERIA);
             exact(node,"id","type","parentId","title","description","acceptanceCriteria","priority","sortOrder","requirementReferences");
             String type=text(node.get("type"),8);
             if (!Set.of("epic","story","task").contains(type)) throw invalid();
             String description=nullableText(node.get("description"),8000);
-            String criteria=nullableText(node.get("acceptanceCriteria"),8000);
+            String criteria=nullableText(acceptance,8000);
             List<String> references=new ArrayList<>();
-            Set<String> seen=new HashSet<>();
-            for (var ref:array(node.get("requirementReferences"),30)) {
-                String exactText=text(ref,120);
-                if (!spec.text().contains(exactText) || !seen.add(exactText)) throw invalid();
-                references.add(exactText);
+            try {
+                for (var ref:array(node.get("requirementReferences"),30))
+                    references.add(text(ref,120));
+            } catch (AiProviders.Failure failure) {
+                throw new AiProviders.Failure(INVALID_RESPONSE, INVALID_SOURCE_REFERENCE);
             }
-            if ("task".equals(type) && (description==null || criteria==null || references.isEmpty())) throw invalid();
+            if ("task".equals(type) && description==null) throw invalid();
             var parent=node.get("parentId");
-            tasks.add(new AiProviders.Node(localId(node.get("id")),type,parent.isNull()?null:localId(parent),
+            var task=new AiProviders.Node(localId(node.get("id")),type,parent.isNull()?null:localId(parent),
                     text(node.get("title"),250),description,criteria,integer(node.get("priority"),1,5),
-                    integer(node.get("sortOrder"),0,Integer.MAX_VALUE),List.copyOf(references)));
+                    integer(node.get("sortOrder"),0,Integer.MAX_VALUE),List.copyOf(references));
+            task.validateEvidence(spec.text());
+            tasks.add(task);
         }
         if (tasks.isEmpty()) throw invalid();
         List<AiProviders.Edge> edges=new ArrayList<>();

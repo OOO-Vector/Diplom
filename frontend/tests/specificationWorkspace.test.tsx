@@ -1,9 +1,12 @@
 import { AxiosError, AxiosHeaders } from "axios";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { createMemoryRouter, Outlet, RouterProvider } from "react-router-dom";
+import { expect, it, vi } from "vitest";
 import { App } from "../src/app/App";
 import { router } from "../src/app/router";
 import { authSession } from "../src/features/account/authSession";
+import { ServerPlanning } from "../src/pages/ServerPlanning";
 import { httpClient } from "../src/shared/api/httpClient";
 
 it("uploads a specification and loads the backlog after the server operation settles", async () => {
@@ -31,6 +34,8 @@ it("uploads a specification and loads the backlog after the server operation set
     version: 1,
   };
   const operationId = "66009932-99ce-492b-9777-650b2e695b7b";
+  const retryId = "66009932-99ce-492b-9777-650b2e695b7e";
+  const correlationId = "66009932-99ce-492b-9777-650b2e695b7f";
   const backlog = {
     id: "66009932-99ce-492b-9777-650b2e695b7c",
     specificationId: document.id,
@@ -41,6 +46,7 @@ it("uploads a specification and loads the backlog after the server operation set
   };
   let generated = false;
   let stored = false;
+  let retries = 0;
   const uploaded: string[] = [];
   httpClient.defaults.adapter = async (config) => {
     const reply = (status: number, data?: unknown) => ({
@@ -80,9 +86,26 @@ it("uploads a specification and loads the backlog after the server operation set
           stage: "queued",
         });
       case path + "/operations/" + operationId:
-        generated = true;
         return reply(200, {
           id: operationId,
+          status: "failed",
+          stage: "failed",
+          error: {
+            code: "INVALID_PROVIDER_RESPONSE",
+            message: "RAW_FIXTURE_RESPONSE_DO_NOT_DISPLAY",
+            correlationId,
+            retryable: true,
+          },
+        });
+      case path + "/operations/" + operationId + "/retries":
+        expect(config.method).toBe("post");
+        expect(config.headers.get("Idempotency-Key")).toBeTruthy();
+        retries++;
+        return reply(202, { id: retryId, status: "queued", stage: "queued" });
+      case path + "/operations/" + retryId:
+        generated = true;
+        return reply(200, {
+          id: retryId,
           status: "completed",
           stage: "completed",
         });
@@ -168,7 +191,20 @@ it("uploads a specification and loads the backlog after the server operation set
     fireEvent.click(
       await screen.findByRole("button", { name: "Start AI decomposition" }),
     );
-    expect(await screen.findByText("Decomposition completed.")).toBeTruthy();
+    expect(
+      await screen.findByText(/backlog did not pass validation/i),
+    ).toBeTruthy();
+    expect(screen.getByText(operationId)).toBeTruthy();
+    expect(screen.getByText(correlationId)).toBeTruthy();
+    expect(
+      screen.queryByText("RAW_FIXTURE_RESPONSE_DO_NOT_DISPLAY"),
+    ).toBeNull();
+    expect(retries).toBe(0);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Retry decomposition" }),
+    );
+    expect(await screen.findByText("Backlog draft created.")).toBeTruthy();
+    expect(retries).toBe(1);
     expect(await screen.findByText("Server-generated epic")).toBeTruthy();
   } finally {
     cleanup();
@@ -179,3 +215,67 @@ it("uploads a specification and loads the backlog after the server operation set
     }
   }
 });
+
+it.each([
+  ["running", undefined, /Generating and validating the backlog/],
+  ["failed", "PROVIDER_REJECTED", /Check for clear, concise requirements/],
+  ["failed", "PROVIDER_UNAVAILABLE", /Try again later/],
+] as const)(
+  "presents a %s decomposition without offering an unauthorized retry",
+  async (status, code, message) => {
+    const projectId = "cd19b126-cb45-4f64-9a5a-a4346d01a148";
+    const operationId = "66009932-99ce-492b-9777-650b2e695b7b";
+    const path = `/projects/${projectId}/tasks`;
+    const request = vi
+      .spyOn(authSession, "request")
+      .mockImplementation(async (schema, config) =>
+        schema.parse(
+          config.url.endsWith(operationId)
+            ? {
+                id: operationId,
+                status,
+                stage: status,
+                ...(code && {
+                  error: {
+                    code,
+                    message: "RAW_FIXTURE_RESPONSE_DO_NOT_DISPLAY",
+                    retryable: false,
+                  },
+                }),
+              }
+            : { items: [], totalPages: 0 },
+        ),
+      );
+    const planning = createMemoryRouter(
+      [
+        {
+          element: <Outlet context={{ archived: false }} />,
+          children: [
+            { path, element: <ServerPlanning projectId={projectId} /> },
+          ],
+        },
+      ],
+      { initialEntries: [path + "?operation=" + operationId] },
+    );
+    try {
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <RouterProvider router={planning} />
+        </QueryClientProvider>,
+      );
+      const feedback = await screen.findByText(message);
+      expect(feedback.getAttribute("role")).toBe(
+        status === "running" ? "status" : "alert",
+      );
+      expect(
+        screen.queryByRole("button", { name: "Retry decomposition" }),
+      ).toBeNull();
+      expect(
+        screen.queryByText("RAW_FIXTURE_RESPONSE_DO_NOT_DISPLAY"),
+      ).toBeNull();
+    } finally {
+      cleanup();
+      request.mockRestore();
+    }
+  },
+);

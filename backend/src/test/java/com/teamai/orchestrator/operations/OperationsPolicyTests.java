@@ -1,5 +1,6 @@
 package com.teamai.orchestrator.operations;
 
+import com.teamai.orchestrator.ai.AiProviders.Diagnostic;
 import com.teamai.orchestrator.core.application.CoreException;
 import com.teamai.orchestrator.core.application.ProjectAccess;
 import com.teamai.orchestrator.core.domain.Project;
@@ -8,6 +9,8 @@ import io.micrometer.observation.ObservationRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.SimpleTransactionStatus;
 
@@ -34,6 +37,7 @@ class OperationsPolicyTests {
     private final ProjectAccess access = mock(ProjectAccess.class);
     private final OperationHandler handler = mock(OperationHandler.class);
     private final OperationExecution execution = new OperationExecution(1);
+    private final OperationTelemetry telemetry = mock(OperationTelemetry.class);
     private Operations operations;
 
     @BeforeEach void setup() {
@@ -46,7 +50,7 @@ class OperationsPolicyTests {
         when(manager.getTransaction(any())).thenAnswer(call -> new SimpleTransactionStatus());
         operations = new Operations(store, access, List.of(handler), mock(GitHubPublicationRecovery.class),
                 manager, execution, mock(AssistantRateLimit.class),
-                mock(OperationTelemetry.class), ObservationRegistry.NOOP, new EvaluatorAdmission(false, "", 10),
+                telemetry, ObservationRegistry.NOOP, new EvaluatorAdmission(false, "", 10),
                 2, 4, 3, 120, 90_000);
     }
 
@@ -75,7 +79,8 @@ class OperationsPolicyTests {
         when(store.authorizedForWork(projectId, actor)).thenReturn(true);
         when(handler.execute(any())).thenThrow(new TransientFailure());
         assertTrue(operations.dispatchOne(claim.owner()));
-        verify(store).failure(claim, "PROVIDER_UNAVAILABLE", true, 3, 1, new Usage.Counts(null, null, null, null));
+        verify(store).failure(eq(claim), eq("PROVIDER_UNAVAILABLE"), eq(true), eq(false), eq(3), eq(1),
+                eq(new Usage.Counts(null, null, null, null)), any(UUID.class));
     }
 
     @Test void invalidProviderResponseDoesNotConsumeAnotherAutomaticAttempt() throws Exception {
@@ -83,7 +88,66 @@ class OperationsPolicyTests {
         when(store.authorizedForWork(projectId, actor)).thenReturn(true);
         when(handler.execute(any())).thenThrow(new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE));
         assertTrue(operations.dispatchOne(claim.owner()));
-        verify(store).failure(claim, "INVALID_PROVIDER_RESPONSE", false, 3, 1, new Usage.Counts(null, null, null, null));
+        verify(store).failure(eq(claim), eq("INVALID_PROVIDER_RESPONSE"), eq(false), eq(false), eq(3), eq(1),
+                eq(new Usage.Counts(null, null, null, null)), any(UUID.class));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"INVALID_SOURCE_REFERENCE,false,true", "INVALID_JSON,true,false",
+            "INVALID_RESPONSE_ENVELOPE,false,false", "INVALID_MODEL_IDENTITY,false,false"})
+    void generationFailurePersistsCorrelationAndOffersOnlyPermittedExplicitRecovery(
+            Diagnostic diagnostic, boolean retry, boolean explicitRecovery) throws Exception {
+        var claim = claim();
+        if (retry) {
+            var retryView = OperationView.accepted(original, projectId, input.kind().name(), Instant.EPOCH, UUID.randomUUID());
+            when(store.ai(projectId, original)).thenReturn(Optional.of(job(actor, input, retryView)));
+        }
+        when(store.authorizedForWork(projectId, actor)).thenReturn(true);
+        var counts = new Usage.Counts(320, 1540, "openai", "gpt-6-luna");
+        when(handler.execute(any())).thenAnswer(call -> {
+            Work work = call.getArgument(0);
+            work.usage().record(counts.input(), counts.output());
+            work.usage().identify(counts.provider(), counts.model());
+            throw new ClassifiedFailure(FailureCode.INVALID_PROVIDER_RESPONSE, diagnostic);
+        });
+        when(store.failure(eq(claim), eq("INVALID_PROVIDER_RESPONSE"), eq(false), eq(explicitRecovery),
+                eq(3), eq(1), eq(counts), any(UUID.class))).thenReturn("failed");
+
+        assertTrue(operations.dispatchOne(claim.owner()));
+        var correlation = org.mockito.ArgumentCaptor.forClass(UUID.class);
+        verify(store).failure(eq(claim), eq("INVALID_PROVIDER_RESPONSE"), eq(false), eq(explicitRecovery),
+                eq(3), eq(1), eq(counts), correlation.capture());
+        verify(telemetry).settled(eq(original), eq(input.kind()), eq("failed"), eq("INVALID_PROVIDER_RESPONSE"),
+                anyLong(), eq(counts), eq(correlation.getValue()), eq(claim.generation()), eq(diagnostic));
+        verify(store, never()).succeed(any(), any(), any());
+    }
+
+    @Test void explicitRecoveryIsConsumedOnlyAfterAdmissionAndSameKeyReplaysIt() {
+        var failed = new OperationView(original, projectId, input.kind().name(), "failed", "failed", 1,
+                Instant.EPOCH, null, null, null, 320, 1540, "openai", "gpt-6-luna", null, null,
+                new OperationView.Error("INVALID_PROVIDER_RESPONSE", "Operation failed", true, UUID.randomUUID()));
+        when(store.ai(projectId, original)).thenReturn(Optional.of(job(actor, input, failed)));
+        var submittedId = org.mockito.ArgumentCaptor.forClass(UUID.class);
+        when(store.reserve(eq(projectId), eq(actor), eq(input.kind()), eq("retry"), eq(original), eq(KEY),
+                any(byte[].class), submittedId.capture())).thenAnswer(call -> {
+            UUID id = call.getArgument(7);
+            when(store.ai(projectId, id)).thenReturn(Optional.of(new OperationStore.Job(id, projectId, actor, input,
+                    OperationView.accepted(id, projectId, input.kind().name(), Instant.EPOCH, original))));
+            return true;
+        });
+        var result = operations.retry(projectId, original, KEY);
+        assertEquals(submittedId.getValue(), result.id());
+        assertEquals(original, result.retryOf());
+        var order = inOrder(store);
+        order.verify(store).enqueue(result.id(), projectId, actor, input, original, 3);
+        order.verify(store).consumeDecompositionRetry(original);
+        var commandDigest = org.mockito.ArgumentCaptor.forClass(byte[].class);
+        verify(store).reserve(eq(projectId), eq(actor), eq(input.kind()), eq("retry"), eq(original), eq(KEY),
+                commandDigest.capture(), eq(result.id()));
+        when(store.reservation(projectId, actor, input.kind(), "retry", original, KEY))
+                .thenReturn(Optional.of(new OperationStore.Reservation(result.id(), commandDigest.getValue())));
+        assertEquals(result.id(), operations.retry(projectId, original, KEY).id());
+        verify(store).consumeDecompositionRetry(original);
     }
 
     @Test void claimedButReplacedLeaseDoesNotRunTheHandler() throws Exception {

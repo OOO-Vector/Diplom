@@ -1,5 +1,6 @@
 package com.teamai.orchestrator.operations;
 
+import com.teamai.orchestrator.ai.AiProviders.Diagnostic;
 import com.teamai.orchestrator.infrastructure.telemetry.RequestTelemetry;
 import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.LoggerFactory;
@@ -30,6 +31,12 @@ class OperationTelemetry {
 
     void settled(UUID operation, OperationHandler.Kind kind, String outcome, String code,
                  long started, OperationHandler.Usage.Counts usage) {
+        settled(operation, kind, outcome, code, started, usage, null, null, null);
+    }
+
+    void settled(UUID operation, OperationHandler.Kind kind, String outcome, String code,
+                 long started, OperationHandler.Usage.Counts usage, UUID correlation, Long generation,
+                 Diagnostic diagnostic) {
         long elapsed = System.nanoTime() - started;
         metrics.timer("teamai.operations.execution", "type", kind.name(), "outcome", outcome)
                 .record(elapsed, TimeUnit.NANOSECONDS);
@@ -37,10 +44,13 @@ class OperationTelemetry {
             if (usage.input() != null) metrics.counter("teamai.operations.tokens", "direction", "input").increment(usage.input());
             if (usage.output() != null) metrics.counter("teamai.operations.tokens", "direction", "output").increment(usage.output());
         }
-        LOG.atInfo().addKeyValue("event", "operation_settled").addKeyValue("operationId", operation)
+        var event = RequestTelemetry.correlation(LOG.atInfo(), correlation)
+                .addKeyValue("event", "operation_settled").addKeyValue("operationId", operation)
                 .addKeyValue("operationType", kind.name()).addKeyValue("outcome", outcome)
-                .addKeyValue("errorCode", code).addKeyValue("durationMs", TimeUnit.NANOSECONDS.toMillis(elapsed))
-                .log("Operation attempt settled");
+                .addKeyValue("errorCode", code).addKeyValue("durationMs", TimeUnit.NANOSECONDS.toMillis(elapsed));
+        if (correlation != null) event.addKeyValue("errorCorrelationId", correlation).addKeyValue("attempt", generation);
+        if (diagnostic != null) event.addKeyValue("diagnosticReason", diagnostic.name());
+        event.log("Operation attempt settled");
     }
 
     private static void afterCommit(Runnable action) {

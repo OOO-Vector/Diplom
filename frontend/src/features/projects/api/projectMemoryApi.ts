@@ -45,6 +45,7 @@ export const operationSchema = z.object({
       code: z.string().optional(),
       message: z.string(),
       retryable: z.boolean(),
+      correlationId: z.string().uuid().optional(),
     })
     .optional(),
 });
