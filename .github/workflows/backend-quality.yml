@@ -31,6 +31,7 @@ jobs:
         run: |
           bash ./gradlew jacocoUnitTestReport --console=plain
           python3 tools/coverage_summary.py --unit-audit build/reports/jacoco/unitTest/jacocoUnitTestReport.xml | tee -a "$GITHUB_STEP_SUMMARY"
+          python3 tools/business_logic_coverage.py build/reports/jacoco/unitTest/jacocoUnitTestReport.xml | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Summarize backend line coverage
         if: always()
         shell: bash
