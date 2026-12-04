@@ -106,7 +106,10 @@ def create_app(loader=production_predictor, concurrency=None):
             try:
                 app.state.predictor = await asyncio.to_thread(loader, ROOT)
             except Exception as error:
-                reason = error.args[0] if isinstance(error, StartupError) else "RUNTIME_INITIALIZATION_FAILED"
+                reason = str(error) if isinstance(error, StartupError) else None
+                if reason not in {"NLI_CACHE_MISSING", "NLI_CACHE_INCOMPLETE", "NLI_CACHE_INTEGRITY",
+                                  "MODEL_BUNDLE_INVALID", "NLI_INITIALIZATION_FAILED", "STARTUP_INFERENCE_INVALID"}:
+                    reason = "RUNTIME_INITIALIZATION_FAILED"
                 LOGGER.error(json.dumps({"event": "ml_startup_failed",
                                          "reason": reason, "runtimeStatus": "unavailable",
                                          "modelVersion": MODEL["modelVersion"],

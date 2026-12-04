@@ -36,3 +36,7 @@ The initial local Java filesystem scan detected zero targets. The successful CI 
 Reproduce the tracked-history scan using the CI command with read-only repository access. Do not copy raw diagnostic material into the dossier. Check ignore policy with `git check-ignore` and enumerate tracked paths only when checking credential locations.
 
 The Trixie trial removed the original SQLite and zlib Critical findings from both release images. The scanner reported no Critical for ML and two for PostgreSQL (libxml2 and the Go version embedded in gosu). High counts increased to 59 and 155 respectively before targeted OS updates. The updated Dockerfiles install available Kerberos, zlib and zstd package updates without changing the model or the dependency lock. These changes do not clear unrelated Go, Python or Alpine findings. [Trixie trial inventory](https://github.com/OOO-Vector/Diplom/actions/runs/47242123483/artifacts/15792556000)
+
+## Optional evaluator hardening
+
+Evaluator mode is opt-in. It authorizes AI admission by exact authenticated actor UUID and checks the durable operation count under the PostgreSQL admission lock. It requires one automatic execution attempt per admission and counts manual retry as a new operation. Worker admission also checks the configured actor. Authentication, signed GitHub webhooks, OAuth and SSE retain their existing mechanisms. [Provisioning and provider-side controls](../containerization/DEPLOYMENT_GUIDE.md#opt-in-evaluator-admission)

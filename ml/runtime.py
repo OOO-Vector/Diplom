@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from model_identity import MODEL, NLI_REPO, NLI_REVISION, NLI_CHECKSUMS, THRESHOLD
 
@@ -91,9 +92,13 @@ def production_predictor(root):
         raise StartupError("MODEL_BUNDLE_INVALID") from exc
     # The frozen loader accepts a local directory as its model lookup source.
     # Restore the verified contract immediately so inference keeps its original identity.
-    predictor.contract["nli_model"] = str(snapshot)
     try:
-        predictor.load_nli(device="cpu")
+        # Transformers sees only the allowlisted files, even when reusing an older cache.
+        with TemporaryDirectory(prefix="teamai-nli-") as directory:
+            for filename in NLI_CHECKSUMS:
+                (Path(directory) / filename).symlink_to((snapshot / filename).resolve(strict=True))
+            predictor.contract["nli_model"] = directory
+            predictor.load_nli(device="cpu")
     except Exception as exc:
         raise StartupError("NLI_INITIALIZATION_FAILED") from exc
     finally:

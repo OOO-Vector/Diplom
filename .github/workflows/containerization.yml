@@ -47,7 +47,9 @@ jobs:
       - name: Verify isolated production stack
         run: |
           TEAMAI_BROWSER_SMOKE=true bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/core"
-          bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/observability" observability
+          TEAMAI_EVALUATOR_ENABLED=true TEAMAI_EVALUATOR_ACTORS=fc9891be-b2d0-41d7-a86e-4167076c3336 \
+            TEAMAI_OPERATIONS_MAX_ATTEMPTS=1 \
+            bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/observability" observability
       - name: Scan built images
         if: always()
         run: |
