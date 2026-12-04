@@ -63,3 +63,16 @@ The operator's live Trivy 0.77.0 scan reported Critical/High of 0/0 for backend,
 - CVE-2026-6653 remains a release blocker. The supported Debian Trixie package remains affected. A reproducible remediation candidate would pin a compatible vendor-patched PostgreSQL 16/pgvector image or rebuild a signed, checksummed Trixie source package with the upstream fix backported and regression-tested. It must preserve the stable package ABI, pass migrations and clean logical restore, and receive a fresh scan. No validated candidate or approved risk exception is established here. [Debian libxml2 tracker and upstream fix](https://security-tracker.debian.org/tracker/CVE-2026-6653)
 
 Public access remains NO-GO. The approved IAP-only workflow is separate. Current controls include private database and inference ports, project-scoped authorization, Origin/CSRF checks, auth rate limits, bounded request bodies and evaluator admission on paid operations. Public registration still needs a reviewed abuse policy. The evaluator operation cap limits admitted jobs. Bound charges separately with provider-side controls and monitored credentials.
+
+### Candidate scan after OpenSSL updates
+
+Trivy 0.74.0 scanned the locally built image archives in hosted CI at c530b01ffd15b743508ca8c65deccc9e0d5dae96. No findings were suppressed. The two requested OpenSSL findings disappeared from PostgreSQL and ML. The backend's Ubuntu OpenSSL still reports both at Medium. The two Caddy High findings and PostgreSQL's libxml2 Critical remain.
+
+| Image | Critical | High | Medium | Low | Unknown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Backend | 0 | 0 | 106 | 12 | 0 |
+| Frontend and Caddy | 0 | 2 | 8 | 0 | 1 |
+| ML | 0 | 47 | 62 | 74 | 12 |
+| PostgreSQL | 1 | 65 | 161 | 162 | 22 |
+
+The separate frontend npm audit, which does not measure OS image packages, reported two High findings (React Router and Zod), one Moderate and zero Critical in the production dependency tree. The registry recommended major upgrades of React Router DOM and Zod. They require a separate compatibility review. [Fresh unfiltered Trivy reports](https://github.com/OOO-Vector/Diplom/actions/runs/47337822067/artifacts/15844295613)
