@@ -19,7 +19,7 @@ from prometheus_client import CollectorRegistry, CONTENT_TYPE_LATEST, Gauge, His
 from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StringConstraints, ValidationError, field_validator
 
 from model_identity import MODEL, THRESHOLD
-from runtime import production_predictor
+from runtime import StartupError, production_predictor
 
 LOGGER = logging.getLogger("uvicorn.error.ml_inference")
 if telemetry_file := os.getenv("ML_TELEMETRY_LOG_FILE"):
@@ -105,8 +105,13 @@ def create_app(loader=production_predictor, concurrency=None):
         async def initialize():
             try:
                 app.state.predictor = await asyncio.to_thread(loader, ROOT)
-            except Exception:
-                LOGGER.error(json.dumps({"event": "ml_startup_failed", "runtimeStatus": "unavailable",
+            except Exception as error:
+                reason = str(error) if isinstance(error, StartupError) else None
+                if reason not in {"NLI_CACHE_MISSING", "NLI_CACHE_INCOMPLETE", "NLI_CACHE_INTEGRITY",
+                                  "MODEL_BUNDLE_INVALID", "NLI_INITIALIZATION_FAILED", "STARTUP_INFERENCE_INVALID"}:
+                    reason = "RUNTIME_INITIALIZATION_FAILED"
+                LOGGER.error(json.dumps({"event": "ml_startup_failed",
+                                         "reason": reason, "runtimeStatus": "unavailable",
                                          "modelVersion": MODEL["modelVersion"],
                                          "featureSchemaVersion": MODEL["featureSchemaVersion"],
                                          "errorCode": "ML_NOT_READY"}))

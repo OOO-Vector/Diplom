@@ -26,3 +26,30 @@ CVE-2026-6653 remains a libxml2 issue in both Bookworm and Trixie. PostgreSQL XM
 CVE-2025-68121 affects Go crypto/tls session resumption. The previous scan reported it against the Go standard library version embedded in gosu. The official gosu 1.20 release still uses Go 1.24.6. Its privilege-switching entry point does not initiate TLS sessions, which limits applicability to that binary. Retain the finding and require release sign-off or a supported rebuild with a fixed Go version. [Go advisory](https://pkg.go.dev/vuln/GO-2026-4337) · [gosu release](https://github.com/tianon/gosu/releases/tag/1.20)
 
 The Trixie trial removed the original SQLite and zlib Critical findings from both release images. The scanner reported no Critical for ML and two for PostgreSQL (libxml2 and the Go version embedded in gosu). High counts increased to 59 and 155 respectively before targeted OS updates. The updated Dockerfiles install available Kerberos, zlib and zstd package updates without changing the model or the dependency lock. These changes do not clear unrelated Go, Python or Alpine findings. [Trixie trial inventory](https://github.com/OOO-Vector/Diplom/actions/runs/47242123483/artifacts/15792556000)
+
+## Production hardening review
+
+- CVE-2026-6653 affects the PostgreSQL release image's libxml2 parser. Debian Trixie still lists the installed package as affected. A stable-suite fixed version is unavailable. The upstream fix is in a newer libxml2 line. Keep PostgreSQL private, restrict SQL access to the application and migration roles, prevent untrusted SQL/XML invocation, and require a release decision. [Debian tracker](https://security-tracker.debian.org/tracker/CVE-2026-6653)
+- CVE-2025-68121 was reported for the Go stdlib linked into /usr/local/bin/gosu. gosu switches user/group and execs PostgreSQL and has no TLS client/server function in this startup path. The release image rebuilds the exact upstream gosu source revision using the pinned Go 1.26.11 toolchain, above the versions affected by this advisory. The build checks privilege switching. The release scan verifies the resulting binary. [Go advisory](https://pkg.go.dev/vuln/GO-2026-4337)
+- Caddy is updated to a digest-pinned 2.11.9 and receives scoped Alpine updates for BusyBox, ssl_client, libcrypto3 and libssl3. The backend image recipe retains its prior pinned Java base. ML leaves model and dependency lockfiles intact while its runtime behavior is verified offline. Unresolved target/package/CVE rows are preserved in the unfiltered Trivy artifacts. Public ingress, the private ML network, scoped DB roles and non-root Java/ML are separate controls and do not clear scanner findings.
+
+## Verified hardening scan
+
+Trivy 0.74.0 scanned these four built image archives on source revision 1434e144360e55845fd080f3e3b873c22e24c1b6 on 4 December 2026.
+
+| Image | Critical | High | Medium | Low | Unknown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Backend | 0 | 0 | 106 | 12 | 0 |
+| Frontend and Caddy | 0 | 2 | 8 | 0 | 1 |
+| ML | 0 | 53 | 80 | 89 | 12 |
+| PostgreSQL | 1 | 71 | 179 | 177 | 22 |
+
+The Go 1.26.11 gosu rebuild removed CVE-2025-68121. CVE-2026-6653 remains a release blocker. Removing the unused Python installer and bundled wheels removed the five fixable Python High matches from the trial. Caddy retains CVE-2026-78661 in x/net/html and CVE-2026-116587 in Go JOSE v3. Caddy currently serves static files and proxies streams without parsing untrusted HTML or accepting user-supplied JWKs. Keep that configuration. The x/net module fix is available upstream, but the reviewed official Caddy binary still contains the earlier module. Go JOSE v3 has no patched version in the advisory. Review an upstream Caddy rebuild before release.
+
+[Individual findings and controls](RELEASE_FINDINGS.md) · [Unfiltered scan reports](https://github.com/OOO-Vector/Diplom/actions/runs/47269851632/artifacts/15810458017) · [x/net advisory](https://pkg.go.dev/vuln/GO-2026-6860) · [Go JOSE advisory](https://github.com/advisories/GHSA-mgcc-cww5-fp2q)
+
+## Release disposition for CVE-2026-6653
+
+**NO-GO for public release of the scanned PostgreSQL image.** Its installed Debian Trixie libxml2 remains affected. No supported Trixie package fix is established. Do not waive or suppress the Critical finding in Trivy. Keep the candidate confined to isolated verification.
+
+The release owner must review a supported patched replacement, confirm PostgreSQL 16 and pgvector compatibility, repeat the clean install, logical backup/restore and regression tests, then rescan the actual candidate image. If no compatible fix is available, a separately documented risk decision by the release owner is required before any public exposure. Private database networking, scoped roles and absence of public SQL/XML tooling reduce exposure. They do not replace the patch or release decision. [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2026-6653)

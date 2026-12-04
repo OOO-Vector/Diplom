@@ -98,3 +98,9 @@ On Linux/WSL2, Python 3.13.18, Core i7-1165G7, one torch and ONNX thread, all 1,
 The Java benchmark uses `javac -d ml/local/java-bench ml/benchmarks/InferenceHttpBenchmark.java`. Run the class with a JRE container attached to the Compose project’s `ml-private` network and mount the class output read-only. See the Java source for its pair and setup. Separate runs use different input pairs and system load. External embedding latency and full live conflict operation latency require a configured OpenAI key and were unmeasured.
 
 Frozen Test metrics for 1,490 examples are accuracy 0.7785234899, precision 0.7382319173, recall 0.8630872483, F1 0.7957920792 and ROC-AUC 0.8745696140. Only Recall meets its SRS target. The deployment is an advisory diploma MVP with human review. The corpus is predominantly synthetic and independent human label review remains pending. These results do not establish accuracy on real ADRs.
+
+### Clean-cache offline verification
+
+Prefetch downloads the seven reviewed files at the frozen NLI revision and verifies their checksums. Runtime resolves that cache offline and initializes Transformers from its verified local snapshot. Production CI starts from an empty runner cache, provisions those files, then runs the actual NLI and ONNX startup prediction in a container with --network none and a read-only cache mount.
+
+Startup failure logs expose fixed reason codes such as NLI_CACHE_MISSING, NLI_CACHE_INCOMPLETE, NLI_CACHE_INTEGRITY, NLI_INITIALIZATION_FAILED and MODEL_BUNDLE_INVALID. They omit the cache path, provider messages and dependency exception text. Readiness continues returning the existing ML_NOT_READY contract. Restore the exact pinned cache before recreating the service.

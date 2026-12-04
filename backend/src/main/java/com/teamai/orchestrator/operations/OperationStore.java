@@ -163,6 +163,10 @@ class OperationStore {
         return Boolean.TRUE.equals(db.queryForObject("SELECT pg_try_advisory_xact_lock(?)",Boolean.class,CAPACITY_LOCK));
     }
 
+    long aiAdmissions() {
+        return db.queryForObject("SELECT count(*) FROM ai_operations", Long.class);
+    }
+
     long unfinished(UUID project) {
         return db.queryForObject("""
             SELECT (SELECT count(*) FROM ai_operations WHERE stage IS NOT NULL AND status IN ('queued','running')

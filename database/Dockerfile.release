@@ -1,5 +1,16 @@
+FROM golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS gosu-build
+RUN apk add --no-cache git
+WORKDIR /src
+RUN git init -q \
+    && git fetch --depth 1 https://github.com/tianon/gosu.git 29b939aa5bd4dc588af765b8248f6e39150d2565 \
+    && git checkout --detach FETCH_HEAD \
+    && CGO_ENABLED=0 GOTOOLCHAIN=local go build -mod=readonly -trimpath -ldflags="-s -w" -o /gosu . \
+    && go version -m /gosu
+
 FROM pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
         libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libzstd1 zlib1g zstd \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=gosu-build /gosu /usr/local/bin/gosu
+RUN gosu nobody true

@@ -1,8 +1,13 @@
 """Exercise browser-origin authentication and SSE through the disposable TLS ingress."""
+import hashlib
+import hmac
 import json
+import os
 import secrets
 import ssl
 import sys
+from uuid import uuid4
+from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 
@@ -14,7 +19,9 @@ origin = base
 def call(path, headers=None, data=None):
     headers = dict(headers or {})
     body = None
-    if data is not None:
+    if isinstance(data, bytes):
+        body = data
+    elif data is not None:
         headers["Content-Type"] = "application/json"
         body = json.dumps(data).encode()
     return urlopen(Request(base + path, data=body, headers=headers), context=context, timeout=15)
@@ -56,5 +63,32 @@ with call(f"/api/v1/projects/{project_id}/github/authorizations", headers, {
     assert parse_qs(authorization.query)["redirect_uri"] == [base + "/github/callback"]
 with call("/github/callback") as response:
     assert response.status == 200 and '<div id="root"' in response.read().decode()
+payload = b"{}"
+signature = hmac.new(os.environ["GITHUB_WEBHOOK_SECRET"].encode(), payload, hashlib.sha256).hexdigest()
+delivery = {"Content-Type": "application/json",
+            "X-Hub-Signature-256": "sha256=" + signature,
+            "X-GitHub-Delivery": str(uuid4()), "X-GitHub-Event": "ping"}
+with call("/api/v1/webhooks/github", delivery, payload) as response:
+    assert response.status == 204
+print("signed_webhook_through_ingress=passed")
+
+if os.getenv("TEAMAI_EVALUATOR_ENABLED") == "true":
+    boundary = "teamai" + secrets.token_hex(16)
+    form = (f'--{boundary}\r\nContent-Disposition: form-data; name="title"\r\n\r\nSmoke\r\n'
+            f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="smoke.txt"\r\n'
+            f'Content-Type: text/plain\r\n\r\nA requirements document.\r\n--{boundary}--\r\n').encode()
+    with call(f"/api/v1/projects/{project_id}/specifications", {
+        **headers, "Content-Type": f"multipart/form-data; boundary={boundary}",
+    }, form) as response:
+        specification = json.load(response)["id"]
+    try:
+        call(f"/api/v1/projects/{project_id}/specifications/{specification}/decompositions",
+             {**headers, "Idempotency-Key": secrets.token_hex(16)}, b"")
+    except HTTPError as error:
+        assert error.code == 403
+    else:
+        raise AssertionError("An unenrolled operator reached paid submission")
+    print("evaluator_unauthorized_admission=blocked")
+
 print("https_auth_project_sse=passed")
 print("github_key_mount_and_redirect_wiring=passed")

@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [develop]
   push:
-    branches: [feat/containerization-expertise]
+    branches: [feat/containerization-expertise, fix/production-hardening]
   workflow_call:
   workflow_dispatch:
 permissions:
@@ -19,10 +19,6 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - uses: actions/cache@v4
-        with:
-          path: ml/local/nli-cache
-          key: nli-fa2804872c3b4bd748f38c0185cc85775361e735-linux-amd64
       - name: Build deployment images
         run: |
           (cd backend && bash ./gradlew bootJar --console=plain)
@@ -35,6 +31,11 @@ jobs:
           docker build --target base -t team-ai-ml-base:exp15 ml
           docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" team-ai-ml-base:exp15 python prefetch_nli.py
           docker build --target runtime -t team-ai-ml:exp15 ml
+      - name: Start pinned NLI and ONNX offline from the freshly provisioned cache
+        run: |
+          docker run --rm --network none \
+            -v "$PWD/ml/local/nli-cache:/cache/huggingface:ro" team-ai-ml:exp15 \
+            python -c "from pathlib import Path; from runtime import production_predictor; production_predictor(Path('/app')); print('Fresh pinned cache booted offline')"
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -46,7 +47,9 @@ jobs:
       - name: Verify isolated production stack
         run: |
           TEAMAI_BROWSER_SMOKE=true bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/core"
-          bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/observability" observability
+          TEAMAI_EVALUATOR_ENABLED=true TEAMAI_EVALUATOR_ACTORS=fc9891be-b2d0-41d7-a86e-4167076c3336 \
+            TEAMAI_OPERATIONS_MAX_ATTEMPTS=1 \
+            bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/observability" observability
       - name: Scan built images
         if: always()
         run: |
@@ -56,7 +59,7 @@ jobs:
             report="${image##*/}"
             report="${report//:/-}"
             docker save "$image" -o "$RUNNER_TEMP/image.tar"
-            docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 image --input /scan/image.tar --scanners vuln --timeout 5m --format json > "$RUNNER_TEMP/deployment-evidence/$report.json"
+            docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 image --input /scan/image.tar --scanners vuln --list-all-pkgs --timeout 5m --format json > "$RUNNER_TEMP/deployment-evidence/$report.json"
             rm "$RUNNER_TEMP/image.tar"
           done
       - uses: actions/upload-artifact@v4

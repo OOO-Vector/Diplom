@@ -45,11 +45,13 @@ public class Operations {
     private final OperationExecution execution;
     private final AssistantRateLimit assistantRate;
     private final OperationTelemetry telemetry;
+    private final EvaluatorAdmission evaluator;
     private final ObservationRegistry observations;
 
     Operations(OperationStore store, ProjectAccess access, List<OperationHandler> configured,
                GitHubPublicationRecovery publicationRecovery,
                PlatformTransactionManager manager, OperationExecution execution, AssistantRateLimit assistantRate, OperationTelemetry telemetry, ObservationRegistry observations,
+               EvaluatorAdmission evaluator,
                @Value("${teamai.operations.project-limit:8}") int projectLimit,
                @Value("${teamai.operations.global-limit:100}") int globalLimit,
                @Value("${teamai.operations.max-attempts:3}") int attempts,
@@ -67,6 +69,9 @@ public class Operations {
         this.assistantRate = assistantRate;
         this.telemetry = telemetry;
         this.observations = observations;
+        this.evaluator = evaluator;
+        if (evaluator.enabled() && attempts != 1)
+            throw new IllegalArgumentException("Evaluator mode requires exactly one execution attempt per operation");
         if (deadlineMillis < 1 || deadlineMillis + 500L > lease * 1000L)
             throw new IllegalArgumentException("Execution deadline must end at least 500 ms before the lease");
         if (projectLimit < 1 || globalLimit < projectLimit || attempts < 1 || attempts > 100 || lease < 1 || lease > 3600)
@@ -114,9 +119,10 @@ public class Operations {
     /** System polling uses the current active owner for the existing project operation policy. */
     @Transactional(isolation = Isolation.READ_COMMITTED, timeout = 5)
     public boolean enqueueSystemIndex(UUID project,UUID owner,Indexing input) {
-        if (!handlers.containsKey(input.kind()) || !store.tryLockSystemIndexAdmission(project)
+        if (!evaluator.allows(owner) || !handlers.containsKey(input.kind()) || !store.tryLockSystemIndexAdmission(project)
                 || ProjectAccess.archived(access.owner(project,owner).project())
                 || !store.authorizedForWork(project,owner) || store.indexPreviouslyQueued(project,input)) return false;
+        if (evaluator.enabled() && evaluator.exhausted(store.aiAdmissions())) return false;
         String key="system-index-"+input.versionId();
         submit(project,owner,input,"input",input.versionId(),key,digest(key),null);
         return true;
@@ -140,12 +146,14 @@ public class Operations {
 
     private OperationView submit(UUID project, UUID actor, Input input, String targetType, UUID target,
                                  String key, byte[] digest, UUID retryOf) {
+        evaluator.requireActor(actor);
         var existing = store.reservation(project, actor, input.kind(), targetType, target, key);
         if (existing.isPresent()) return replay(project, existing.get(), digest);
         var handler = handlers.get(input.kind());
         if (handler == null) throw new CoreException(503, "SERVICE_UNAVAILABLE", "Operation handler is unavailable");
         handler.validate(project, actor, input);
         store.lockCapacity();
+        if (evaluator.enabled()) evaluator.requireCapacity(store.aiAdmissions());
         if (store.alreadyActive(project, input)) throw conflict("INVALID_STATE");
         if (store.unfinished(project) >= projectLimit || store.unfinished(null) >= globalLimit)
             throw new CoreException(429, "RATE_LIMITED", "Operation queue is at capacity");
@@ -297,7 +305,8 @@ public class Operations {
     }
 
     private boolean authorized(Job job) {
-        return store.authorizedForWork(job.project(), job.actor())
+        return (job.input().kind().github() || evaluator.allows(job.actor()))
+                && store.authorizedForWork(job.project(), job.actor())
                 && (!(job.input() instanceof Chat chat) || store.chatOwner(job.project(), job.actor(), chat));
     }
 
