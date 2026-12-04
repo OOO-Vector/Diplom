@@ -17,6 +17,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.TestPropertySource;
 
 import java.util.ArrayList;
@@ -31,11 +32,14 @@ import java.util.function.Supplier;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Import(EvaluatorAdmissionIntegrationTests.Providers.class)
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @TestPropertySource(properties = {
         "teamai.evaluator.enabled=true",
         "teamai.evaluator.actors=" + EvaluatorAdmissionIntegrationTests.ENROLLED,
         "teamai.evaluator.operation-limit=2",
-        "teamai.operations.max-attempts=1"
+        "teamai.operations.max-attempts=1",
+        "spring.datasource.hikari.maximum-pool-size=5",
+        "spring.datasource.hikari.minimum-idle=0"
 })
 class EvaluatorAdmissionIntegrationTests extends ProjectApiTestSupport {
     static final String ENROLLED = "fc9891be-b2d0-41d7-a86e-4167076c3336";
@@ -149,7 +153,8 @@ class EvaluatorAdmissionIntegrationTests extends ProjectApiTestSupport {
         submit(operations, actor, project, specification(project, actor, 2), "restart-evaluator-second");
         var thirdSpec = specification(project, actor, 3);
 
-        var args = new ArrayList<>(List.of("--server.port=0", "--spring.main.banner-mode=off"));
+        var args = new ArrayList<>(List.of("--server.port=0", "--spring.main.banner-mode=off",
+                "--spring.datasource.hikari.maximum-pool-size=2", "--spring.datasource.hikari.minimum-idle=0"));
         for (String key : List.of("spring.datasource.url", "spring.datasource.username", "spring.datasource.password",
                 "spring.liquibase.url", "spring.liquibase.user", "spring.liquibase.password",
                 "app.security.allowed-origins", "app.security.jwt.issuer", "app.security.jwt.audience",
