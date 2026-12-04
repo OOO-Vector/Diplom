@@ -10,7 +10,7 @@ services:
     volumes: !override
       - "${APP_KEY_DIRECTORY:?set JWT key directory}:/app/keys:ro"
     environment:
-      APP_ALLOWED_ORIGINS: https://${PUBLIC_HOST:?set public hostname}
+      APP_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-https://${PUBLIC_HOST:?set public hostname}}
       SERVER_SHUTDOWN: graceful
       SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 25s
     stop_grace_period: 35s

@@ -3,6 +3,7 @@ set -euo pipefail
 umask 077
 export PUBLIC_HOST=localhost EDGE_BIND_ADDRESS=127.0.0.1 EDGE_HTTP_PORT=18088 EDGE_HTTPS_PORT=18443
 export POSTGRES_PASSWORD="$(openssl rand -hex 32)" DB_APP_PASSWORD="$(openssl rand -hex 32)"
+export PUBLIC_ORIGIN=https://localhost:18443
 export BACKEND_RUN_AS="$(id -u):$(id -g)"
 export BACKEND_RELEASE_IMAGE=teamai/backend:verify FRONTEND_RELEASE_IMAGE=teamai/edge:verify
 export POSTGRES_RELEASE_IMAGE=teamai/postgres:verify ML_RELEASE_IMAGE=team-ai-ml:exp15
@@ -31,6 +32,7 @@ done
 [[ "$code" == 401 ]]
 curl -fsS --cacert "$work/root.crt" "$https/projects/example" | grep -q '<div id="root"'
 [[ "$(curl -sS --cacert "$work/root.crt" -o /dev/null -w '%{http_code}' "$https/actuator/health")" == 404 ]]
+python deployment/https-smoke.py "$https" "$work/root.crt" | tee "$output/https.txt"
 for service in postgres backend ml-inference; do
   container="$("${compose[@]}" ps -q "$service")"
   [[ "$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$container")" == 0 ]]
@@ -43,10 +45,10 @@ psql_db -d team_ai_db -c "CREATE SCHEMA deployment_verify; CREATE TABLE deployme
 "${compose[@]}" exec -T postgres pg_dump -U team_ai_admin -Fc team_ai_db > "$work/db.dump"
 psql_db -d postgres -c 'CREATE DATABASE deployment_restore'
 "${compose[@]}" exec -T postgres pg_restore --exit-on-error -U team_ai_admin -d deployment_restore < "$work/db.dump"
-query="SELECT (SELECT count(*) FROM databasechangelog), EXISTS(SELECT 1 FROM pg_extension WHERE extname='vector'), (SELECT id FROM deployment_verify.probe)"
+query="SELECT (SELECT count(*) FROM databasechangelog), EXISTS(SELECT 1 FROM pg_extension WHERE extname='vector'), (SELECT id FROM deployment_verify.probe), (SELECT count(*) FROM projects WHERE name='Deployment Restore Probe')"
 original="$(psql_db -d team_ai_db -c "$query")"
 restored="$(psql_db -d deployment_restore -c "$query")"
-[[ "$original" == "$restored" && "$restored" =~ ^[1-9][0-9]*\|t\|42$ ]]
+[[ "$original" == "$restored" && "$restored" =~ ^[1-9][0-9]*\|t\|42\|1$ ]]
 "${compose[@]}" up -d --no-build --force-recreate --wait --wait-timeout 120 postgres
 [[ "$(psql_db -d team_ai_db -c "$query")" == "$original" ]]
 printf 'restored_and_persisted=%s\n' "$restored" | tee -a "$output/summary.txt"
