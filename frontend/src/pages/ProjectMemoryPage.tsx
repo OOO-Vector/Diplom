@@ -1,0 +1,274 @@
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useParams } from "react-router-dom";
+import { z } from "zod";
+import { authSession } from "../features/account/authSession";
+import {
+  listAll,
+  operationActive,
+  projectPath,
+  sourceSchema,
+} from "../features/projects/api/projectMemoryApi";
+import { useWorkspace } from "../features/projects/model/workspaceContext";
+import {
+  useOperationSubmission,
+  useProjectOperation,
+} from "../features/projects/api/useProjectOperation";
+import "./ProjectDecisionsPage.css";
+
+const version = z.object({
+  id: z.string().uuid(),
+  version: z.number().int().positive(),
+  title: z.string(),
+  indexStatus: z.enum(["pending", "processing", "indexed", "failed"]),
+});
+const detail = z.object({ version, text: z.string() });
+const status = {
+  pending: "Not indexed",
+  processing: "Indexing",
+  indexed: "Indexed",
+  failed: "Indexing failed",
+};
+
+export default function ProjectMemoryPage() {
+  const { projectId = "" } = useParams();
+  return <ProjectMemory key={projectId} projectId={projectId} />;
+}
+
+function ProjectMemory({ projectId }: { projectId: string }) {
+  const { archived } = useWorkspace();
+  const client = useQueryClient();
+  const project = projectPath(projectId);
+  const url = project + "/knowledge-sources";
+  const [selected, setSelected] = useState("");
+  const previous = useRef<{ payload: string; key: string }>();
+  const sources = useQuery({
+    queryKey: [url],
+    queryFn: ({ signal }) => listAll(sourceSchema, url, signal),
+  });
+  const source =
+    sources.data?.find(({ id }) => id === selected) ?? sources.data?.[0];
+  const create = useMutation({
+    mutationFn: (data: { title: string; text: string }) => {
+      if (!data.title || !data.text || Array.from(data.text).length > 200000) {
+        throw new Error(
+          "Enter a title and up to 200,000 Unicode characters of text.",
+        );
+      }
+      const payload = JSON.stringify(data);
+      if (previous.current?.payload !== payload) {
+        previous.current = { payload, key: crypto.randomUUID() };
+      }
+      return authSession.request(sourceSchema, {
+        url,
+        method: "POST",
+        headers: { "Idempotency-Key": previous.current.key },
+        data,
+      });
+    },
+    onSuccess: (created) => {
+      previous.current = undefined;
+      client.setQueryData<typeof sources.data>([url], (current) => [
+        created,
+        ...(current ?? []).filter(({ id }) => id !== created.id),
+      ]);
+      setSelected(created.id);
+      void client.invalidateQueries({ queryKey: [url] });
+    },
+  });
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (create.isPending || archived) return;
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    create.mutate(
+      {
+        title: String(fields.get("title")).trim(),
+        text: String(fields.get("text")).trim(),
+      },
+      { onSuccess: () => form.reset() },
+    );
+  }
+  return (
+    <section className="project-decisions">
+      <header className="project-decisions__heading">
+        <h1>Project memory</h1>
+        <Link to={project + "/decisions"}>Decisions</Link>
+      </header>
+      <div className="project-decisions__scroll">
+        {sources.isPending && <p role="status">Loading sources…</p>}
+        {sources.isError && (
+          <p role="alert">
+            {sources.error.message}{" "}
+            <button type="button" onClick={() => void sources.refetch()}>
+              Retry
+            </button>
+          </p>
+        )}
+        {sources.data?.length === 0 && <p>No project sources yet.</p>}
+        {source && (
+          <>
+            <label>
+              Source
+              <select
+                value={source.id}
+                onChange={(event) => setSelected(event.target.value)}
+              >
+                {sources.data?.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.latestVersion.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <SourceVersions
+              key={source.id}
+              project={project}
+              url={url + "/" + source.id + "/versions"}
+              latest={source.latestVersion.id}
+            />
+          </>
+        )}
+        {!archived && (
+          <form onSubmit={submit}>
+            <fieldset disabled={create.isPending}>
+              <legend>Add manual knowledge</legend>
+              <label>
+                Title <input name="title" required maxLength={250} />
+              </label>
+              <label>
+                Text <textarea name="text" required />
+              </label>
+              <button type="submit">Add source</button>
+            </fieldset>
+            {create.isPending && <p role="status">Saving source…</p>}
+            {create.isError && <p role="alert">{create.error.message}</p>}
+          </form>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function SourceVersions({
+  project,
+  url,
+  latest,
+}: {
+  project: string;
+  url: string;
+  latest: string;
+}) {
+  const { archived } = useWorkspace();
+  const client = useQueryClient();
+  const [jobId, setJobId] = useState<string | null>(null);
+  const job = useProjectOperation(project, jobId);
+  const index = useOperationSubmission(setJobId);
+  const active = Boolean(
+    jobId && (job.isPending || (job.data && operationActive(job.data))),
+  );
+  const [selected, setSelected] = useState<string>();
+  const id = selected ?? latest;
+  const versions = useQuery({
+    queryKey: [url],
+    queryFn: ({ signal }) => listAll(version, url, signal),
+  });
+  const source = useQuery({
+    queryKey: [url, id],
+    queryFn: ({ signal }) =>
+      authSession.request(detail, { url: url + "/" + id, signal }),
+    refetchInterval: (query) => {
+      const state = query.state.data?.version.indexStatus;
+      return id === latest && (state === "pending" || state === "processing")
+        ? 4000
+        : false;
+    },
+  });
+  useEffect(() => {
+    if (job.data?.status === "completed" || job.data?.status === "failed") {
+      void client.invalidateQueries({ queryKey: [url] });
+      void client.invalidateQueries({
+        queryKey: [project + "/knowledge-sources"],
+      });
+    }
+  }, [client, job.data?.id, job.data?.status, project, url]);
+  return (
+    <section aria-label="Source versions">
+      {versions.isError && <p role="alert">{versions.error.message}</p>}
+      {versions.isPending && <p role="status">Loading versions…</p>}
+      {versions.data && (
+        <label>
+          Source version
+          <select
+            value={id}
+            onChange={(event) => setSelected(event.target.value)}
+          >
+            {versions.data.map((item) => (
+              <option key={item.id} value={item.id}>
+                Version {item.version}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {source.isPending && <p role="status">Loading source text…</p>}
+      {source.isError && (
+        <p role="alert">
+          {source.error.message}{" "}
+          <button type="button" onClick={() => void source.refetch()}>
+            Retry
+          </button>
+        </p>
+      )}
+      {source.data && (
+        <>
+          <h2>{source.data.version.title}</h2>
+          <p>
+            Version {source.data.version.version} ·{" "}
+            {status[source.data.version.indexStatus]}
+          </p>
+          {!archived && id === latest && (
+            <button
+              type="button"
+              disabled={
+                active ||
+                index.isPending ||
+                job.isError ||
+                source.data.version.indexStatus === "processing"
+              }
+              onClick={() =>
+                index.mutate({ url: url + "/" + id + "/indexing-operations" })
+              }
+            >
+              {source.data.version.indexStatus === "indexed"
+                ? "Reindex source"
+                : "Index source"}
+            </button>
+          )}
+          <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
+            {source.data.text}
+          </p>
+        </>
+      )}
+      {active && (
+        <p role="status">
+          Index operation{" "}
+          {job.data?.stage === "retry_wait"
+            ? "waiting to retry"
+            : (job.data?.status ?? "queued")}
+          .
+        </p>
+      )}
+      {index.isError && <p role="alert">{index.error.message}</p>}
+      {job.data?.error && <p role="alert">{job.data.error.message}</p>}
+      {job.isError && (
+        <p role="alert">
+          {job.error.message}{" "}
+          <button type="button" onClick={() => void job.refetch()}>
+            Retry status
+          </button>
+        </p>
+      )}
+    </section>
+  );
+}

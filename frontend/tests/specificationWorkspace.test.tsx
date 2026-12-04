@@ -6,7 +6,7 @@ import { router } from "../src/app/router";
 import { authSession } from "../src/features/account/authSession";
 import { httpClient } from "../src/shared/api/httpClient";
 
-it("shows an upload rejection and renders the version returned by the authenticated API", async () => {
+it("uploads a specification and loads the backlog after the server operation settles", async () => {
   const originalAdapter = httpClient.defaults.adapter;
   const project = {
     id: "cd19b126-cb45-4f64-9a5a-a4346d01a148",
@@ -27,7 +27,19 @@ it("shows an upload rejection and renders the version returned by the authentica
   const document = {
     id: "66009932-99ce-492b-9777-650b2e695b7a",
     originalFilename: "stored-requirements.txt",
+    title: "Requirements",
+    version: 1,
   };
+  const operationId = "66009932-99ce-492b-9777-650b2e695b7b";
+  const backlog = {
+    id: "66009932-99ce-492b-9777-650b2e695b7c",
+    specificationId: document.id,
+    version: 1,
+    revision: 1,
+    status: "draft",
+    publicationState: "none",
+  };
+  let generated = false;
   let stored = false;
   const uploaded: string[] = [];
   httpClient.defaults.adapter = async (config) => {
@@ -54,12 +66,53 @@ it("shows an upload rejection and renders the version returned by the authentica
         return reply(200, { items: [project], totalPages: 1 });
       case path:
         return reply(200, project);
+      case path + "/backlogs":
+        return reply(200, {
+          items: generated ? [backlog] : [],
+          totalPages: Number(generated),
+        });
+      case collection + "/" + document.id + "/decompositions":
+        expect(config.method).toBe("post");
+        expect(config.headers.get("Idempotency-Key")).toBeTruthy();
+        return reply(202, {
+          id: operationId,
+          status: "queued",
+          stage: "queued",
+        });
+      case path + "/operations/" + operationId:
+        generated = true;
+        return reply(200, {
+          id: operationId,
+          status: "completed",
+          stage: "completed",
+        });
+      case path + "/backlogs/" + backlog.id:
+        return reply(200, {
+          ...backlog,
+          tasks: [
+            {
+              id: "66009932-99ce-492b-9777-650b2e695b7d",
+              type: "epic",
+              title: "Server-generated epic",
+              description: null,
+              acceptanceCriteria: "The behavior is observable.",
+              parentTaskId: null,
+              priority: 2,
+              sortOrder: 0,
+              status: "draft",
+            },
+          ],
+          dependencies: [],
+        });
       case collection: {
         expect(config.headers.get("Authorization")).toBe(
           "Bearer fixture-token",
         );
         if (config.method === "get")
-          return reply(200, { items: stored ? [document] : [] });
+          return reply(200, {
+            items: stored ? [document] : [],
+            totalPages: Number(stored),
+          });
         expect(config.method).toBe("post");
         const form = config.data as FormData;
         const file = form.get("file") as File;
@@ -110,6 +163,13 @@ it("shows an upload rejection and renders the version returned by the authentica
       await screen.findByRole("link", { name: "Decompose into tasks" }),
     ).toBeTruthy();
     expect(uploaded).toEqual(["long.txt", "requirements.txt"]);
+    expect(generated).toBe(false);
+    fireEvent.click(screen.getByRole("link", { name: "Decompose into tasks" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Start AI decomposition" }),
+    );
+    expect(await screen.findByText("Decomposition completed.")).toBeTruthy();
+    expect(await screen.findByText("Server-generated epic")).toBeTruthy();
   } finally {
     cleanup();
     try {

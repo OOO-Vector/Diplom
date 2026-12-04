@@ -14,6 +14,8 @@ The project is being developed incrementally. **The PostgreSQL database foundati
 
 **[Containerization — University Expertise](docs/expertise/CONTAINERIZATION.md)**
 
+**[Frontend — University Expertise](docs/expertise/FRONTEND.md)**
+
 ## Project Goals
 
 - Turn project requirements into a reviewable, dependency-aware task backlog.

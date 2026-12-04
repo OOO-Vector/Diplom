@@ -1,4 +1,4 @@
-﻿import type { AxiosRequestConfig } from "axios";
+import type { AxiosRequestConfig } from "axios";
 import type { z } from "zod";
 import { ApiError, requestApi } from "../../shared/api/requestApi";
 import { authApi } from "./authApi";
@@ -9,13 +9,19 @@ type Snapshot =
   | { status: "guest"; message?: string }
   | { status: "authenticated"; user: Session["user"] };
 
+const sessionChangeKey = "team-ai.auth.session-change";
 const signedOutKey = "team-ai.auth.signed-out";
 
-export function createAuthSession(api: typeof authApi, storage?: Storage) {
+export function createAuthSession(
+  api: typeof authApi,
+  storage?: Storage,
+  publishSessionChange?: (signedOut: boolean) => void,
+) {
   let snapshot: Snapshot = { status: "checking" };
   let current: Session | undefined;
   let epoch = 0;
   let started = false;
+  let sessionAbort = new AbortController();
   let expiresAt = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let refreshFlight: Promise<void> | undefined;
@@ -28,6 +34,8 @@ export function createAuthSession(api: typeof authApi, storage?: Storage) {
   }
 
   function clear(message?: string) {
+    sessionAbort.abort();
+    sessionAbort = new AbortController();
     clearTimeout(timer);
     current = undefined;
     publish({ status: "guest", message });
@@ -91,6 +99,53 @@ export function createAuthSession(api: typeof authApi, storage?: Storage) {
     return refreshFlight;
   }
 
+  async function authorized<T>(
+    send: (token: string) => Promise<T>,
+    signal?: AbortSignal,
+    safe = true,
+  ): Promise<T> {
+    const version = epoch;
+    const unauthorized = () => new ApiError("Please sign in again.", 401);
+    if (snapshot.status !== "authenticated") throw unauthorized();
+    if (Date.now() >= expiresAt) await refresh();
+
+    if (epoch !== version || !current) throw unauthorized();
+    async function verified(session: Session) {
+      const result = await send(session.accessToken);
+      if (epoch !== version) throw unauthorized();
+      return result;
+    }
+    const original = current;
+    try {
+      return await verified(original);
+    } catch (error) {
+      if (
+        !(error instanceof ApiError) ||
+        error.status !== 401 ||
+        signal?.aborted ||
+        epoch !== version
+      )
+        throw error;
+      if (current === original) await refresh();
+      if (!safe || !current || epoch !== version || signal?.aborted)
+        throw error;
+      try {
+        return await verified(current);
+      } catch (retryError) {
+        if (
+          retryError instanceof ApiError &&
+          retryError.status === 401 &&
+          epoch === version &&
+          !signal?.aborted
+        ) {
+          epoch++;
+          clear("Your session expired. Please sign in again.");
+        }
+        throw retryError;
+      }
+    }
+  }
+
   return {
     snapshot: () => snapshot,
     subscribe(listener: () => void) {
@@ -98,6 +153,11 @@ export function createAuthSession(api: typeof authApi, storage?: Storage) {
       return () => {
         listeners.delete(listener);
       };
+    },
+    invalidateOtherTab(signedOut: boolean) {
+      epoch++;
+      rememberSignOut(signedOut);
+      clear();
     },
     start() {
       if (started) return;
@@ -112,12 +172,14 @@ export function createAuthSession(api: typeof authApi, storage?: Storage) {
       if (version !== epoch || signal?.aborted) return;
       rememberSignOut(false);
       accept(session);
+      publishSessionChange?.(false);
     },
     logout() {
       if (logoutFlight) return logoutFlight;
       epoch++;
       rememberSignOut(true);
       clear();
+      publishSessionChange?.(true);
       logoutFlight = Promise.resolve(refreshFlight)
         .then(() => api.logout())
         .catch(() =>
@@ -142,57 +204,51 @@ export function createAuthSession(api: typeof authApi, storage?: Storage) {
         ).pathname.startsWith("/api/v1/")
       )
         throw new ApiError("Invalid API request path.");
-      const version = epoch;
-      const unauthorized = () => new ApiError("Please sign in again.", 401);
-      if (snapshot.status !== "authenticated") throw unauthorized();
-      if (Date.now() >= expiresAt) await refresh();
-
-      const send = (session: Session) =>
-        requestApi(schema, {
-          ...config,
-          headers: {
-            ...config.headers,
-            Authorization: `Bearer ${session.accessToken}`,
-          },
+      const signal = config.signal
+        ? AbortSignal.any([config.signal, sessionAbort.signal])
+        : sessionAbort.signal;
+      return authorized(
+        (token) =>
+          requestApi(schema, {
+            ...config,
+            signal,
+            headers: { ...config.headers, Authorization: `Bearer ${token}` },
+          }),
+        signal,
+        ["GET", "HEAD"].includes((config.method ?? "GET").toUpperCase()),
+      );
+    },
+    async stream(path: string, callerSignal: AbortSignal, cursor: string | null) {
+      const signal = AbortSignal.any([callerSignal, sessionAbort.signal]);
+      return authorized(async (token) => {
+        const headers = new Headers({
+          Accept: "text/event-stream",
+          Authorization: `Bearer ${token}`,
         });
-      if (epoch !== version || !current) throw unauthorized();
-      async function verified(session: Session) {
-        const result = await send(session);
-        if (epoch !== version) throw unauthorized();
-        return result;
-      }
-      const original = current;
-      try {
-        return await verified(original);
-      } catch (error) {
-        if (
-          !(error instanceof ApiError) ||
-          error.status !== 401 ||
-          config.signal?.aborted ||
-          epoch !== version
-        )
-          throw error;
-        if (current === original) await refresh();
-        const safe = ["GET", "HEAD"].includes(
-          (config.method ?? "GET").toUpperCase(),
+        if (cursor) headers.set("Last-Event-ID", cursor);
+        const response = await fetch(
+          new URL("/api/v1" + path, window.location.origin),
+          {
+            signal,
+            headers,
+            redirect: "error",
+            cache: "no-store",
+          },
         );
-        if (!safe || !current || epoch !== version || config.signal?.aborted)
-          throw error;
-        try {
-          return await verified(current);
-        } catch (retryError) {
-          if (
-            retryError instanceof ApiError &&
-            retryError.status === 401 &&
-            epoch === version &&
-            !config.signal?.aborted
-          ) {
-            epoch++;
-            clear("Your session expired. Please sign in again.");
-          }
-          throw retryError;
-        }
-      }
+        if (response.ok) return response;
+        void response.body?.cancel().catch(() => undefined);
+        const retryAfter = response.headers.get("Retry-After");
+        const retryAt =
+          retryAfter && /^\d+$/.test(retryAfter)
+            ? Date.now() + Number(retryAfter) * 1000
+            : Date.parse(retryAfter ?? "");
+        throw new ApiError(
+          "Could not connect to live analytics.",
+          response.status,
+          undefined,
+          Number.isFinite(retryAt) ? retryAt : undefined,
+        );
+      }, signal);
     },
   };
 }
@@ -205,4 +261,24 @@ function browserSessionStorage() {
   }
 }
 
-export const authSession = createAuthSession(authApi, browserSessionStorage());
+export const authSession = createAuthSession(
+  authApi,
+  browserSessionStorage(),
+  (signedOut) => {
+    try {
+      // Only a state-change marker crosses tabs. Bearer tokens stay in memory.
+      window.localStorage.setItem(
+        sessionChangeKey,
+        (signedOut ? "out:" : "in:") + crypto.randomUUID(),
+      );
+    } catch {
+      // The Web Lock still coordinates cookie writes if storage is unavailable.
+    }
+  },
+);
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (event) => {
+    if (event.key === sessionChangeKey && event.newValue)
+      authSession.invalidateOtherTab(event.newValue.startsWith("out:"));
+  });
+}

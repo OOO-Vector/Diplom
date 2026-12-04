@@ -83,5 +83,8 @@ restored="$(psql_db -d deployment_restore -c "$query")"
 "${compose[@]}" restart ml-inference
 "${compose[@]}" up -d --no-build --wait --wait-timeout 180 ml-inference
 "${compose[@]}" exec -T ml-inference python -c "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/ready', timeout=5).status == 200"
+if [[ "${TEAMAI_BROWSER_SMOKE:-false}" == true && "$monitoring" == core ]]; then
+  (cd frontend && E2E_BACKEND_URL="$https" npx playwright test specification.spec.ts)
+fi
 printf 'ml_ready_after_restart=passed\n' | tee -a "$output/summary.txt"
 printf 'restored_and_persisted=%s\n' "$restored" | tee -a "$output/summary.txt"

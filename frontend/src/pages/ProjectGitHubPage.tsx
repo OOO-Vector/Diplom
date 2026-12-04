@@ -1,9 +1,10 @@
 ﻿import { useWorkspace } from "../features/projects/model/workspaceContext";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { verifyGitHubRepository } from "../features/projects/api/githubRepository";
 import { isLocalDemo } from "../features/account/useAccount";
+import { ServerGitHub } from "./ServerGitHub";
 import "./ProjectGitHubPage.css";
 
 type Quota = { limit: number; remaining: number; resetAt: number };
@@ -30,6 +31,9 @@ const number = new Intl.NumberFormat("en");
 
 export default function ProjectGitHubPage() {
   const { isProjectOwner } = useWorkspace();
+  const { projectId = "" } = useParams();
+  if (!isLocalDemo())
+    return <ServerGitHub key={projectId} projectId={projectId} />;
   if (!isProjectOwner)
     return (
       <p role="alert">You do not have permission to manage GitHub settings.</p>

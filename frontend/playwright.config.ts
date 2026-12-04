@@ -11,6 +11,7 @@ export default defineConfig({
   use: {
     ...devices["Desktop Chrome"],
     baseURL: backendUrl ?? demoUrl,
+    ignoreHTTPSErrors: backendUrl === "https://localhost:18443",
     trace: "retain-on-failure",
   },
   webServer: backendUrl
