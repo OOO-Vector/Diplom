@@ -1,0 +1,4 @@
+settled_at_utc,operation_id,scenario,operation_type,outcome,duration_ms
+2026-12-04T20:41:31.355620873Z,858ff771-8b6d-4512-935d-235b7eb7f54f,Project knowledge Q&A,context_chat,completed,3716
+2026-12-04T20:43:06.78177988Z,64d649be-03e1-4f84-a545-a17d0da39c82,Technical guidance (Russian follow-up),context_chat,completed,7888
+2026-12-04T20:44:12.346719086Z,a730e764-7039-4243-943d-bd56b32799a6,Insufficient context,context_chat,completed,1280
