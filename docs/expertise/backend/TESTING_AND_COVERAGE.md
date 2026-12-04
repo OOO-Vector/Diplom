@@ -7,7 +7,9 @@ Run the complete backend verification from `backend/` with Java 21, Node.js 24 a
 python tools/coverage_summary.py build/reports/jacoco/test/jacocoTestReport.xml
 ~~~
 
-Unit tests cover graph validation, identity, provider envelopes and execution slots. Integration tests exercise authenticated HTTP and PostgreSQL 16 plus pgvector for permission, version, settlement, retry, rollback and concurrency behavior. `schemaTest` separately covers real migrations and SQL grants. `securitySpike` verifies selected Java security libraries and protocol assumptions. The `openApiValidate` task lints the public API and private ML contract. The primary evidence is the final successful CI run and its XML/HTML artifacts.
+Unit tests cover graph validation, in-process admission, Core services and execution slots. Provider envelopes are exercised by component tests with loopback HTTP fixtures. Integration tests exercise authenticated HTTP and PostgreSQL 16 plus pgvector for permission, version, settlement, retry, rollback and concurrency behavior. `schemaTest` separately covers real migrations and SQL grants. `securitySpike` verifies selected Java security libraries and protocol assumptions. The `openApiValidate` task lints the public API and private ML contract.
+
+The independent unit-only suite passed 60 cases and measured 12.01% business line coverage. The university's 70% unit-only criterion remains open. Use the independent JaCoCo report for that criterion and the combined reports below for runtime and integration verification. [Isolated unit coverage audit](submission/evidence/UNIT_TEST_COVERAGE.md)
 
 ## Coverage definitions
 

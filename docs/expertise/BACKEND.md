@@ -15,7 +15,7 @@
 | Centralized errors — verified | [Problem Details](../../backend/src/main/java/com/teamai/orchestrator/infrastructure/security/ApiProblems.java), [HTTP guide](backend/API_DOCUMENTATION.md) | Check generic 500, access denial and correlation with security and contract tests. |
 | Structured logging — implemented, integration status recorded | [Request filter](../../backend/src/main/java/com/teamai/orchestrator/infrastructure/telemetry/RequestTelemetry.java), [observability](backend/OBSERVABILITY.md) | Verify fixed events, generated IDs and sensitive-data exclusion. |
 | External production deployment — pending | [Deployment guide](backend/DEPLOYMENT_GUIDE.md) | Requires an approved HTTPS host and independently accessible reviewer account. |
-| Automated testing and ≥70% business logic — see measured result | [Scope and gates](backend/TESTING_AND_COVERAGE.md) | Run `clean check bootJar` and compare the JaCoCo scope with the report. |
+| Automated testing and ≥70% unit-only business logic — open | [Isolated unit coverage audit](backend/submission/evidence/UNIT_TEST_COVERAGE.md) | Run `jacocoUnitTestReport`. The isolated suite covers 12.01% of business lines. |
 | Dependency vulnerability assessment — see executed scanner scope | [Security assessment](backend/SECURITY_AUDIT.md) | Review the redacted triage and scan coverage by artifact. |
 | Environment-based secrets — verified in config/tests | [Deployment](backend/DEPLOYMENT_GUIDE.md), [Compose](../../compose.yaml) | Check ignored credentials, scopes, ephemeral test keys and safe response handling. |
 | Meaningful history — verified | [Repository](https://github.com/OOO-Vector/Diplom) | Inspect the ordered implementation history and PR review evidence. |
@@ -26,7 +26,7 @@
 
 | Claimed criterion | Where implemented | How to verify |
 | --- | --- | --- |
-| ≥80% business logic and automated quality gates | [Coverage report](backend/TESTING_AND_COVERAGE.md), [Gradle gate](../../backend/build.gradle) | Check aggregate line counters and the unchanged independent Core and ML gates. |
+| Combined business-module 80% CI gate | [Coverage report](backend/TESTING_AND_COVERAGE.md), [Gradle gate](../../backend/build.gradle) | Check combined line counters and the separate Core and ML gates. The academic unit-only criterion has its own measurement. |
 | CI/CD, registry and reproducible deployment — partially satisfied | [CI/CD](backend/CI_CD.md), [deployment procedure](backend/DEPLOYMENT_GUIDE.md) | Read hosted workflow results and optional GHCR procedure. Publication and external rollout are separate verification steps. |
 | Independent ML inference runtime — verified | [FastAPI app](../../ml/app.py), [ML dossier](MACHINE_LEARNING.md) | Verify private Compose topology, readiness and exact frozen model. |
 | Monitoring and dashboards — see runtime evidence | [Monitoring](backend/OBSERVABILITY.md) | Verify protected Prometheus scrapes and the provisioned panels in the optional profile. |
@@ -34,4 +34,4 @@
 | Security scanning — partially satisfied pending unresolved items | [Scan report](backend/SECURITY_AUDIT.md) | Check separate Git history and dependency/image targets. |
 | Performance — partially satisfied | [Performance report](backend/PERFORMANCE_REPORT.md) | Review executed real PostgreSQL pilot profiles and limits on external/load claims. |
 
-The examiner determines the grade. External accessibility is the explicit unresolved mandatory deployment criterion.
+The examiner determines the grade. External accessibility and the unit-only coverage threshold remain open.
