@@ -28,3 +28,7 @@ Historical, separate evidence:
 - [Acceptance report](../../../frontend/MVP_ACCEPTANCE_REPORT.md) explicitly excludes live decomposition from its browser specification-upload verification. Passing fixture-based integration tests does not establish production provider reliability.
 
 Closure requires a separately reviewed fix commit, revision-matched regression tests reproducing the actual failure, authorized provider-connected verification, and a deployment/rollback record if deployed. None is claimed complete here. Do not merge or deploy the reliability branch as part of this documentation task.
+
+### PR #86 release candidate
+
+The earlier incident now has operator-reported operation ID, error code, duration and usage documented in the [Planning design](../../../../architecture/Planning_MVP.md). The exact provider response and rejection reason from that request remain unknown. The candidate's deterministic SmartCampus coverage and revised unit metrics are recorded in [Backend testing and coverage](../../TESTING_AND_COVERAGE.md). The [one-request acceptance procedure](../../../../testing/SMARTCAMPUS_DECOMPOSITION_ACCEPTANCE.md) requires a verified candidate deployment and separate authorization. The private deployment and paid provider were not accessed for this update.

@@ -56,3 +56,15 @@ Zero failures, errors or skips. Both public and private OpenAPI lint checks and 
 | Conflict detection and ADR freshness | 278 | 300 | 92.67% |
 | Assistant | 348 | 360 | 96.67% |
 | New Java telemetry and scrape security | 59 | 60 | 98.33% |
+
+### Decomposition reliability candidate
+
+PR #86 was synchronized with `develop` at `997eb8b0f89d7baee23f1fd902e9a2bdfc38bc2f`. The tested source revision is `8ec9bc02d30d7f48658fcd330a10f5f2727c30b0`. The original PR #88 metrics above remain tied to their own revision. The source inclusion inventory and the Gradle gates are identical to the synchronized base; the decomposition production changes add executable lines to the same source scope.
+
+| Isolated scope | Lines | Branches | Methods | Instructions |
+| --- | ---: | ---: | ---: | ---: |
+| Business responsibilities | 2,955/3,867 (76.42%) | 1,573/2,641 (59.56%) | 821/1,106 (74.23%) | 22,361/30,241 (73.94%) |
+| Seven business modules | 2,996/4,198 (71.37%) | 1,585/2,761 (57.41%) | 847/1,233 (68.69%) | 22,810/32,527 (70.13%) |
+| Whole backend | 3,023/4,482 (67.45%) | 1,600/2,909 (55.00%) | 858/1,352 (63.46%) | 23,024/34,369 (66.99%) |
+
+The isolated suite passed 347 cases, with zero failures, errors or skips. The in-memory SmartCampus response check verifies all nine source requirements, 12 nodes, eight dependencies and one usage observation. Other cases verify the original evidence strings, deferred persistence, rejected fabricated evidence, correlated settlement and explicit retry admission. API lint, the seven security spike cases and the backend JAR passed locally. The frontend passed 59 cases, lint and production build. Local Docker did not expose its Linux Engine socket, which blocked PostgreSQL test execution. [PR #86 checks and revision-specific JUnit/JaCoCo artifacts](https://github.com/OOO-Vector/Diplom/pull/86/checks) provide the complete CI verification. The [controlled live SmartCampus procedure](../../testing/SMARTCAMPUS_DECOMPOSITION_ACCEPTANCE.md) remains pending separate authorization and a matching deployed revision.
