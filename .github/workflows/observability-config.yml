@@ -71,3 +71,4 @@ jobs:
           path: |
             ml/local/backend-expertise-ci/smoke-result.json
             ml/local/backend-expertise-ci/smoke-diagnostic.json
+            ml/local/backend-expertise-ci/performance-*.json

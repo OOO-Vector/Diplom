@@ -52,6 +52,7 @@ $settings = [ordered]@{
     TEAMAI_METRICS_TOKEN_FILE = "$work/metrics-token"
     TEAMAI_TELEMETRY_DIR = "$work/logs"
     TEAMAI_TRACE_SAMPLE_RATE = '1'
+    APP_ALLOWED_ORIGINS = 'https://localhost:3000'
     GRAFANA_ADMIN_PASSWORD = $grafanaPassword
     OPENAI_API_KEY = ''
     TEAMAI_ML_ENABLED = 'false'
@@ -90,8 +91,10 @@ function Prom([string]$Query) {
 
 try {
     Native docker ($compose + @('config','--quiet'))
+    $startup = [Diagnostics.Stopwatch]::StartNew()
     Native docker ($compose + @('up','-d','--no-build'))
     $null = Wait-For 'Prometheus targets' { (Prom 'sum(up{job=~"backend|ml"})').value[1] -eq '2' } 180
+    $targetStartupSeconds = [Math]::Round($startup.Elapsed.TotalSeconds, 2)
     $null = Wait-For 'Grafana authenticated datasource' {
         (Proxy 'teamai-prometheus/api/v1/query?query=up').status -eq 'success'
     }
@@ -131,8 +134,27 @@ with urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/predic
     }
     $dashboards = Invoke-RestMethod "$grafana/api/search?type=dash-db" -Headers $headers -TimeoutSec 10
     if (@($dashboards).Count -lt 5) { throw 'Expected five provisioned dashboards.' }
+    $performance = & python observability/performance.py --port $BackendPort
+    $performance | Set-Content "$work/performance-result.json" -Encoding utf8
+    if ($LASTEXITCODE -ne 0) { throw 'The authenticated performance pilot failed.' }
+    $pool = [ordered]@{}
+    foreach ($state in @('active', 'idle', 'pending')) {
+        $series = Prom "max(max_over_time(hikaricp_connections_${state}[2m]))"
+        if (!$series) { throw 'The database pool metric was unavailable.' }
+        $pool[$state] = [double]$series.value[1]
+    }
+    $pool | ConvertTo-Json | Set-Content "$work/performance-pool.json" -Encoding utf8
+    Native docker ($compose + @('stop','backend'))
+    $null = Wait-For 'backend unavailable alert in Alertmanager' {
+        Internal-Get 'http://alertmanager:9093/api/v2/alerts' |
+            Where-Object { $_.labels.alertname -eq 'BackendUnavailable' -and $_.status.state -eq 'active' } |
+            Select-Object -First 1
+    } 150
+    if ($LeaveRunning) { Native docker ($compose + @('start','backend')) }
     [ordered]@{
         backendAndMlScraped = $true
+        targetStartupSeconds = $targetStartupSeconds
+        backendUnavailableAlertActive = $true
         unauthorizedStatus = $response.StatusCode
         requestCorrelationId = $correlation
         backendTraceId = $record.traceId
