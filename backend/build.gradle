@@ -54,6 +54,52 @@ tasks.named('test') {
 }
 
 jacoco { toolVersion = '0.8.14' }
+
+// Audit allowlist. Keep whole-suite membership unchanged and review execution
+// boundaries before adding a class or method to the isolated measurement.
+def unitCoverageData = layout.buildDirectory.file('jacoco/unitTest.exec')
+tasks.register('unitTest', Test) {
+	group = 'verification'
+	description = 'Runs the audited in-process unit tests without application, database or HTTP fixtures.'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform()
+	filter {
+		[
+			'AuthRateLimiterTests',
+			'ProjectValidationTests',
+			'RefreshRateLimiterTests',
+			'SpecificationExtractorTests.extractionCapacityIsBoundedAndReleasedAfterCompletionOrFailure',
+			'analytics.AnalyticsContractTests',
+			'core.application.LoginServiceTests',
+			'core.application.MembershipServiceTests',
+			'core.application.ProjectServiceTests',
+			'core.application.RefreshSessionServiceTests',
+			'core.application.UserServiceTests',
+			'memory.KnowledgeTokensTests',
+			'operations.AssistantRateLimitTests',
+			'operations.EvaluatorAdmissionTests',
+			'operations.OperationExecutionTests',
+			'planning.backlog.BacklogGraphTests',
+		].each { includeTestsMatching "com.teamai.orchestrator.${it}" }
+	}
+	jacoco.destinationFile = unitCoverageData.get().asFile
+}
+
+tasks.register('jacocoUnitTestReport', JacocoReport) {
+	group = 'verification'
+	description = 'Reports isolated unit-test coverage over all production classes.'
+	dependsOn tasks.named('unitTest')
+	executionData.from(unitCoverageData)
+	sourceSets(sourceSets.main)
+	reports {
+		xml.required = true
+		xml.outputLocation = layout.buildDirectory.file('reports/jacoco/unitTest/jacocoUnitTestReport.xml')
+		html.required = true
+		html.outputLocation = layout.buildDirectory.dir('reports/jacoco/unitTest/html')
+	}
+}
+
 tasks.named('jacocoTestReport') {
 	dependsOn test
 	reports { xml.required = true; html.required = true }
