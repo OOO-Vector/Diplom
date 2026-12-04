@@ -47,3 +47,9 @@ Trivy 0.74.0 scanned these four built image archives on source revision 1434e144
 The Go 1.26.11 gosu rebuild removed CVE-2025-68121. CVE-2026-6653 remains a release blocker. Removing the unused Python installer and bundled wheels removed the five fixable Python High matches from the trial. Caddy retains CVE-2026-78661 in x/net/html and CVE-2026-116587 in Go JOSE v3. Caddy currently serves static files and proxies streams without parsing untrusted HTML or accepting user-supplied JWKs. Keep that configuration. The x/net module fix is available upstream, but the reviewed official Caddy binary still contains the earlier module. Go JOSE v3 has no patched version in the advisory. Review an upstream Caddy rebuild before release.
 
 [Individual findings and controls](RELEASE_FINDINGS.md) · [Unfiltered scan reports](https://github.com/OOO-Vector/Diplom/actions/runs/47269851632/artifacts/15810458017) · [x/net advisory](https://pkg.go.dev/vuln/GO-2026-6860) · [Go JOSE advisory](https://github.com/advisories/GHSA-mgcc-cww5-fp2q)
+
+## Release disposition for CVE-2026-6653
+
+**NO-GO for public release of the scanned PostgreSQL image.** Its installed Debian Trixie libxml2 remains affected. No supported Trixie package fix is established. Do not waive or suppress the Critical finding in Trivy. Keep the candidate confined to isolated verification.
+
+The release owner must review a supported patched replacement, confirm PostgreSQL 16 and pgvector compatibility, repeat the clean install, logical backup/restore and regression tests, then rescan the actual candidate image. If no compatible fix is available, a separately documented risk decision by the release owner is required before any public exposure. Private database networking, scoped roles and absence of public SQL/XML tooling reduce exposure. They do not replace the patch or release decision. [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2026-6653)

@@ -27,3 +27,19 @@ Use a fresh dedicated database, a separate provider project/key with its own spe
 The database-wide lifetime limit counts accepted decomposition, chat, conflict checks, indexing, and deliberate retries. It covers both user and system submissions, persists across restarts, and serializes with the queue admission lock. Replaying a successful idempotency key does not consume another slot. A previously populated database consumes its existing AI operation rows toward the limit. Use a fresh database and preserve its operation rows throughout the demonstration. One admitted operation can make multiple provider requests, so use provider-side spend controls as well. Existing login, authorization, GitHub callbacks, SSE, and signed webhooks use their usual routes.
 
 Set GITHUB_STATE_KEY to standard Base64 of exactly 32 random bytes. Generate it with openssl rand -base64 32 and place the value directly in the protected environment file. Do not copy it into shell transcripts or reports. Treat a rotation as invalidating in-flight OAuth state and start authorization again when needed.
+
+## Paid-provider admission inventory
+
+| Operation | Paid work reachable from its handler | Admission path |
+| --- | --- | --- |
+| Specification decomposition | OpenAI Responses via DecompositionHandler and GenerativeDecomposition | Operations.submit |
+| Assistant answer | Retrieval query embeddings via ContextEngine, then OpenAI Responses via ChatAnswerHandler and GenerativeMemory | Operations.submit after chat ownership checks |
+| ADR conflict check | Retrieval query embeddings, paired conflict embeddings in FrozenConflictInference, and optional OpenAI Responses explanation. The private EXP-15 FastAPI prediction is local. | Operations.submit |
+| Knowledge indexing | Bounded embedding batches via IndexKnowledge | Operations.submit for manual work. SystemKnowledgeIndexing uses enqueueSystemIndex with the current active Owner, then the same locked admission. |
+| Explicit retry | The original operation handler and its provider calls | Operations.retry submits a new job under the same cap. Replaying a reserved key returns its original admission without reserving or executing a second job. |
+
+This inventory covers all production calls to the OpenAI Embeddings and Responses adapters in Spring Boot. ContextEngine has no direct public retrieval endpoint. Its production embedding call sites are the assistant and conflict handlers. Local ML readiness and inference, PostgreSQL, login, signed GitHub webhooks, GitHub App OAuth and GitHub publication/reconciliation do not use the paid AI adapters. Standalone operator scripts or direct provider calls outside the backend are outside this application guard.
+
+The ceiling counts accepted operation rows, including failed rows and deliberate retries. It does not count provider requests, tokens or money. A single admission can embed several texts and then generate a response. Automatic operation retry is limited to one execution attempt in evaluator mode. Billing can still occur on a timed-out request or a response that becomes unusable locally. Use a provider project/key dedicated to the evaluator environment, apply the strongest available provider-side spend controls and remove the key after the approved session.
+
+On an already populated database, existing rows count toward the ceiling. Workers also check enrollment before dispatch, but existing jobs may carry attempt budgets from before evaluator mode. Enable evaluator mode on a dedicated fresh deployment with no existing jobs. Never clear operation history to replenish the limit.
