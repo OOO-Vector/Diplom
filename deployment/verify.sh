@@ -55,7 +55,30 @@ verification="$https/google0123456789abcdef.html"
 curl -fsS --cacert "$work/root.crt" "$verification" | cmp - "$SEARCH_CONSOLE_DIRECTORY/google0123456789abcdef.html"
 [[ "$(curl -sS --cacert "$work/root.crt" -o /dev/null -w '%{http_code}' "$https/google0000000000000000.html")" == 404 ]]
 "${compose[@]}" up -d --no-build --no-deps --force-recreate edge
-curl -fsS --retry 5 --retry-connrefused --retry-delay 1 --cacert "$work/root.crt" "$verification" | cmp - "$SEARCH_CONSOLE_DIRECTORY/google0123456789abcdef.html"
+wait_for_edge_verification() {
+  local attempt code result
+  for attempt in {1..15}; do
+    if code="$(curl --silent --show-error --connect-timeout 2 --max-time 3 --cacert "$work/root.crt" \
+                    --output "$work/google-after.html" --write-out '%{http_code}' "$verification")"; then
+      if [[ "$code" == 200 ]]; then return 0; fi
+      printf 'Verification file returned HTTP %s after edge recreation\n' "$code" >&2
+      return 1
+    else
+      result=$?
+      case "$result" in
+        7|28|35|52|55|56)
+          printf 'Waiting for edge HTTPS after recreation (attempt %s/15, curl exit %s)\n' "$attempt" "$result" >&2
+          ;;
+        *) return "$result" ;;
+      esac
+    fi
+    if (( attempt < 15 )); then sleep 1; fi
+  done
+  printf 'Edge HTTPS did not become ready after recreation\n' >&2
+  return 1
+}
+wait_for_edge_verification
+cmp "$work/google-after.html" "$SEARCH_CONSOLE_DIRECTORY/google0123456789abcdef.html"
 printf 'search_console_file_after_recreate=passed\n' | tee -a "$output/https.txt"
 for service in postgres backend ml-inference; do
   container="$("${compose[@]}" ps -q "$service")"
