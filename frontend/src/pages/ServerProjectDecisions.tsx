@@ -211,7 +211,7 @@ export default function ServerProjectDecisions({
     decisions.data?.find((decision) => decision.id === selectedId) ??
     decisions.data?.[0];
   return (
-    <section className="project-decisions">
+    <section className="project-decisions release-workspace">
       <header className="project-decisions__heading">
         <h1>Decisions and ML conflict detection</h1>
         <Link to={projectPath(projectId) + "/memory"}>Project memory</Link>
@@ -379,6 +379,10 @@ function ConflictChecks({
   return (
     <section aria-label="ML conflict checks">
       <h2>ML conflict checks</h2>
+      <p>
+        Conflict checks compare this proposal with approved architectural
+        decisions in this project.
+      </p>
       {!archived && (
         <button
           type="button"
@@ -444,12 +448,16 @@ function ConflictChecks({
           )}
           {check.result === "insufficient_context" && (
             <p>
-              The available evidence is insufficient to determine whether a
-              conflict exists.
+              There is not enough approved, indexed decision evidence to assess
+              this proposal. A project without an approved decision can produce
+              this result.
             </p>
           )}
           {check.evidence.length > 0 && (
-            <p>Scores indicate model predictions and require human review.</p>
+            <p>
+              The conflict score is uncalibrated. Use the threshold and evidence
+              for human review.
+            </p>
           )}
           <ul>
             {check.evidence.map((item) => (

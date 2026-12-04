@@ -40,3 +40,17 @@ The hosted production workflow runs the Playwright registration, login, project 
 [Browser and container artifacts](https://github.com/OOO-Vector/Diplom/actions/runs/47246668739/artifacts/15793683384) contain `analytics-connected.png`. [Pinned runtime and telemetry](https://github.com/OOO-Vector/Diplom/actions/runs/47246712743/artifacts/15794643200) · [Frontend quality](https://github.com/OOO-Vector/Diplom/actions/runs/47246668779) · [Backend quality](https://github.com/OOO-Vector/Diplom/actions/runs/47246668733)
 
 Local frontend verification passed 53 Vitest cases, 76.43% line coverage, lint and production build. Local demo Playwright passed the specification case. The live Assistant case was skipped locally because an isolated configured stack was unavailable. No paid calls, live GitHub write or external deployment were made.
+
+## Final production acceptance follow-up
+
+The operator reported live production assistant recovery after replacing an invalid provider key and reindexing an existing specification through the REST API. The operator also reported a possible conflict for replacing PostgreSQL with MongoDB (score 0.937), no conflict for a Liquibase optimization (0.000), and insufficient context with no approved decision. These are historical manual observations. This branch uses disposable CI with paid providers disabled.
+
+The workspace corrections add a responsive backlog hierarchy and editor, stable mutation feedback, current revision and publication state, and reindexing of an existing source version with its previous operation error. The Assistant renders Markdown formatting while rejecting raw HTML, embedded images and navigable model-supplied links. Structured source citations still resolve within the authorized project.
+
+The public GitHub repository lookup sends an unauthenticated request to github.com's API only after explicit user action. Private repositories still require repository and installation IDs because the existing backend contract has no installation discovery endpoint before authorization. The GitHub App OAuth flow remains authoritative. Callback and webhook wiring can be verified in isolated CI. Live OAuth exchange and publication are unverified on the IAP-only deployment.
+
+### Executed correction evidence
+
+All seven workflows passed at c530b01ffd15b743508ca8c65deccc9e0d5dae96. Local frontend lint, production build and 54 tests passed with 75.96% line coverage. The PostgreSQL-backed Gradle suite ran 275 tests, including the structured JSON regression, with 91.65% business line coverage. Playwright used the production build through Caddy, verified specification persistence and authenticated SSE, and captured memory-workspace.png and analytics-connected.png. The focused Knowledge regression used a provider failure fixture to confirm retry of the original source version. The ML quality workflow and separate pinned EXP-15 smoke passed. Live provider scenarios in the operator report were not repeated.
+
+[Browser screenshots, runtime measurements and scan reports](https://github.com/OOO-Vector/Diplom/actions/runs/47337822067/artifacts/15844295613) · [Frontend quality](https://github.com/OOO-Vector/Diplom/actions/runs/47337821813) · [Gradle reports](https://github.com/OOO-Vector/Diplom/actions/runs/47337821948/artifacts/15843560270)

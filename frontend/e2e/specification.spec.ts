@@ -51,21 +51,43 @@ test("registers, creates a project and keeps the latest specification after relo
     page.getByRole("link", { name: "Decompose into tasks" }),
   ).toBeVisible();
 
-  const secondTab = process.env.E2E_BACKEND_URL ? await context.newPage() : null;
+  const secondTab = process.env.E2E_BACKEND_URL
+    ? await context.newPage()
+    : null;
   if (secondTab) {
     await secondTab.goto(page.url());
-    await expect(secondTab.getByText("Loaded file: requirements-v2.txt")).toBeVisible();
-    await secondTab.goto(new URL(page.url()).pathname.replace(/\/tasks$/, "/analytics"));
+    await expect(
+      secondTab.getByText("Loaded file: requirements-v2.txt"),
+    ).toBeVisible();
+    await secondTab.goto(
+      new URL(page.url()).pathname.replace(/\/tasks$/, "/analytics"),
+    );
     await expect(secondTab.getByText(/Live updates connected/)).toBeVisible();
     await secondTab.reload();
     await expect(secondTab.getByText(/Live updates connected/)).toBeVisible();
-    await secondTab.screenshot({ path: testInfo.outputPath("analytics-connected.png") });
+    await secondTab.screenshot({
+      path: testInfo.outputPath("analytics-connected.png"),
+    });
+    await page.goto(
+      new URL(page.url()).pathname.replace(/\/tasks$/, "/memory"),
+    );
+    await expect(
+      page.getByRole("heading", { name: "Project memory" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("region", { name: "Source versions" }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath("memory-workspace.png"),
+    });
   }
   await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   if (secondTab)
-    await expect(secondTab.getByRole("heading", { name: "Sign in" })).toBeVisible();
+    await expect(
+      secondTab.getByRole("heading", { name: "Sign in" }),
+    ).toBeVisible();
   await page.reload();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 });

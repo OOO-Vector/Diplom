@@ -6,6 +6,9 @@ import ch.qos.logback.core.read.ListAppender;
 import com.teamai.orchestrator.infrastructure.security.*;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.boot.logging.logback.StructuredLogEncoder;
+import tools.jackson.core.StreamReadFeature;
 import org.springframework.dao.DataIntegrityViolationException;
 import tools.jackson.databind.json.JsonMapper;
 import java.sql.SQLException;
@@ -41,5 +44,36 @@ class ApiProblemLoggingTests {
             handler.conflict(new DataIntegrityViolationException(sensitive, new SQLException("ux_users_email_ci", "23505")));
             assertEquals(2, appender.list.size(), "Expected duplicate email is not an unexpected server error");
         } finally { logger.detachAppender(appender); appender.stop(); }
+    }
+
+    @Test void bothLogstashEncodersSerializeExactlyOneCorrelationField() {
+        var logger = (Logger) LoggerFactory.getLogger(ApiProblems.class);
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        var mapper = JsonMapper.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build();
+        String id = UUID.randomUUID().toString();
+        try (var scope = MDC.putCloseable("correlationId", id)) {
+            var response = new ApiProblems(mapper).unexpected(new IllegalStateException("private fixture"));
+            assertEquals(id, response.get("correlationId"));
+            var event = appender.list.getFirst();
+            event.prepareForDeferredProcessing();
+            for (String destination : java.util.List.of("console", "file")) {
+                var encoder = new StructuredLogEncoder();
+                encoder.setContext(logger.getLoggerContext());
+                encoder.setFormat("logstash");
+                encoder.start();
+                try {
+                    byte[] line = encoder.encode(event);
+                    assertEquals(id, mapper.readTree(line).path("correlationId").asString(), destination);
+                    assertFalse(new String(line, java.nio.charset.StandardCharsets.UTF_8).contains("private fixture"));
+                } finally {
+                    encoder.stop();
+                }
+            }
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
     }
 }

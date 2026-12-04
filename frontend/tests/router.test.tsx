@@ -527,7 +527,8 @@ it("creates a server chat, sends a question and displays the saved response and 
                     id: answerId,
                     sequence: 2,
                     sender: "assistant",
-                    content: "PostgreSQL 16.",
+                    content:
+                      '**PostgreSQL 16.**\n\n[Untrusted prose link](https://example.test/)\n\n<img src="https://example.test/tracker.png">',
                     replyToMessageId: questionId,
                     citations: [
                       {
@@ -568,7 +569,13 @@ it("creates a server chat, sends a question and displays the saved response and 
       target: { value: "What database is approved?" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Send message" }));
-    expect(await screen.findByText("PostgreSQL 16.")).toBeTruthy();
+    expect((await screen.findByText("PostgreSQL 16.")).tagName).toBe("STRONG");
+    expect(
+      screen.queryByRole("link", { name: "Untrusted prose link" }),
+    ).toBeNull();
+    expect(
+      screen.getByLabelText("Assistant response").querySelector("img"),
+    ).toBeNull();
     const citation = screen.getByText("Database ADR");
     (citation.parentElement as HTMLDetailsElement).open = true;
     fireEvent(citation.parentElement!, new Event("toggle"));

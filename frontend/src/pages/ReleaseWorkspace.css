@@ -1,0 +1,158 @@
+.release-workspace {
+  --release-border: #b6c4cf;
+  --release-surface: #f5f9fc;
+}
+
+.release-workspace
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"]),
+    textarea,
+    select
+  ) {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 2.5rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--release-border);
+  border-radius: 0.5rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.release-workspace textarea {
+  min-block-size: 5rem;
+  resize: vertical;
+}
+
+.release-workspace label {
+  display: grid;
+  gap: 0.3rem;
+  margin-block: 0.5rem;
+  min-inline-size: 0;
+}
+
+.release-workspace button:not([class]) {
+  min-block-size: 2.5rem;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid #6f8998;
+  border-radius: 0.55rem;
+  background: #e2f5fc;
+  color: #172f3d;
+  font: inherit;
+  cursor: pointer;
+}
+
+.release-workspace button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.release-workspace :is(input, textarea, select, button, a):focus-visible {
+  outline: 2px solid #16627a;
+  outline-offset: 2px;
+}
+
+.release-workspace fieldset {
+  min-inline-size: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--release-border);
+  border-radius: 0.65rem;
+}
+
+.release-workspace fieldset button {
+  margin: 0.25rem 0.4rem 0.25rem 0;
+}
+
+.release-heading,
+.release-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+.release-status {
+  margin: 0;
+}
+
+.release-status > div {
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.5rem;
+  background: var(--release-surface);
+}
+
+.release-status dt {
+  color: #4b606d;
+  font-size: 0.8rem;
+}
+
+.release-status dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.backlog-editor__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  align-items: start;
+  gap: 1rem;
+}
+
+.release-panel {
+  min-inline-size: 0;
+  margin-block: 0.5rem;
+  padding: 1rem;
+  border: 1px solid var(--release-border);
+  border-radius: 0.65rem;
+  background: var(--release-surface);
+}
+
+.backlog-editor__outline li {
+  margin-block: 0.55rem;
+  overflow-wrap: anywhere;
+}
+
+.backlog-editor__outline button[aria-pressed="true"] {
+  border-color: #16627a;
+  background: #b5ebff;
+}
+
+.release-feedback {
+  min-block-size: 2.75rem;
+  padding-block: 0.35rem;
+}
+
+.release-feedback [role="alert"],
+.release-workspace [role="alert"] {
+  color: #9c2922;
+}
+
+.release-excerpt,
+.release-markdown {
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+
+.release-excerpt {
+  white-space: pre-wrap;
+  border-inline-start: 3px solid #7db2c5;
+  padding-inline-start: 0.75rem;
+}
+
+.release-markdown pre {
+  overflow-x: auto;
+  padding: 0.65rem;
+  background: #e9f2f7;
+  border-radius: 0.5rem;
+}
+
+@media (max-width: 760px) {
+  .backlog-editor__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .backlog-editor__outline :is(ul, ol) {
+    padding-inline-start: 1rem;
+  }
+}

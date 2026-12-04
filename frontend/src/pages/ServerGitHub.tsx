@@ -98,7 +98,7 @@ export function GitHubCallback() {
     data.code.length <= 512 &&
     /^[A-Za-z0-9_-]{43}$/.test(data.state);
   return (
-    <section className="project-github">
+    <section className="project-github release-workspace">
       <h1>GitHub App authorization</h1>
       {valid && !connect.isSuccess ? (
         <button
@@ -205,6 +205,44 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
     onSuccess: () =>
       client.invalidateQueries({ queryKey: [url, "connection"] }),
   });
+  const [repositoryUrl, setRepositoryUrl] = useState("");
+  const [repositoryId, setRepositoryId] = useState("");
+  const lookup = useMutation({
+    mutationFn: async (value: string) => {
+      const repository = new URL(value.trim());
+      if (
+        repository.origin !== "https://github.com" ||
+        repository.username ||
+        repository.password ||
+        repository.search ||
+        repository.hash ||
+        !/^\/[A-Za-z0-9_-]+\/[A-Za-z0-9_.-]+\/?$/.test(repository.pathname)
+      ) {
+        throw new Error(
+          "Enter a GitHub repository URL in the form https://github.com/owner/repository.",
+        );
+      }
+      const path = repository.pathname.replace(/\/$/, "");
+      const response = await fetch("https://api.github.com/repos" + path, {
+        credentials: "omit",
+        redirect: "error",
+        referrerPolicy: "no-referrer",
+        signal: AbortSignal.timeout(10_000),
+        headers: { Accept: "application/vnd.github+json" },
+      });
+      if (!response.ok)
+        throw new Error(
+          "Repository lookup is unavailable. Use the repository ID for private repositories or try again later.",
+        );
+      return z
+        .object({
+          id: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+          full_name: z.string(),
+        })
+        .parse(await response.json());
+    },
+    onSuccess: ({ id }) => setRepositoryId(String(id)),
+  });
   const [confirmDisconnect, setConfirmDisconnect] = useState(false);
   function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -216,7 +254,7 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
     });
   }
   return (
-    <section className="project-github">
+    <section className="project-github release-workspace">
       <h1>GitHub integration</h1>
       {connection.isPending && <p role="status">Loading connection…</p>}
       {connection.isError && (
@@ -239,6 +277,18 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
           <form onSubmit={start}>
             <fieldset disabled={authorize.isPending || disconnect.isPending}>
               <legend>GitHub App repository</legend>
+              <p>
+                Choose the repository in your GitHub App installation settings,
+                then enter its installation and repository IDs. GitHub verifies
+                access during authorization.
+              </p>
+              <a
+                href="https://github.com/settings/installations"
+                target="_blank"
+                rel="noreferrer"
+              >
+                Open GitHub App installations
+              </a>
               <label>
                 Installation ID{" "}
                 <input
@@ -249,9 +299,43 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
                 />
               </label>
               <label>
+                Public repository URL
+                <input
+                  type="text"
+                  inputMode="url"
+                  value={repositoryUrl}
+                  disabled={lookup.isPending}
+                  onChange={(event) => {
+                    setRepositoryUrl(event.target.value);
+                    setRepositoryId("");
+                    lookup.reset();
+                  }}
+                  placeholder="https://github.com/owner/repository"
+                />
+              </label>
+              <button
+                type="button"
+                disabled={!repositoryUrl.trim() || lookup.isPending}
+                onClick={() => lookup.mutate(repositoryUrl)}
+              >
+                {lookup.isPending
+                  ? "Looking up repository…"
+                  : "Look up public repository"}
+              </button>
+              {lookup.isSuccess && (
+                <p role="status">Found {lookup.data.full_name}.</p>
+              )}
+              {lookup.isError && <p role="alert">{lookup.error.message}</p>}
+              <label>
                 Repository ID{" "}
                 <input
                   name="repositoryId"
+                  value={repositoryId}
+                  disabled={lookup.isPending}
+                  onChange={(event) => {
+                    setRepositoryId(event.target.value);
+                    lookup.reset();
+                  }}
                   inputMode="numeric"
                   pattern="[1-9][0-9]{0,18}"
                   required

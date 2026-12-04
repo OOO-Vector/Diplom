@@ -24,6 +24,7 @@ import { checkTaskDocumentFile } from "../features/projects/model/validateTaskDo
 import { useWorkspace } from "../features/projects/model/workspaceContext";
 import { ApiError } from "../shared/api/requestApi";
 import { SpecificationUpload } from "./SpecificationUpload";
+import "./ReleaseWorkspace.css";
 
 export function ServerPlanning({ projectId }: { projectId: string }) {
   const { archived } = useWorkspace();
@@ -105,7 +106,7 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
   });
   const confirm = params.get("decompose") === selected?.id && Boolean(selected);
   return (
-    <section className="project-tasks">
+    <section className="project-tasks release-workspace">
       <div className="project-tasks__heading">
         <h1>Project tasks</h1>
       </div>
@@ -331,8 +332,12 @@ function ServerBacklogEditor({
         },
       );
     },
-    onSuccess: (result) => {
+    onSuccess: (result, command) => {
       previous.current = undefined;
+      if (command.method === "DELETE") {
+        setTaskId(undefined);
+        setDeleteConfirmed(false);
+      }
       if ("tasks" in result) {
         client.setQueryData([url], result);
         void client.invalidateQueries({ queryKey: [collection] });
@@ -373,170 +378,213 @@ function ServerBacklogEditor({
     run("/reviews", "POST", { outcome: "reject", reason });
   };
   return (
-    <section aria-label="Backlog details">
-      <p>
-        Revision {graph.revision} · {graph.status} · Publication{" "}
-        {graph.publicationState}
-      </p>
-      <TaskHierarchy
-        graph={graph}
-        onSelect={(id) => {
-          setTaskId(id);
-          setDeleteConfirmed(false);
-        }}
-      />
-      {graph.dependencies.length > 0 && (
-        <ul aria-label="Dependencies">
-          {graph.dependencies.map(({ blockingTaskId, blockedTaskId }) => (
-            <li key={blockingTaskId + blockedTaskId}>
-              {graph.tasks.find(({ id }) => id === blockingTaskId)?.title}{" "}
-              blocks {graph.tasks.find(({ id }) => id === blockedTaskId)?.title}
-            </li>
-          ))}
-        </ul>
-      )}
-      <fieldset disabled={edit.isPending || archived}>
-        <legend>Backlog actions</legend>
-        {!locked && (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                setTaskId("new");
-                setDeleteConfirmed(false);
-              }}
-            >
-              Add task
+    <section className="backlog-editor" aria-label="Backlog details">
+      <header className="release-heading">
+        <h3>Backlog editor</h3>
+        <dl className="release-status">
+          <div>
+            <dt>Status</dt>
+            <dd>{graph.status.replaceAll("_", " ")}</dd>
+          </div>
+          <div>
+            <dt>Revision</dt>
+            <dd>{graph.revision}</dd>
+          </div>
+          <div>
+            <dt>Publication</dt>
+            <dd>{graph.publicationState.replaceAll("_", " ")}</dd>
+          </div>
+        </dl>
+      </header>
+      <div className="release-feedback" aria-live="polite">
+        {edit.isPending && <span>Saving backlog action…</span>}
+        {edit.isSuccess && (
+          <span>
+            {"valid" in edit.data
+              ? "Backlog is valid."
+              : edit.variables?.path === "/reviews"
+                ? graph.status === "approved"
+                  ? "Backlog approved."
+                  : "Backlog rejected."
+                : edit.variables?.path === "/dependencies"
+                  ? "Dependencies saved."
+                  : edit.variables?.method === "DELETE"
+                    ? "Task removed."
+                    : "Task saved."}
+          </span>
+        )}
+        {edit.isError && (
+          <div role="alert">
+            {edit.error.message}{" "}
+            {edit.error instanceof ApiError && edit.error.fields.join(", ")}{" "}
+            <button type="button" onClick={() => void backlog.refetch()}>
+              Reload revision
             </button>
-            {taskId && (taskId === "new" || task) && (
-              <TaskForm
-                key={taskId + ":" + graph.revision}
-                task={task}
-                graph={graph}
-                onSave={(data) =>
-                  run(
-                    task ? "/tasks/" + task.id : "/tasks",
-                    task ? "PUT" : "POST",
-                    data,
-                  )
-                }
-              />
-            )}
-            {task &&
-              !graph.tasks.some(
-                ({ parentTaskId }) => parentTaskId === task.id,
-              ) &&
-              (deleteConfirmed ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => run("/tasks/" + task.id, "DELETE")}
-                  >
-                    Confirm removal
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeleteConfirmed(false)}
-                  >
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <button type="button" onClick={() => setDeleteConfirmed(true)}>
-                  Remove selected task
-                </button>
+          </div>
+        )}
+      </div>
+      <div className="backlog-editor__grid">
+        <div className="release-panel backlog-editor__outline">
+          <h4>Task hierarchy</h4>
+          {graph.tasks.length === 0 && <p>No tasks yet.</p>}
+          <TaskHierarchy
+            graph={graph}
+            selected={taskId}
+            onSelect={(id) => {
+              setTaskId(id);
+              setDeleteConfirmed(false);
+            }}
+          />
+          {graph.dependencies.length > 0 && (
+            <ul aria-label="Dependencies">
+              {graph.dependencies.map(({ blockingTaskId, blockedTaskId }) => (
+                <li key={blockingTaskId + blockedTaskId}>
+                  {graph.tasks.find(({ id }) => id === blockingTaskId)?.title}{" "}
+                  blocks{" "}
+                  {graph.tasks.find(({ id }) => id === blockedTaskId)?.title}
+                </li>
               ))}
-            {task && (
-              <DependencyForm
-                key={task.id + ":" + graph.revision}
-                graph={graph}
-                task={task}
-                onSave={(blockingIds) =>
-                  run("/dependencies", "PUT", {
-                    dependencies: [
-                      ...graph.dependencies.filter(
-                        ({ blockedTaskId }) => blockedTaskId !== task.id,
-                      ),
-                      ...blockingIds.map((blockingTaskId) => ({
-                        blockingTaskId,
-                        blockedTaskId: task.id,
-                      })),
-                    ],
+            </ul>
+          )}
+        </div>
+        <fieldset
+          className="release-panel backlog-editor__actions"
+          disabled={edit.isPending || archived}
+        >
+          <legend>Backlog actions</legend>
+          {!locked && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setTaskId("new");
+                  setDeleteConfirmed(false);
+                }}
+              >
+                Add task
+              </button>
+              {taskId && (taskId === "new" || task) && (
+                <TaskForm
+                  key={taskId + ":" + graph.revision}
+                  task={task}
+                  graph={graph}
+                  onSave={(data) =>
+                    run(
+                      task ? "/tasks/" + task.id : "/tasks",
+                      task ? "PUT" : "POST",
+                      data,
+                    )
+                  }
+                />
+              )}
+              {task &&
+                !graph.tasks.some(
+                  ({ parentTaskId }) => parentTaskId === task.id,
+                ) &&
+                (deleteConfirmed ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => run("/tasks/" + task.id, "DELETE")}
+                    >
+                      Confirm removal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmed(false)}
+                    >
+                      Cancel
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirmed(true)}
+                  >
+                    Remove selected task
+                  </button>
+                ))}
+              {task && (
+                <DependencyForm
+                  key={task.id + ":" + graph.revision}
+                  graph={graph}
+                  task={task}
+                  onSave={(blockingIds) =>
+                    run("/dependencies", "PUT", {
+                      dependencies: [
+                        ...graph.dependencies.filter(
+                          ({ blockedTaskId }) => blockedTaskId !== task.id,
+                        ),
+                        ...blockingIds.map((blockingTaskId) => ({
+                          blockingTaskId,
+                          blockedTaskId: task.id,
+                        })),
+                      ],
+                    })
+                  }
+                />
+              )}
+            </>
+          )}
+          {task && taskTransitions.length > 0 && (
+            <label>
+              Change task status
+              <select
+                value=""
+                onChange={(event) =>
+                  run("/tasks/" + task.id + "/status", "PATCH", {
+                    status: event.target.value,
                   })
                 }
-              />
-            )}
-          </>
-        )}
-        {task && taskTransitions.length > 0 && (
-          <label>
-            Change task status
-            <select
-              value=""
-              onChange={(event) =>
-                run("/tasks/" + task.id + "/status", "PATCH", {
-                  status: event.target.value,
-                })
-              }
-            >
-              <option value="" disabled>
-                {task.status.replaceAll("_", " ")}
-              </option>
-              {taskTransitions.map((state) => (
-                <option key={state} value={state}>
-                  {state.replaceAll("_", " ")}
+              >
+                <option value="" disabled>
+                  {task.status.replaceAll("_", " ")}
                 </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <button type="button" onClick={() => run("/validation", "POST")}>
-          Validate backlog
-        </button>
-        {isProjectOwner && !locked && graph.status === "draft" && (
-          <form onSubmit={submitReview}>
-            <label>
-              Rejection reason{" "}
-              <input
-                name="reason"
-                maxLength={2000}
-                onChange={(event) => event.currentTarget.setCustomValidity("")}
-              />
+                {taskTransitions.map((state) => (
+                  <option key={state} value={state}>
+                    {state.replaceAll("_", " ")}
+                  </option>
+                ))}
+              </select>
             </label>
-            <button
-              type="button"
-              onClick={() => run("/reviews", "POST", { outcome: "approve" })}
-            >
-              Approve backlog
-            </button>
-            <button type="submit">Reject backlog</button>
-          </form>
-        )}
-      </fieldset>
-      {edit.isPending && <p role="status">Saving backlog action…</p>}
-      {edit.isSuccess &&
-        "valid" in edit.data &&
-        edit.data.revision === graph.revision && (
-          <p role="status">Backlog is valid.</p>
-        )}
-      {edit.isError && (
-        <p role="alert">
-          {edit.error.message}{" "}
-          {edit.error instanceof ApiError && edit.error.fields.join(", ")}{" "}
-          <button type="button" onClick={() => void backlog.refetch()}>
-            Reload revision
+          )}
+          <button type="button" onClick={() => run("/validation", "POST")}>
+            Validate backlog
           </button>
-        </p>
-      )}
+          {isProjectOwner && !locked && graph.status === "draft" && (
+            <form onSubmit={submitReview}>
+              <label>
+                Rejection reason{" "}
+                <input
+                  name="reason"
+                  maxLength={2000}
+                  onChange={(event) =>
+                    event.currentTarget.setCustomValidity("")
+                  }
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => run("/reviews", "POST", { outcome: "approve" })}
+              >
+                Approve backlog
+              </button>
+              <button type="submit">Reject backlog</button>
+            </form>
+          )}
+        </fieldset>
+      </div>
     </section>
   );
 }
 
 function TaskHierarchy({
   graph,
+  selected,
   onSelect,
 }: {
   graph: ServerBacklog;
+  selected?: string;
   onSelect: (id: string) => void;
 }) {
   function branch(parent: string | null, visited: Set<string>) {
@@ -550,7 +598,11 @@ function TaskHierarchy({
           .sort((first, second) => first.sortOrder - second.sortOrder)
           .map((task) => (
             <li key={task.id}>
-              <button type="button" onClick={() => onSelect(task.id)}>
+              <button
+                type="button"
+                aria-pressed={selected === task.id}
+                onClick={() => onSelect(task.id)}
+              >
                 {task.title}
               </button>{" "}
               {task.type} · Priority {task.priority} ·{" "}
