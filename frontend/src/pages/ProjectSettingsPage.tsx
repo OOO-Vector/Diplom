@@ -11,13 +11,18 @@ import { ApiFeedback } from "../shared/ui/ApiFeedback";
 import { isLocalDemo } from "../features/account/useAccount";
 import "./ProjectSettingsPage.css";
 import "./ProjectsPage.css";
+import "./ReleaseWorkspace.css";
 
 export default function ProjectSettingsPage() {
   const { project, isProjectOwner } = useWorkspace();
 
   return (
     <section
-      className="project-settings"
+      className={
+        project
+          ? "project-settings project-settings--server release-workspace"
+          : "project-settings"
+      }
       aria-labelledby="project-settings-title"
     >
       <h1 id="project-settings-title">Project settings</h1>

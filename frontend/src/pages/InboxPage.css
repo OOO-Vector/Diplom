@@ -14,7 +14,7 @@
 
 .project-inbox li {
   padding: 0.8rem 1rem;
-  border: 1px solid #808080;
+  border: 1px solid var(--border);
   border-radius: 0.8rem;
   background: #fff;
   overflow-wrap: anywhere;

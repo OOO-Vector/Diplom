@@ -18,6 +18,7 @@ import {
 } from "../features/projects/api/useProjectOperation";
 import { useWorkspace } from "../features/projects/model/workspaceContext";
 import { ApiError } from "../shared/api/requestApi";
+import "./ReleaseWorkspace.css";
 
 const uuid = z.string().uuid();
 const connectionSchema = z.object({
@@ -274,7 +275,7 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
       )}
       {isProjectOwner && !archived && connection.isSuccess && (
         <>
-          <form onSubmit={start}>
+          <form className="github-repository-form" onSubmit={start}>
             <fieldset disabled={authorize.isPending || disconnect.isPending}>
               <legend>GitHub App repository</legend>
               <p>
@@ -293,11 +294,16 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
                 Installation ID{" "}
                 <input
                   name="installationId"
+                  aria-describedby="github-installation-help"
                   inputMode="numeric"
                   pattern="[1-9][0-9]{0,18}"
                   required
                 />
               </label>
+              <small id="github-installation-help">
+                Find this numeric ID at the end of the installation settings
+                URL.
+              </small>
               <label>
                 Public repository URL
                 <input
@@ -330,6 +336,7 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
                 Repository ID{" "}
                 <input
                   name="repositoryId"
+                  aria-describedby="github-repository-help"
                   value={repositoryId}
                   disabled={lookup.isPending}
                   onChange={(event) => {
@@ -341,6 +348,10 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
                   required
                 />
               </label>
+              <small id="github-repository-help">
+                Look up a public repository above. For a private repository,
+                enter its numeric ID from an authorized GitHub API response.
+              </small>
               <button type="submit">
                 {connection.data
                   ? "Authorize replacement"

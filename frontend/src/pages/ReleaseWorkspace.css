@@ -25,6 +25,11 @@
   resize: vertical;
 }
 
+.github-repository-form {
+  inline-size: min(100%, 42rem);
+  margin-block: var(--space-2);
+}
+
 .release-workspace label {
   display: grid;
   gap: 0.3rem;
@@ -140,13 +145,6 @@
   padding-inline-start: 0.75rem;
 }
 
-.release-markdown pre {
-  overflow-x: auto;
-  padding: 0.65rem;
-  background: #e9f2f7;
-  border-radius: 0.5rem;
-}
-
 @media (max-width: 760px) {
   .backlog-editor__grid {
     grid-template-columns: minmax(0, 1fr);
@@ -155,4 +153,72 @@
   .backlog-editor__outline :is(ul, ol) {
     padding-inline-start: 1rem;
   }
+}
+.backlog-editor__outline li > small {
+  display: block;
+  margin-inline-start: var(--space-1);
+  color: var(--muted);
+}
+
+.backlog-editor__outline .tree-toggle {
+  inline-size: 2rem;
+  padding: 0.3rem;
+  margin-inline-end: 0.25rem;
+}
+
+.task-details {
+  min-inline-size: 0;
+  padding-block: var(--space-1);
+  border-block-start: 1px solid var(--border);
+}
+
+.task-details h4 {
+  overflow-wrap: anywhere;
+}
+.specification-excerpt {
+  max-block-size: 22rem;
+  overflow: auto;
+}
+
+.release-markdown pre {
+  overflow-x: auto;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #f1f5f9;
+  color: var(--text);
+}
+
+.release-markdown :not(pre) > code {
+  padding-inline: 0.2rem;
+  background: #f1f5f9;
+  border-radius: 0.2rem;
+}
+
+.release-workspace summary[data-result] {
+  padding: var(--space-1);
+  border-radius: var(--radius);
+  background: #f1f5f9;
+}
+.release-workspace summary[data-result="no_conflict"] {
+  background: #dcfce7;
+  color: #14532d;
+}
+.release-workspace summary[data-result="possible_conflict"] {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+.conflict-scale {
+  position: relative;
+  inline-size: min(20rem, 100%);
+}
+.conflict-scale meter {
+  inline-size: 100%;
+}
+.conflict-scale span {
+  position: absolute;
+  inset-block: 0.25rem;
+  inline-size: 2px;
+  background: var(--text);
 }

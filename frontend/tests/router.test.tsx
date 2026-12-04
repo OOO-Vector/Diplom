@@ -1172,7 +1172,7 @@ it("shows the loading indicator for a query started after the page is ready", as
   const client = new QueryClient();
   render(
     <QueryClientProvider client={client}>
-      <RouterProvider router={router} future={{ v7_startTransition: true }} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
   await screen.findByRole("heading", { name: "Projects" });

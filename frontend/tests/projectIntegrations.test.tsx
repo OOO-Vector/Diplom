@@ -28,7 +28,6 @@ function open(path: string, element: React.ReactNode, owner: boolean) {
     ],
     {
       initialEntries: [project + "/" + path],
-      future: { v7_relativeSplatPath: true },
     },
   );
   render(
@@ -37,7 +36,7 @@ function open(path: string, element: React.ReactNode, owner: boolean) {
         new QueryClient({ defaultOptions: { queries: { retry: false } } })
       }
     >
-      <RouterProvider router={router} future={{ v7_startTransition: true }} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   );
 }

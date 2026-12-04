@@ -10,6 +10,7 @@ import {
   sourceSchema,
 } from "../features/projects/api/projectMemoryApi";
 import { useWorkspace } from "../features/projects/model/workspaceContext";
+import { useWorkspacePreference } from "../features/projects/model/workspacePreferences";
 import {
   useOperationSubmission,
   useProjectOperation,
@@ -31,6 +32,12 @@ const status = {
   indexed: "Indexed",
   failed: "Indexing failed",
 };
+const sourceTypes = {
+  specification: "Specifications",
+  task: "Tasks",
+  decision: "Decisions",
+  manual: "Manual documents",
+};
 
 export default function ProjectMemoryPage() {
   const { projectId = "" } = useParams();
@@ -42,14 +49,26 @@ function ProjectMemory({ projectId }: { projectId: string }) {
   const client = useQueryClient();
   const project = projectPath(projectId);
   const url = project + "/knowledge-sources";
-  const [selected, setSelected] = useState("");
+  const [selected, setSelected] = useWorkspacePreference(
+    projectId,
+    "memory-source",
+  );
+  const [query, setQuery] = useState("");
+  const [kind, setKind] = useWorkspacePreference(projectId, "memory-type");
   const previous = useRef<{ payload: string; key: string }>();
   const sources = useQuery({
     queryKey: [url],
     queryFn: ({ signal }) => listAll(sourceSchema, url, signal),
   });
-  const source =
-    sources.data?.find(({ id }) => id === selected) ?? sources.data?.[0];
+  const visible =
+    sources.data?.filter(
+      (item) =>
+        (!kind || item.sourceType === kind) &&
+        item.latestVersion.title
+          .toLowerCase()
+          .includes(query.trim().toLowerCase()),
+    ) ?? [];
+  const source = visible.find(({ id }) => id === selected) ?? visible[0];
   const create = useMutation({
     mutationFn: (data: { title: string; text: string }) => {
       if (!data.title || !data.text || Array.from(data.text).length > 200000) {
@@ -75,6 +94,8 @@ function ProjectMemory({ projectId }: { projectId: string }) {
         ...(current ?? []).filter(({ id }) => id !== created.id),
       ]);
       setSelected(created.id);
+      setKind("");
+      setQuery("");
       void client.invalidateQueries({ queryKey: [url] });
     },
   });
@@ -108,28 +129,69 @@ function ProjectMemory({ projectId }: { projectId: string }) {
           </p>
         )}
         {sources.data?.length === 0 && <p>No project sources yet.</p>}
-        {source && (
-          <>
+        {Boolean(sources.data?.length) && (
+          <div className="workspace-actions">
             <label>
-              Source
+              Search sources{" "}
+              <input
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+              />
+            </label>
+            <label>
+              Source type{" "}
               <select
-                value={source.id}
-                onChange={(event) => setSelected(event.target.value)}
+                value={kind}
+                onChange={(event) => setKind(event.target.value)}
               >
-                {sources.data?.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.latestVersion.title}
+                <option value="">All sources</option>
+                {Object.entries(sourceTypes).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
                   </option>
                 ))}
               </select>
             </label>
+          </div>
+        )}
+        {Boolean(sources.data?.length) && !visible.length && (
+          <p>No sources match these filters.</p>
+        )}
+        {source && (
+          <div className="workspace-split">
+            <ul
+              className="workspace-resource-list"
+              aria-label="Knowledge sources"
+            >
+              {visible.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    aria-pressed={source.id === item.id}
+                    onClick={() => setSelected(item.id)}
+                  >
+                    <strong>{item.latestVersion.title}</strong>
+                    <small>
+                      {item.sourceType
+                        ? `${sourceTypes[item.sourceType]} · `
+                        : ""}
+                      {status[
+                        item.latestVersion.indexStatus as keyof typeof status
+                      ] ?? item.latestVersion.indexStatus}
+                    </small>
+                  </button>
+                </li>
+              ))}
+            </ul>
             <SourceVersions
               key={source.id}
               project={project}
               url={url + "/" + source.id + "/versions"}
               latest={source.latestVersion.id}
             />
-          </>
+          </div>
         )}
         {!archived && (
           <form onSubmit={submit}>

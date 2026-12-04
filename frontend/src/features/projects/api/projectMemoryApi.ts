@@ -26,6 +26,9 @@ export const messageSchema = z.object({
 });
 export const sourceSchema = z.object({
   id: z.string().uuid(),
+  sourceType: z
+    .enum(["specification", "task", "decision", "manual"])
+    .optional(),
   latestVersion: z.object({
     id: z.string().uuid(),
     title: z.string(),

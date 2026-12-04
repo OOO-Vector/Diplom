@@ -1,12 +1,24 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
+import { useAccount } from "../features/account/useAccount";
+import {
+  DAY_MS as dayMs,
+  dayString as date,
+} from "../features/projects/model/analyticsRange";
+import { useAnalyticsRange } from "../features/projects/model/useAnalyticsRange";
 import { useProjectAnalytics } from "../features/projects/model/projectAnalytics";
+import { DateRangePicker } from "../features/projects/ui/DateRangePicker";
 import "./ProjectAnalyticsPage.css";
 
-const dayMs = 86_400_000;
-const date = (time: number) => new Date(time).toISOString().slice(0, 10);
 const ratio = (value: number | null) =>
   value === null ? "N/A" : (value * 100).toFixed(1) + "%";
+const dailyOutcomes = [
+  "completed",
+  "failed",
+  "accepted",
+  "modified",
+  "rejected",
+] as const;
 
 function Measurement({
   label,
@@ -37,15 +49,9 @@ function Measurement({
 
 export default function ProjectAnalyticsPage() {
   const { projectId = "" } = useParams();
-  const [range, setRange] = useState(() => {
-    const now = Date.now();
-    return { start: date(now - 29 * dayMs), end: date(now) };
-  });
-  const [selected, setSelected] = useState(range);
+  const account = useAccount();
+  const { selected, apply } = useAnalyticsRange(account?.id, projectId);
   const [retry, setRetry] = useState(0);
-  const from = Date.parse(range.start);
-  const to = Date.parse(range.end) + dayMs;
-  const valid = to > from && to - from <= 366 * dayMs;
   const state = useProjectAnalytics(
     projectId,
     new Date(selected.start).toISOString(),
@@ -56,6 +62,9 @@ export default function ProjectAnalyticsPage() {
   const operations = data?.operationTotals;
   const reviews = data?.finalReviews;
   const daily = new Map(data?.daily.map((bucket) => [bucket.day, bucket]));
+  const maxima = dailyOutcomes.map((key) =>
+    (data?.daily ?? []).reduce((max, bucket) => Math.max(max, bucket[key]), 1),
+  );
   const days = data
     ? Array.from(
         {
@@ -68,41 +77,17 @@ export default function ProjectAnalyticsPage() {
 
   return (
     <section className="project-analytics">
-      <h1>Real-time analytics</h1>
+      <header className="analytics-heading">
+        <h1>Real-time analytics</h1>
+        <p>AI operations and human reviews for this project.</p>
+      </header>
       <div className="project-analytics__scroll">
-        <form
-          className="analytics-range"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (valid) setSelected(range);
-          }}
+        <DateRangePicker value={selected} onChange={apply} />
+        <p
+          role="status"
+          className="analytics-connection"
+          data-status={state.status}
         >
-          <label>
-            From (UTC)
-            <input
-              type="date"
-              required
-              value={range.start}
-              onChange={(event) =>
-                setRange({ ...range, start: event.target.value })
-              }
-            />
-          </label>
-          <label>
-            Through (UTC)
-            <input
-              type="date"
-              required
-              value={range.end}
-              onChange={(event) =>
-                setRange({ ...range, end: event.target.value })
-              }
-            />
-          </label>
-          <button disabled={!valid}>Apply range</button>
-          {!valid && <span role="alert">Select a range of 1–366 days.</span>}
-        </form>
-        <p role="status">
           {
             {
               loading: "Loading analytics…",
@@ -116,7 +101,10 @@ export default function ProjectAnalyticsPage() {
           }
         </p>
         {state.status === "disconnected" && !data && (
-          <button onClick={() => setRetry((value) => value + 1)}>
+          <button
+            className="button button--secondary"
+            onClick={() => setRetry((value) => value + 1)}
+          >
             Retry now
           </button>
         )}
@@ -134,10 +122,20 @@ export default function ProjectAnalyticsPage() {
               <p>No AI operations or final reviews in this range.</p>
             )}
             <h2>AI operations ({operations.denominator})</h2>
-            <p>
-              {operations.completed} completed · {operations.failed} failed ·{" "}
-              {ratio(operations.successRate)} succeeded
-            </p>
+            <dl className="project-analytics__metrics analytics-totals">
+              <div>
+                <dt>Completed</dt>
+                <dd>{operations.completed}</dd>
+              </div>
+              <div>
+                <dt>Failed</dt>
+                <dd>{operations.failed}</dd>
+              </div>
+              <div>
+                <dt>Success rate</dt>
+                <dd>{ratio(operations.successRate)}</dd>
+              </div>
+            </dl>
             <dl className="project-analytics__metrics">
               <Measurement
                 label="Mean duration"
@@ -237,29 +235,23 @@ export default function ProjectAnalyticsPage() {
                   {days.map((day) => (
                     <tr key={day}>
                       <th scope="row">{day}</th>
-                      {(
-                        [
-                          "completed",
-                          "failed",
-                          "accepted",
-                          "modified",
-                          "rejected",
-                        ] as const
-                      ).map((key) => {
-                        const value = daily.get(day)?.[key] ?? 0;
-                        const max = Math.max(
-                          1,
-                          ...data.daily.map((bucket) => bucket[key]),
-                        );
+                      {dailyOutcomes.map((key, index) => {
+                        const value = daily.get(day)?.[key];
                         return (
                           <td key={key}>
-                            <meter
-                              min={0}
-                              max={max}
-                              value={value}
-                              aria-label={key}
-                            />{" "}
-                            {value}
+                            {value === undefined ? (
+                              "—"
+                            ) : (
+                              <>
+                                <meter
+                                  min={0}
+                                  max={maxima[index]}
+                                  value={value}
+                                  aria-label={key}
+                                />{" "}
+                                {value}
+                              </>
+                            )}
                           </td>
                         );
                       })}

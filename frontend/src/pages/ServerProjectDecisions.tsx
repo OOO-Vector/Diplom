@@ -21,6 +21,7 @@ const decisionSchema = z.object({
   title: z.string(),
   decisionKey: z.string(),
   revision: z.number().int().positive(),
+  currentApprovedVersionId: z.string().uuid().nullish(),
   latestVersionId: z.string().uuid().nullable(),
 });
 const versionSchema = z.object({
@@ -233,41 +234,51 @@ export default function ServerProjectDecisions({
           <p>No server decisions are available to check.</p>
         )}
         {selected && (
-          <>
-            <label>
-              Decision{" "}
-              <select
-                value={selected.id}
-                onChange={(event) =>
-                  setParams({ decision: event.target.value })
-                }
-              >
-                {decisions.data?.map((decision) => (
-                  <option key={decision.id} value={decision.id}>
-                    {decision.decisionKey} · {decision.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {!archived && (
-              <p>
-                <Link to={url + "/" + selected.id + "/revise"}>
-                  New version
-                </Link>
-              </p>
-            )}
-            {selected.latestVersionId ? (
-              <DecisionVersions
-                key={selected.id}
-                projectId={projectId}
-                decisionId={selected.id}
-                latest={selected.latestVersionId}
-                revision={selected.revision}
-              />
-            ) : (
-              <p>No recorded versions.</p>
-            )}
-          </>
+          <div className="workspace-split">
+            <ul
+              className="workspace-resource-list"
+              aria-label="Architectural decisions"
+            >
+              {decisions.data?.map((decision) => (
+                <li key={decision.id}>
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    aria-pressed={selected.id === decision.id}
+                    onClick={() => setParams({ decision: decision.id })}
+                  >
+                    <strong>{decision.title}</strong>
+                    <small>
+                      {decision.decisionKey}
+                      {decision.currentApprovedVersionId
+                        ? " · Has approved version"
+                        : ""}
+                    </small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="release-panel">
+              {!archived && (
+                <p>
+                  <Link to={url + "/" + selected.id + "/revise"}>
+                    New version
+                  </Link>
+                </p>
+              )}
+              {selected.latestVersionId ? (
+                <DecisionVersions
+                  key={selected.id}
+                  projectId={projectId}
+                  decisionId={selected.id}
+                  latest={selected.latestVersionId}
+                  revision={selected.revision}
+                />
+              ) : (
+                <p>No recorded versions.</p>
+              )}
+            </div>
+          </div>
         )}
       </div>
     </section>
@@ -438,7 +449,7 @@ function ConflictChecks({
       )}
       {checks.data?.map((check) => (
         <details key={check.id} open={check.id === checks.data?.[0]?.id}>
-          <summary>
+          <summary data-result={check.result}>
             {results[check.result]} · {check.freshness} ·{" "}
             {new Date(check.checkedAt).toLocaleString()}
           </summary>
@@ -468,6 +479,24 @@ function ConflictChecks({
                   {" · "}Model {item.modelVersion} · Features{" "}
                   {item.featureSchemaVersion}
                 </p>
+                {item.score !== null && (
+                  <div
+                    className="conflict-scale"
+                    aria-label={`Uncalibrated score ${item.score.toFixed(3)}, threshold ${item.threshold}`}
+                    role="img"
+                  >
+                    <meter
+                      min={0}
+                      max={1}
+                      value={item.score}
+                      aria-hidden="true"
+                    />
+                    <span
+                      style={{ insetInlineStart: `${item.threshold * 100}%` }}
+                      aria-hidden="true"
+                    />
+                  </div>
+                )}
                 <MemoryCitation
                   projectId={projectId}
                   citation={item.citation}
