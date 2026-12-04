@@ -139,3 +139,55 @@ it("permits Member read access to GitHub while hiding connection writes and unsa
   expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
   expect(screen.queryByLabelText("Installation ID")).toBeNull();
 });
+
+it("recovers a failed specification version using its existing indexing endpoint", async () => {
+  const operationId = "00000000-0000-4000-8000-000000000004";
+  const retryId = "00000000-0000-4000-8000-000000000005";
+  const version = {
+    id: versionId,
+    version: 1,
+    title: "Existing specification",
+    indexStatus: "failed",
+    indexOperationId: operationId,
+  };
+  const path = project + "/knowledge-sources/" + sourceId + "/versions";
+  const request = vi
+    .spyOn(authSession, "request")
+    .mockImplementation(async (schema, config) => {
+      if (config.method === "POST") {
+        expect(config.url).toBe(
+          path + "/" + versionId + "/indexing-operations",
+        );
+        expect(config.headers?.["Idempotency-Key"]).toBeTruthy();
+        return schema.parse({ id: retryId, status: "queued", stage: "queued" });
+      }
+      if (config.url.endsWith("/knowledge-sources"))
+        return schema.parse({
+          items: [{ id: sourceId, latestVersion: version }],
+          totalPages: 1,
+        });
+      if (config.url === path)
+        return schema.parse({ items: [version], totalPages: 1 });
+      if (config.url === path + "/" + versionId)
+        return schema.parse({ version, text: "Existing stored source" });
+      if (config.url.endsWith(operationId))
+        return schema.parse({
+          id: operationId,
+          status: "failed",
+          stage: "failed",
+          error: {
+            code: "PROVIDER_REJECTED",
+            message: "Provider rejected indexing.",
+            retryable: false,
+          },
+        });
+      return schema.parse({ id: retryId, status: "queued", stage: "queued" });
+    });
+  open("memory", <ProjectMemoryPage />, true);
+  await screen.findByText(/Provider rejected indexing/);
+  fireEvent.click(screen.getByRole("button", { name: "Retry indexing" }));
+  await screen.findByText(/Index operation queued/);
+  expect(
+    request.mock.calls.filter(([, config]) => config.method === "POST"),
+  ).toHaveLength(1);
+});

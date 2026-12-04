@@ -405,7 +405,7 @@ function ServerBacklogEditor({
               : edit.variables?.path === "/reviews"
                 ? graph.status === "approved"
                   ? "Backlog approved."
-                  : "Review saved."
+                  : "Backlog rejected."
                 : edit.variables?.path === "/dependencies"
                   ? "Dependencies saved."
                   : edit.variables?.method === "DELETE"
