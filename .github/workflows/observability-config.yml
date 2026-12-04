@@ -50,6 +50,8 @@ jobs:
       - name: Build backend jar
         working-directory: backend
         run: bash ./gradlew bootJar --console=plain
+      - name: Build the non-root backend release image locally
+        run: docker build --tag teamai-backend:verification backend
       - uses: actions/cache@v4
         with:
           path: ml/local/nli-cache

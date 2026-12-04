@@ -48,4 +48,4 @@ jobs:
             backend/build/reports/contracts/
             backend/build/reports/sql-integrity/
           if-no-files-found: warn
-          retention-days: 14
+          retention-days: 45
