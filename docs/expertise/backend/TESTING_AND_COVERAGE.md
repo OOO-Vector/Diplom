@@ -1,5 +1,11 @@
 # Testing, contracts and coverage
 
+## Final submission verification correction
+
+The newer recovered [run 47337821948](https://github.com/OOO-Vector/Diplom/actions/runs/47337821948) tested synthetic PR merge `d51e3e6ff6e770570bedce635c37d06b3dffba62` for head `c530b01ffd15b743508ca8c65deccc9e0d5dae96`. Its XML confirms 217 main tests (137 PostgreSQL integration, 80 other JVM checks), 51 schema checks and 7 security spike checks: **275**, zero failures/errors/skips. Business LINE is **3,776/4,120 = 91.65%**, whole backend 4,043/4,404 = 91.80%. These are historical mixed-main-suite measurements, not unit-only coverage. The strict >=70% unit-only criterion remains unverified. Relevant backend/API trees match deployed baseline `9fd7a02`; no new Gradle execution is claimed. See [exact provenance and retained counters](submission/evidence/VERIFICATION.md).
+
+## Reproduction and scope
+
 Run the complete backend verification from `backend/` with Java 21, Node.js 24 and Docker Linux containers.
 
 ~~~powershell
@@ -20,9 +26,9 @@ The independent unit-only suite passed 60 cases and measured 12.01% business lin
 
 [CI workflow and evidence](CI_CD.md) · [Verification status and blockers](SUBMISSION_CHECKLIST.md)
 
-## Executed on 4 December 2026
+## Earlier historical run on 4 December 2026
 
-GitHub Actions checked PR head `75d1adf1348aa7d5a25961bbee23fb2ef7d9a81d` against `develop` using Ubuntu 24.04, Temurin 21, Node.js 24 and Docker/Testcontainers. `clean check bootJar` passed. The previous runner attempt received HTTP 429 from Maven Central while resolving Gradle plugins. Retrying on GitHub Actions completed the suite. The Windows attempt encountered a native memory allocation failure and did not provide verification evidence. [Workflow and checkout revision](https://github.com/OOO-Vector/Diplom/actions/runs/47220715142) · [JUnit, OpenAPI and JaCoCo XML/HTML](https://github.com/OOO-Vector/Diplom/actions/runs/47220715142/artifacts/15780978251)
+GitHub Actions ran the PR for head `75d1adf1348aa7d5a25961bbee23fb2ef7d9a81d` against `develop` (the head is not necessarily the synthetic merge checkout) using Ubuntu 24.04, Temurin 21, Node.js 24 and Docker/Testcontainers. `clean check bootJar` passed. The previous runner attempt received HTTP 429 from Maven Central while resolving Gradle plugins. Retrying on GitHub Actions completed the suite. The Windows attempt encountered a native memory allocation failure and did not provide verification evidence. [Workflow and checkout revision](https://github.com/OOO-Vector/Diplom/actions/runs/47220715142) · [JUnit, OpenAPI and JaCoCo XML/HTML](https://github.com/OOO-Vector/Diplom/actions/runs/47220715142/artifacts/15780978251)
 
 | Suite | Passed |
 | --- | ---: |
