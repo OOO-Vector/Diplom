@@ -1,0 +1,58 @@
+name: Production container verification
+on:
+  pull_request:
+    branches: [develop]
+  push:
+    branches: [feat/containerization-expertise]
+  workflow_call:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/cache@v4
+        with:
+          path: ml/local/nli-cache
+          key: nli-fa2804872c3b4bd748f38c0185cc85775361e735-linux-amd64
+      - name: Build deployment images
+        run: |
+          (cd backend && bash ./gradlew bootJar --console=plain)
+          docker build -t teamai/backend:verify backend
+          git archive HEAD frontend | tar -xf - -C "$RUNNER_TEMP"
+          cp deployment/Caddyfile "$RUNNER_TEMP/frontend/"
+          docker build -f deployment/frontend.Dockerfile -t teamai/edge:verify "$RUNNER_TEMP/frontend"
+          docker build -f database/Dockerfile.release -t teamai/postgres:verify database
+          mkdir -p ml/local/nli-cache
+          docker build --target base -t team-ai-ml-base:exp15 ml
+          docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" team-ai-ml-base:exp15 python prefetch_nli.py
+          docker build --target runtime -t team-ai-ml:exp15 ml
+      - name: Verify isolated production stack
+        run: |
+          bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/core"
+          bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/observability" observability
+      - name: Scan built images
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/deployment-evidence"
+          for image in teamai/backend:verify teamai/edge:verify teamai/postgres:verify team-ai-ml:exp15; do
+            if ! docker image inspect "$image" >/dev/null 2>&1; then continue; fi
+            report="${image##*/}"
+            report="${report//:/-}"
+            docker save "$image" -o "$RUNNER_TEMP/image.tar"
+            docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 image --input /scan/image.tar --scanners vuln --timeout 5m --format json > "$RUNNER_TEMP/deployment-evidence/$report.json"
+            rm "$RUNNER_TEMP/image.tar"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-container-evidence
+          path: ${{ runner.temp }}/deployment-evidence

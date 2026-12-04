@@ -5,6 +5,11 @@ on:
     branches: [develop]
     paths: ['observability/**', 'compose*.yaml', 'backend/**', 'ml/**', '.github/workflows/observability-config.yml']
   workflow_dispatch:
+    inputs:
+      verify_production:
+        description: Run the isolated production container suite
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -74,3 +79,7 @@ jobs:
             ml/local/backend-expertise-ci/smoke-result.json
             ml/local/backend-expertise-ci/smoke-diagnostic.json
             ml/local/backend-expertise-ci/performance-*.json
+
+  production:
+    if: github.event_name == 'workflow_dispatch' && inputs.verify_production
+    uses: ./.github/workflows/containerization.yml

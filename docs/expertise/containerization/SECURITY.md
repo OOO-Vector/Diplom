@@ -1,0 +1,28 @@
+# Release security
+
+Use reviewed immutable images, exact HTTPS Origin, protected JWT files and the PostgreSQL application role. Caddy proxies only the documented API prefix and blocks Actuator. PostgreSQL and inference have no host port. Use protected files for private keys and never pass provider secrets to the frontend build. Rotate JWT, provider and database credentials in a coordinated maintenance window, updating both service configuration and database roles before resuming traffic.
+
+[Backend audit](../backend/SECURITY_AUDIT.md) records unresolved OS findings. The production workflow scans the newly built images. Review the attached reports and obtain a release security decision before external exposure. No hosting or GHCR authorization is inferred from this package.
+
+## Built-image scan results
+
+Trivy 0.74.0 scanned image archives from revision `b01aca4ea5fea38a2218735672e4de612d9f2c86`. Counts are scanner matches across package and binary targets.
+
+| Image | Critical | High |
+| --- | ---: | ---: |
+| Backend | 0 | 0 |
+| Frontend and Caddy | 0 | 9 |
+| PostgreSQL | 4 | 125 |
+| ML | 2 | 35 |
+
+Critical IDs in PostgreSQL are CVE-2023-45853, CVE-2025-68121, CVE-2025-7458 and CVE-2026-6653. The ML scan reports CVE-2023-45853 and CVE-2025-7458. Full-image counts differ from the earlier base-layer scans because the release scans include additional targets. Resolve these findings using compatible patched images or obtain a documented applicability and release decision. [Full reports](https://github.com/OOO-Vector/Diplom/actions/runs/47240348305/artifacts/15790278404)
+
+## Advisory disposition and compatible update
+
+The PostgreSQL 16 plus pgvector 0.8.7 release base and Python 3.13 ML release base are pinned to Debian Trixie images. Trixie has the SQLite fix for CVE-2025-7458 and the zlib package fix for CVE-2023-45853. Debian also states that the flagged Bookworm zlib source does not build the affected MiniZip component and ships a separately corrected MiniZip package. No scan exceptions were added. [SQLite tracker](https://security-tracker.debian.org/tracker/CVE-2025-7458) · [MiniZip tracker](https://security-tracker.debian.org/tracker/CVE-2023-45853)
+
+CVE-2026-6653 remains a libxml2 issue in both Bookworm and Trixie. PostgreSQL XML parsing is relevant where a database client can supply XML input. Restrict database access to scoped roles and review XML usage. The underlying package finding remains open. Use a logical backup and independent restore for a Bookworm-to-Trixie database migration, and validate collation-dependent indexes before production cutover. [libxml2 tracker](https://security-tracker.debian.org/tracker/CVE-2026-6653)
+
+CVE-2025-68121 affects Go crypto/tls session resumption. The previous scan reported it against the Go standard library version embedded in gosu. The official gosu 1.20 release still uses Go 1.24.6. Its privilege-switching entry point does not initiate TLS sessions, which limits applicability to that binary. Retain the finding and require release sign-off or a supported rebuild with a fixed Go version. [Go advisory](https://pkg.go.dev/vuln/GO-2026-4337) · [gosu release](https://github.com/tianon/gosu/releases/tag/1.20)
+
+The Trixie trial removed the original SQLite and zlib Critical findings from both release images. The scanner reported no Critical for ML and two for PostgreSQL (libxml2 and the Go version embedded in gosu). High counts increased to 59 and 155 respectively before targeted OS updates. The updated Dockerfiles install available Kerberos, zlib and zstd package updates without changing the model or the dependency lock. These changes do not clear unrelated Go, Python or Alpine findings. [Trixie trial inventory](https://github.com/OOO-Vector/Diplom/actions/runs/47242123483/artifacts/15792556000)
