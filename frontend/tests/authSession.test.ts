@@ -1,4 +1,4 @@
-﻿import {
+import {
   AxiosError,
   AxiosHeaders,
   type InternalAxiosRequestConfig,
@@ -69,6 +69,31 @@ describe("auth session", () => {
     };
     return { api, store: createAuthSession(api) };
   }
+
+  it("aborts pending private reads when another tab changes the session", async () => {
+    const { api } = fixture();
+    const broadcast = vi.fn();
+    const store = createAuthSession(api, undefined, broadcast);
+    await store.login(creds);
+    expect(broadcast).toHaveBeenCalledWith(false);
+
+    let signal: AbortSignal | undefined;
+    httpClient.defaults.adapter = (config) =>
+      new Promise((resolve) => {
+        signal = config.signal as AbortSignal;
+        signal.addEventListener("abort", () =>
+          resolve(response(config, 200, "previous account")),
+        );
+      });
+    const read = store.request(z.string(), { url: "/projects" });
+    const rejected = expect(read).rejects.toBeInstanceOf(ApiError);
+    expect(signal?.aborted).toBe(false);
+    store.invalidateOtherTab(true);
+    await rejected;
+    expect(signal?.aborted).toBe(true);
+    expect(store.snapshot().status).toBe("guest");
+    expect(broadcast).toHaveBeenCalledTimes(1);
+  });
 
   it("restores once at startup and clears memory on expiration and failed refresh", async () => {
     const { api, store } = fixture();

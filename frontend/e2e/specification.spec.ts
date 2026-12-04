@@ -4,7 +4,7 @@ import { expect, test } from "@playwright/test";
 test("registers, creates a project and keeps the latest specification after reload", async ({
   page,
   context,
-}) => {
+}, testInfo) => {
   const email = `playwright-${randomUUID()}@example.test`;
   const password = "playwright fixture password";
   await page.goto("/");
@@ -55,6 +55,11 @@ test("registers, creates a project and keeps the latest specification after relo
   if (secondTab) {
     await secondTab.goto(page.url());
     await expect(secondTab.getByText("Loaded file: requirements-v2.txt")).toBeVisible();
+    await secondTab.goto(new URL(page.url()).pathname.replace(/\/tasks$/, "/analytics"));
+    await expect(secondTab.getByText(/Live updates connected/)).toBeVisible();
+    await secondTab.reload();
+    await expect(secondTab.getByText(/Live updates connected/)).toBeVisible();
+    await secondTab.screenshot({ path: testInfo.outputPath("analytics-connected.png") });
   }
   await page.getByRole("link", { name: "Profile" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
