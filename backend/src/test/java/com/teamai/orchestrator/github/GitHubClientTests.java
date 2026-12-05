@@ -1,9 +1,16 @@
 package com.teamai.orchestrator.github;
 
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.net.URI;
@@ -29,6 +36,7 @@ import static org.mockito.Mockito.*;
 
 class GitHubClientTests {
     private static final Instant NOW = Instant.parse("2026-01-03T10:00:00Z");
+    private static final String STATELESS_TOKEN = "ghs_73_eyJhbGciOiJSUzI1NiJ9.eyJpYXQiOjE3Njc0MzQ0MDB9.fixture_signature";
     private static final String ISSUE = """
             {"id":401,"number":25,"html_url":"https://github.com/campus/reserve/issues/25",
              "state":"open","updated_at":"2026-01-03T10:00:00Z"}
@@ -57,15 +65,13 @@ class GitHubClientTests {
         }
     }
 
-    @Test void oauthVerifiesAdminInstallationRepositoryAndIssuesWithoutCreating() {
-        reply(200, "{\"access_token\":\"fixture_user\"}");
-        reply(200, "{\"id\":12}");
-        reply(200, "{\"installations\":[{\"id\":60}]}");
-        reply(200, "{\"repositories\":[{\"id\":55,\"permissions\":{\"admin\":true}}]}");
-        reply(200, """
-                {"id":60,"app_id":73,"suspended_at":null,"permissions":{"issues":"write","metadata":"read"}}
-                """);
-        reply(201, "{\"token\":\"fixture_installation\"}");
+    @ParameterizedTest
+    @ValueSource(strings = {"ghs_fixture_legacy_installation_token", STATELESS_TOKEN})
+    void oauthVerifiesAdminInstallationRepositoryAndIssuesWithoutCreating(String installationToken) {
+        userAuthorization("true");
+        appInstallation();
+        reply(201, json.writeValueAsString(Map.of("token",installationToken,"expires_at","2026-01-03T11:00:00Z",
+                "permissions",Map.of("issues","write","metadata","read"))));
         listed("campus", "reserve");
         reply(200, "{\"id\":55,\"has_issues\":true}");
         reply(200, "[]");
@@ -81,16 +87,110 @@ class GitHubClientTests {
         var claims = json.readTree(java.util.Base64.getUrlDecoder().decode(signedJwt.split("\\.")[1]));
         assertThat(claims.path("iss").asString()).isEqualTo("73");
         assertThat(claims.path("exp").asLong()).isEqualTo(NOW.getEpochSecond() + 480);
-        assertThat(requests.getLast().headers().firstValue("Authorization")).contains("Bearer fixture_installation");
+        assertThat(requests.subList(1,4)).allSatisfy(request ->
+                assertThat(request.headers().firstValue("Authorization")).contains("Bearer fixture_user"));
+        assertThat(requests.subList(6,9)).allSatisfy(request ->
+                assertThat(request.headers().firstValue("Authorization")).contains("Bearer "+installationToken));
     }
 
-    @Test void oauthWithoutRepositoryAdminNeverMintsInstallationToken() {
-        reply(200, "{\"access_token\":\"fixture_user\"}");
-        reply(200, "{\"id\":12}");
-        reply(200, "{\"installations\":[{\"id\":60}]}");
-        reply(200, "{\"repositories\":[{\"id\":55,\"permissions\":{\"admin\":false}}]}");
+    @ParameterizedTest
+    @ValueSource(strings = {"false", "\"true\"", "1", "null"})
+    void oauthWithoutRepositoryAdminNeverMintsInstallationToken(String admin) {
+        userAuthorization(admin);
         assertReason(FORBIDDEN, () -> client.verify("code", "verifier", 60, 55));
         assertThat(requests).hasSize(4);
+    }
+
+    @Test void logsSafeStageAndCorrelationWhenMintedTokenFailsValidation() {
+        userAuthorization("true");
+        appInstallation();
+        reply(201, "{\"token\":\"secret-response-value with whitespace\"}");
+        assertDiagnostic(INVALID_RESPONSE, "INSTALLATION_TOKEN", 201, "INVALID_TOKEN");
+        assertThat(requests).hasSize(6);
+    }
+
+    @Test void logsUpstreamStatusWithoutLoggingTheErrorResponse() {
+        userAuthorization("true");
+        reply(503, "{\"message\":\"secret-response-value\"}");
+        assertDiagnostic(UNAVAILABLE, "APP_INSTALLATION", 503, null);
+        assertThat(requests).hasSize(5);
+    }
+
+    @Test void timeoutOnALaterPageDoesNotInheritThePreviousHttpStatus() {
+        reply(200, "{\"access_token\":\"fixture_user\"}");
+        reply(200, "{\"id\":12}");
+        var envelope = json.createObjectNode();
+        var page = envelope.putArray("installations");
+        for (int id = 100; id < 200; id++) page.addObject().put("id", id);
+        reply(200, envelope.toString());
+        doAnswer(call -> {
+            requests.add(call.getArgument(0));
+            if (!replies.isEmpty()) return CompletableFuture.completedFuture(replies.remove());
+            return CompletableFuture.failedFuture(new java.net.http.HttpTimeoutException("secret-response-value"));
+        }).when(transport).sendAsync(any(), any(HttpResponse.BodyHandler.class));
+
+        assertDiagnostic(UNAVAILABLE, "USER_INSTALLATIONS", null, "DEADLINE_EXCEEDED");
+        assertThat(requests.getLast().uri().getQuery()).contains("page=2");
+    }
+
+    @Test void usesOnlyTheDocumentedTokenFieldForEachCredential() {
+        reply(200, "{\"token\":\"fixture_installation\"}");
+        assertReason(INVALID_RESPONSE, () -> client.verify("code", "verifier", 60, 55));
+        userAuthorization("true");
+        appInstallation();
+        reply(201, "{\"access_token\":\"fixture_user\"}");
+        assertReason(INVALID_RESPONSE, () -> client.verify("code", "verifier", 60, 55));
+    }
+
+    private void assertDiagnostic(GitHubClient.Reason reason, String stage, Integer status, String detail) {
+        var logger = (Logger) LoggerFactory.getLogger(GitHubClient.class);
+        Level previous = logger.getLevel();
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        logger.setLevel(Level.DEBUG);
+        try (var ignored = MDC.putCloseable("correlationId", "a6fa855c-51f7-4e15-9011-77e2c34e39d3")) {
+            assertReason(reason, () -> client.verify("test-oauth-code", "test-pkce-verifier", 60, 55));
+            assertThat(appender.list.getFirst().getMessage()).isEqualTo("github.repository_verification");
+            var event = appender.list.getLast();
+            assertThat(event.getLevel()).isEqualTo(Level.WARN);
+            assertThat(event.getMDCPropertyMap()).containsEntry("correlationId", "a6fa855c-51f7-4e15-9011-77e2c34e39d3");
+            var fields = new java.util.HashMap<String,Object>();
+            event.getKeyValuePairs().forEach(pair -> fields.put(pair.key, pair.value));
+            assertThat(fields).containsEntry("failureReason", reason).containsEntry("verificationOutcome", "failed");
+            if (status == null) assertThat(fields).doesNotContainKey("upstreamStatus");
+            else assertThat(fields).containsEntry("upstreamStatus", status);
+            assertThat(fields.get("verificationStage").toString()).isEqualTo(stage);
+            assertThat((Long) fields.get("durationMs")).isGreaterThanOrEqualTo(0);
+            if (detail == null) assertThat(fields).doesNotContainKey("failureDetail");
+            else assertThat(fields.get("failureDetail").toString()).isEqualTo(detail);
+            assertThat(appender.list).allSatisfy(entry -> {
+                assertThat(entry.getThrowableProxy()).isNull();
+                assertThat(entry.getFormattedMessage() + entry.getKeyValuePairs()).doesNotContain(
+                        "secret-response-value", "fixture_user", "test-oauth-code", "test-pkce-verifier");
+            });
+        } finally {
+            logger.setLevel(previous);
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+    }
+
+    private void userAuthorization(String admin) {
+        reply(200, "{\"access_token\":\"fixture_user\",\"token_type\":\"bearer\",\"scope\":\"\"}");
+        reply(200, "{\"id\":12,\"login\":\"reviewer\"}");
+        reply(200, "{\"total_count\":1,\"installations\":[{\"id\":60,\"app_id\":73}]}");
+        reply(200, """
+                {"total_count":1,"repositories":[{"id":55,"name":"reserve",
+                "permissions":{"admin":%s,"maintain":true,"push":true,"triage":true,"pull":true}}]}
+                """.formatted(admin));
+    }
+
+    private void appInstallation() {
+        reply(200, """
+                {"id":60,"app_id":73,"suspended_at":null,"repository_selection":"selected",
+                 "permissions":{"issues":"write","metadata":"read"}}
+                """);
     }
 
     @Test void repositoryBindingRejectsResponseFromDifferentIdAndUnsafePath() {

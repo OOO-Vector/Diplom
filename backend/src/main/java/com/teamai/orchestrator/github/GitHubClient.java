@@ -1,5 +1,6 @@
 package com.teamai.orchestrator.github;
 
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.JsonNode;
@@ -11,6 +12,7 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.net.http.HttpTimeoutException;
 import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -30,24 +32,80 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Flow;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 @Component
 class GitHubClient {
+    private static final org.slf4j.Logger LOG = LoggerFactory.getLogger(GitHubClient.class);
     static final int PAGE_LIMIT = 10;
     static final Duration REQUEST_LIMIT = Duration.ofSeconds(5);
     static final String VERSION = "2026-03-10";
 
     enum Reason { AUTHORIZATION, FORBIDDEN, NOT_FOUND, RATE_LIMITED, REJECTED, UNAVAILABLE, INVALID_RESPONSE }
+    private enum Detail {
+        NOT_CONFIGURED, OAUTH_REJECTED, INSTALLATION_NOT_LISTED, REPOSITORY_NOT_LISTED,
+        REPOSITORY_ADMIN_REQUIRED, INSTALLATION_IDENTITY_MISMATCH, INSTALLATION_SUSPENDED,
+        INSTALLATION_PERMISSIONS_INSUFFICIENT, REPOSITORY_NOT_USABLE,
+        INVALID_TOKEN, JWT_SIGNING_FAILED, DEADLINE_EXCEEDED, INTERRUPTED, TRANSPORT_ERROR
+    }
+
+    private enum Stage {
+        CONFIGURATION, OAUTH_EXCHANGE, USER_IDENTITY, USER_INSTALLATIONS, USER_REPOSITORY_AUTHORITY,
+        APP_JWT, APP_INSTALLATION, INSTALLATION_TOKEN, INSTALLATION_REPOSITORIES, REPOSITORY_METADATA, ISSUES_ACCESS
+    }
+
     static final class Failure extends RuntimeException {
         final Reason reason;
-        Failure(Reason reason) { super("GitHub request failed"); this.reason = reason; }
+        private final Detail detail;
+        Failure(Reason reason) { this(reason, null); }
+        private Failure(Reason reason, Detail detail) {
+            super("GitHub request failed");
+            this.reason = reason;
+            this.detail = detail;
+        }
         boolean definitiveRejection() {
             return switch (reason) {
                 case AUTHORIZATION, FORBIDDEN, NOT_FOUND, RATE_LIMITED, REJECTED -> true;
                 default -> false;
             };
         }
+    }
+
+    private static final class Verification {
+        private Integer upstreamStatus;
+
+        <T> T check(Stage stage, Supplier<T> action) {
+            upstreamStatus = null;
+            long start = System.nanoTime();
+            try {
+                T value = action.get();
+                log(stage, start, null);
+                return value;
+            } catch (Failure failure) {
+                log(stage, start, failure);
+                throw failure;
+            }
+        }
+
+        private void log(Stage stage, long start, Failure failure) {
+            // RequestTelemetry supplies the request correlation ID via MDC.
+            var event = failure == null ? LOG.atDebug() : LOG.atWarn();
+            event.addKeyValue("verificationStage", stage)
+                    .addKeyValue("durationMs", TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start))
+                    .addKeyValue("verificationOutcome", failure == null ? "verified" : "failed");
+            if (upstreamStatus != null) event.addKeyValue("upstreamStatus", upstreamStatus);
+            if (failure != null) {
+                event.addKeyValue("failureReason", failure.reason);
+                if (failure.detail != null) event.addKeyValue("failureDetail", failure.detail);
+            }
+            event.log("github.repository_verification");
+        }
+    }
+
+    private static <T> T check(Verification verification, Stage stage, Supplier<T> action) {
+        return verification == null ? action.get() : verification.check(stage, action);
     }
 
     record Repository(long id, long installation, String owner, String name) {
@@ -111,54 +169,87 @@ class GitHubClient {
     }
 
     Repository verify(String code, String verifier, long installation, long repository) {
-        requireConfigured();
+        var verification = new Verification();
+        verification.check(Stage.CONFIGURATION, () -> {
+            requireConfigured();
+            return null;
+        });
         long deadline=System.nanoTime()+Duration.ofSeconds(30).toNanos();
-        var token = request(oauth,"/login/oauth/access_token",null,
-                form(Map.of("client_id",clientId,"client_secret",clientSecret,"redirect_uri",redirect,
-                        "code",code,"code_verifier",verifier)),
-                "application/x-www-form-urlencoded",deadline);
-        if (token.has("error")) throw new Failure(Reason.AUTHORIZATION);
-        String userToken = token(token);
-        positive(rest("/user",userToken,null,deadline),"id");
-        var userInstallation = find("/user/installations","installations",userToken,deadline,
-                n -> n.path("id").asLong()==installation);
-        if (userInstallation.isEmpty()) throw new Failure(Reason.FORBIDDEN);
-        var scoped = find("/user/installations/"+installation+"/repositories","repositories",userToken,deadline,
-                n -> n.path("id").asLong()==repository);
-        if (scoped.isEmpty() || !scoped.get().path("permissions").path("admin").asBoolean(false))
-            throw new Failure(Reason.FORBIDDEN);
-        var installationToken = installationToken(installation,repository,deadline);
-        var result=verifyRepository(new Repository(repository,installation,null,null),installationToken,deadline);
-        // A successful collection read verifies Issues access without creating any remote effect.
-        if (!rest(result.path()+"/issues?state=all&per_page=1",installationToken,null,deadline).isArray())
-            throw new Failure(Reason.INVALID_RESPONSE);
+        String userToken = verification.check(Stage.OAUTH_EXCHANGE, () -> {
+            var reply = request(oauth,"/login/oauth/access_token",null,
+                    form(Map.of("client_id",clientId,"client_secret",clientSecret,"redirect_uri",redirect,
+                            "code",code,"code_verifier",verifier)),
+                    "application/x-www-form-urlencoded",deadline,verification);
+            if (reply.has("error")) throw new Failure(Reason.AUTHORIZATION, Detail.OAUTH_REJECTED);
+            return token(reply, "access_token");
+        });
+        verification.check(Stage.USER_IDENTITY, () -> positive(rest("/user",userToken,null,deadline,verification),"id"));
+        verification.check(Stage.USER_INSTALLATIONS, () ->
+                find("/user/installations","installations",userToken,deadline,n -> positive(n,"id")==installation,verification)
+                        .orElseThrow(() -> new Failure(Reason.FORBIDDEN, Detail.INSTALLATION_NOT_LISTED)));
+        verification.check(Stage.USER_REPOSITORY_AUTHORITY, () -> {
+            var scoped = find("/user/installations/"+installation+"/repositories","repositories",userToken,deadline,
+                    n -> positive(n,"id")==repository,verification)
+                    .orElseThrow(() -> new Failure(Reason.FORBIDDEN, Detail.REPOSITORY_NOT_LISTED));
+            var admin = scoped.path("permissions").path("admin");
+            if (!admin.isBoolean() || !admin.asBoolean(false))
+                throw new Failure(Reason.FORBIDDEN, Detail.REPOSITORY_ADMIN_REQUIRED);
+            return scoped;
+        });
+        var installationToken = installationToken(installation,repository,deadline,verification);
+        var result=verifyRepository(new Repository(repository,installation,null,null),installationToken,deadline,verification);
+        verification.check(Stage.ISSUES_ACCESS, () -> {
+            // A successful collection read verifies Issues access without creating any remote effect.
+            var issues = rest(result.path()+"/issues?state=all&per_page=1",installationToken,null,deadline,verification);
+            if (!issues.isArray()) throw new Failure(Reason.INVALID_RESPONSE);
+            return issues;
+        });
         return result;
     }
 
     String installationToken(long installation, long repository, long deadline) {
         requireConfigured();
-        String jwt = appJwt();
-        var found = rest("/app/installations/"+installation,jwt,null,deadline);
-        if (positive(found,"id")!=installation || !Long.toString(positive(found,"app_id")).equals(appId)
-                || !found.has("suspended_at") || !found.path("suspended_at").isNull()
-                || !"write".equals(found.path("permissions").path("issues").asString())
-                || !"read".equals(found.path("permissions").path("metadata").asString()))
-            throw new Failure(Reason.FORBIDDEN);
-        var reply = rest("/app/installations/"+installation+"/access_tokens",jwt,
-                Map.of("repository_ids",List.of(repository),"permissions",Map.of("issues","write")),deadline);
-        return token(reply);
+        return installationToken(installation, repository, deadline, null);
+    }
+
+    private String installationToken(long installation, long repository, long deadline, Verification verification) {
+        String jwt = check(verification, Stage.APP_JWT, this::appJwt);
+        check(verification, Stage.APP_INSTALLATION, () -> {
+            var found = rest("/app/installations/"+installation,jwt,null,deadline,verification);
+            if (positive(found,"id")!=installation || !Long.toString(positive(found,"app_id")).equals(appId))
+                throw new Failure(Reason.FORBIDDEN, Detail.INSTALLATION_IDENTITY_MISMATCH);
+            if (!found.has("suspended_at") || !found.path("suspended_at").isNull())
+                throw new Failure(Reason.FORBIDDEN, Detail.INSTALLATION_SUSPENDED);
+            if (!"write".equals(found.path("permissions").path("issues").asString())
+                    || !"read".equals(found.path("permissions").path("metadata").asString()))
+                throw new Failure(Reason.FORBIDDEN, Detail.INSTALLATION_PERMISSIONS_INSUFFICIENT);
+            return found;
+        });
+        return check(verification, Stage.INSTALLATION_TOKEN, () -> token(
+                rest("/app/installations/"+installation+"/access_tokens",jwt,
+                        Map.of("repository_ids",List.of(repository),"permissions",Map.of("issues","write")),deadline,verification),
+                "token"));
     }
 
     Repository verifyRepository(Repository expected, String token, long deadline) {
-        var listed=find("/installation/repositories","repositories",token,deadline,
-                n->n.path("id").asLong()==expected.id()).orElseThrow(()->new Failure(Reason.FORBIDDEN));
-        var verified=new Repository(expected.id(),expected.installation(),
-                segment(listed.path("owner").path("login"),true),segment(listed.path("name"),false));
-        var found=rest(verified.path(),token,null,deadline);
-        if (positive(found,"id")!=expected.id() || !found.path("has_issues").asBoolean(false)
-                || found.path("archived").asBoolean(false) || found.path("disabled").asBoolean(false))
-            throw new Failure(Reason.FORBIDDEN);
-        return verified;
+        return verifyRepository(expected, token, deadline, null);
+    }
+
+    private Repository verifyRepository(Repository expected, String token, long deadline, Verification verification) {
+        var verified = check(verification, Stage.INSTALLATION_REPOSITORIES, () -> {
+            var listed = find("/installation/repositories","repositories",token,deadline,
+                    n -> positive(n,"id")==expected.id(),verification)
+                    .orElseThrow(() -> new Failure(Reason.FORBIDDEN, Detail.REPOSITORY_NOT_LISTED));
+            return new Repository(expected.id(),expected.installation(),
+                    segment(listed.path("owner").path("login"),true),segment(listed.path("name"),false));
+        });
+        return check(verification, Stage.REPOSITORY_METADATA, () -> {
+            var found=rest(verified.path(),token,null,deadline,verification);
+            if (positive(found,"id")!=expected.id() || !found.path("has_issues").asBoolean(false)
+                    || found.path("archived").asBoolean(false) || found.path("disabled").asBoolean(false))
+                throw new Failure(Reason.FORBIDDEN, Detail.REPOSITORY_NOT_USABLE);
+            return verified;
+        });
     }
 
     Issue create(Repository repo, String token, String title, String body, long deadline) {
@@ -210,9 +301,10 @@ class GitHubClient {
                 : repo.path()+"/issues/"+to.number()+"/dependencies/blocked_by";
     }
 
-    private Optional<JsonNode> find(String path,String field,String token,long deadline,Predicate<JsonNode> predicate) {
+    private Optional<JsonNode> find(String path,String field,String token,long deadline,Predicate<JsonNode> predicate,
+                                    Verification verification) {
         for (int i=1;i<=PAGE_LIMIT;i++) {
-            var items=page(path,field,token,i,deadline);
+            var items=page(path,field,token,i,deadline,verification);
             for (var n : items) if (predicate.test(n)) return Optional.of(n);
             if (items.size()<100) return Optional.empty();
         }
@@ -220,29 +312,45 @@ class GitHubClient {
     }
 
     private JsonNode page(String path,String field,String token,int page,long deadline) {
-        var n=rest(path+(path.contains("?")?"&":"?")+"per_page=100&page="+page,token,null,deadline);
+        return page(path,field,token,page,deadline,null);
+    }
+
+    private JsonNode page(String path,String field,String token,int page,long deadline,Verification verification) {
+        var n=rest(path+(path.contains("?")?"&":"?")+"per_page=100&page="+page,token,null,deadline,verification);
         if (field!=null) n=n.path(field);
         if (!n.isArray() || n.size()>100) throw new Failure(Reason.INVALID_RESPONSE);
         return n;
     }
 
     private JsonNode rest(String path,String token,Object body,long deadline) {
-        return request(api,path,token,body==null?null:json.writeValueAsString(body),"application/json",deadline);
+        return rest(path,token,body,deadline,null);
     }
 
-    private JsonNode request(URI origin,String path,String token,String content,String contentType,long deadline) {
+    private JsonNode rest(String path,String token,Object body,long deadline,Verification verification) {
+        return request(api,path,token,body==null?null:json.writeValueAsString(body),"application/json",deadline,verification);
+    }
+
+    private JsonNode request(URI origin,String path,String token,String content,String contentType,long deadline,
+                             Verification verification) {
+        if (verification!=null) verification.upstreamStatus=null;
         long nanos=Math.min(REQUEST_LIMIT.toNanos(),deadline-System.nanoTime());
-        if (nanos<=0 || Thread.currentThread().isInterrupted()) throw new Failure(Reason.UNAVAILABLE);
+        if (Thread.currentThread().isInterrupted()) throw new Failure(Reason.UNAVAILABLE, Detail.INTERRUPTED);
+        if (nanos<=0) throw new Failure(Reason.UNAVAILABLE, Detail.DEADLINE_EXCEEDED);
         var request=HttpRequest.newBuilder(origin.resolve(path)).timeout(Duration.ofNanos(nanos))
                 .header("Accept",origin.equals(api)?"application/vnd.github+json":"application/json")
                 .header("User-Agent","Team-AI-Orchestrator");
         if (origin.equals(api)) request.header("X-GitHub-Api-Version",VERSION);
         if (token!=null) request.header("Authorization","Bearer "+token);
         if (content!=null) request.header("Content-Type",contentType).POST(HttpRequest.BodyPublishers.ofString(content));
-        var future=http.sendAsync(request.build(), ignored -> boundedBody());
+        var upstreamStatus = verification == null ? null : new AtomicInteger();
+        var future=http.sendAsync(request.build(), info -> {
+            if (upstreamStatus != null) upstreamStatus.set(info.statusCode());
+            return boundedBody();
+        });
         try {
             var response=future.get(nanos,TimeUnit.NANOSECONDS);
             int status=response.statusCode();
+            if (upstreamStatus!=null) upstreamStatus.set(status);
             if (status<200 || status>=300) {
                 if (status==429 || status==403 && (response.headers().firstValue("Retry-After").isPresent()
                         || response.headers().firstValue("X-RateLimit-Remaining").orElse("").equals("0")))
@@ -261,12 +369,16 @@ class GitHubClient {
         } catch (InterruptedException e) {
             future.cancel(true);
             Thread.currentThread().interrupt();
-            throw new Failure(Reason.UNAVAILABLE);
+            throw new Failure(Reason.UNAVAILABLE, Detail.INTERRUPTED);
         } catch (TimeoutException | ExecutionException e) {
             future.cancel(true);
-            throw new Failure(Reason.UNAVAILABLE);
+            var detail = e instanceof TimeoutException || e.getCause() instanceof HttpTimeoutException
+                    ? Detail.DEADLINE_EXCEEDED : Detail.TRANSPORT_ERROR;
+            throw new Failure(Reason.UNAVAILABLE, detail);
         } catch (tools.jackson.core.JacksonException e) {
             throw new Failure(Reason.INVALID_RESPONSE);
+        } finally {
+            if (upstreamStatus != null && upstreamStatus.get() != 0) verification.upstreamStatus=upstreamStatus.get();
         }
     }
 
@@ -320,9 +432,12 @@ class GitHubClient {
         return value;
     }
 
-    private static String token(JsonNode node) {
-        String token=node.path("access_token").asString(node.path("token").asString(""));
-        if (!token.matches("[A-Za-z0-9_=-]{1,4096}")) throw new Failure(Reason.INVALID_RESPONSE);
+    private static String token(JsonNode node, String field) {
+        var value = node.path(field);
+        String token = value.asString("");
+        // GitHub tokens are opaque. New installation tokens contain a compact JWT with dot separators.
+        if (!value.isString() || !token.matches("[A-Za-z0-9._=-]{1,4096}"))
+            throw new Failure(Reason.INVALID_RESPONSE, Detail.INVALID_TOKEN);
         return token;
     }
 
@@ -333,7 +448,7 @@ class GitHubClient {
     }
 
     private void requireConfigured() {
-        if (!available()) throw new Failure(Reason.UNAVAILABLE);
+        if (!available()) throw new Failure(Reason.UNAVAILABLE, Detail.NOT_CONFIGURED);
     }
 
     private String appJwt() {
@@ -346,7 +461,7 @@ class GitHubClient {
             signature.update(unsigned.getBytes(StandardCharsets.US_ASCII));
             return unsigned+"."+encode(signature.sign());
         } catch (java.security.GeneralSecurityException e) {
-            throw new Failure(Reason.UNAVAILABLE);
+            throw new Failure(Reason.UNAVAILABLE, Detail.JWT_SIGNING_FAILED);
         }
     }
 
