@@ -20,7 +20,7 @@ Both workflows upload generated reports and test evidence as run-specific GitHub
 
 ## GitHub backend verification
 
-`GitHubIntegrationTests` combines PostgreSQL Testcontainers with a controlled HTTP server for OAuth/PKCE, repository verification, publication, relationship reconciliation, lease expiry, local rollback after remote success, membership revocation and signed webhook delivery. `GitHubIntegrationSchemaTests` tests populated 016 → 017 upgrade, checksum preservation and grants. Live capability testing is pending an isolated installation. See the [GitHub test setup](../architecture/GitHub_Integration_MVP.md).
+`GitHubIntegrationTests` combines PostgreSQL Testcontainers with a controlled HTTP server for OAuth/PKCE, repository verification, publication, relationship reconciliation, lease expiry, local rollback after remote success, membership revocation and signed webhook delivery. `GitHubIntegrationSchemaTests` tests populated 016 → 017 upgrade, checksum preservation and grants. The [5 December 2026 live acceptance](GITHUB_LIVE_ACCEPTANCE_2026-12-05.md) separately records the deployed GitHub App workflow and its evidence boundaries. See the [GitHub test setup](../architecture/GitHub_Integration_MVP.md).
 
 ## Coverage: metric and exact scope
 
