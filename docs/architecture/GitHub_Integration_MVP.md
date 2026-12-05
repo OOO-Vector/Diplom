@@ -40,7 +40,7 @@ The exact webhook route uses a stateless security chain. The server verifies HMA
 
 ## Verification and integration limits
 
-Automated tests use a local HTTP server and PostgreSQL 16 plus pgvector. Live capability testing requires an authorized GitHub App, isolated repository and administrator/collaborator accounts. No live verification was performed in this implementation. A bounded marker scan cannot prove uniqueness in a repository outside its scan window. General reconciliation checks up to 100 oldest local mappings per job and may require multiple sweeps. Use targeted reconciliation for an uncertain publication.
+Automated tests use a local HTTP server and PostgreSQL 16 plus pgvector. The original implementation was verified using fixtures. The subsequent [5 December 2026 live acceptance](../testing/GITHUB_LIVE_ACCEPTANCE_2026-12-05.md) records OAuth, publication, native relationships, reconciliation and webhook evidence on the deployed PR #94 release. A bounded marker scan cannot prove uniqueness in a repository outside its scan window. General reconciliation checks up to 100 oldest local mappings per job and may require multiple sweeps. Use targeted reconciliation for an uncertain publication.
 
 OpenAPI documents 503 for unavailable authorization setup, the active-publication conflict code, and up to 1,100 relationship results. A batch of 100 nodes can have up to 100 hierarchy links in addition to the existing 1,000 dependency links.
 
