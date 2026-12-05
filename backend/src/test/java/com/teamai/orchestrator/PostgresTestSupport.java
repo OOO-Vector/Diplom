@@ -32,7 +32,8 @@ public abstract class PostgresTestSupport {
     }
     static final String APP_PASSWORD = UUID.randomUUID().toString();
     static final PostgreSQLContainer DATABASE = new PostgreSQLContainer(
-            DockerImageName.parse("pgvector/pgvector:pg16").asCompatibleSubstituteFor("postgres"))
+            DockerImageName.parse(System.getenv().getOrDefault("TEAMAI_TEST_POSTGRES_IMAGE", "pgvector/pgvector:pg16")).asCompatibleSubstituteFor("postgres"))
+            .withTmpFs(java.util.Map.of("/var/lib/postgresql/data", "rw"))
             .withDatabaseName("team_ai_db").withUsername("team_ai_admin").withPassword(UUID.randomUUID().toString())
             .withCommand("postgres","-c","track_commit_timestamp=on")
             .withEnv("DB_APP_PASSWORD", APP_PASSWORD)

@@ -1,0 +1,26 @@
+{
+  "test": {
+    "tests": 539,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "schemaTest": {
+    "tests": 51,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "securitySpike": {
+    "tests": 7,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "unitTest": {
+    "tests": 375,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  }
+}

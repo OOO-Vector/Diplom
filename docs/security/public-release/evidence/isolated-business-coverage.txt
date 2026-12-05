@@ -1,0 +1,6 @@
+| Counter | Covered | Total | Coverage |
+| --- | ---: | ---: | ---: |
+| LINE | 3126 | 4047 | 77.24% |
+| BRANCH | 1687 | 2771 | 60.88% |
+| METHOD | 856 | 1149 | 74.50% |
+| INSTRUCTION | 23451 | 31449 | 74.57% |

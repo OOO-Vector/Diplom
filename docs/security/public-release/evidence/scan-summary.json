@@ -1,0 +1,106 @@
+[
+  {
+    "report": "backend-before",
+    "image_id": "sha256:990241316b1071fcbc441faf2b450350666577f01512ec067e0739ec0c108d2d",
+    "created_at": "2026-12-05T20:25:01.268074873Z",
+    "raw_sha256": "de5101cc5cf0cdf886d7e84f6b41f0e009db9ad53bfdee19d84ba66f0bac4928",
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 124,
+      "LOW": 12,
+      "UNKNOWN": 0
+    }
+  },
+  {
+    "report": "frontend-before",
+    "image_id": "sha256:a6f93394b100feba14bff380e35abd80ec8f545970f45bbc7d8fbbbcd189711b",
+    "created_at": "2026-12-05T20:21:44.311013431Z",
+    "raw_sha256": "6189f9bfc1ca7093ea6871e0224984ee1a803e8d4634ddd9b14595474a2c7ece",
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 2,
+      "MEDIUM": 8,
+      "LOW": 0,
+      "UNKNOWN": 1
+    }
+  },
+  {
+    "report": "postgres-before",
+    "image_id": "sha256:f3168593c9d21bdf77f717a344bf282e6c420ccb95ab49547c221a5f06c6bcb8",
+    "created_at": "2026-12-05T20:20:58.856319735Z",
+    "raw_sha256": "115a7c8be061042b9901c6a373a6ff3edffdfec452ccfc923a7437073ca3ee0a",
+    "counts": {
+      "CRITICAL": 1,
+      "HIGH": 65,
+      "MEDIUM": 161,
+      "LOW": 162,
+      "UNKNOWN": 22
+    }
+  },
+  {
+    "report": "ml-before",
+    "image_id": "sha256:c6a782badcdc07e7002a2118c5c9f7c83918204236a95136b97e62c415fc5644",
+    "created_at": "2026-12-05T20:22:18.865617795Z",
+    "raw_sha256": "103a6c129d57733bd4ab8a021fd2ee4ea1c82e5304749794575b0bc7a35e8655",
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 47,
+      "MEDIUM": 62,
+      "LOW": 74,
+      "UNKNOWN": 12
+    }
+  },
+  {
+    "report": "backend",
+    "image_id": "sha256:66b554351a1ef131c354f1c142266499f4ea6039fd876773db14b8b31c3aad50",
+    "created_at": "2026-12-05T20:32:36.576384705Z",
+    "raw_sha256": "acb0621905daa5ac49c4431513b6d8977cbf41205b353a6b483c41626435b5ee",
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 124,
+      "LOW": 12,
+      "UNKNOWN": 0
+    }
+  },
+  {
+    "report": "frontend",
+    "image_id": "sha256:fd7629f07e2905c42e648b0b8a5878ca5a1195e032a53c5b14c3ef9e3ec92243",
+    "created_at": "2026-12-05T20:32:42.53030189Z",
+    "raw_sha256": "1b549fda97139ec850159cb627d3d71682544d8540e3b36d46e8feb1109c14a2",
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "MEDIUM": 6,
+      "LOW": 0,
+      "UNKNOWN": 1
+    }
+  },
+  {
+    "report": "postgres",
+    "image_id": "sha256:89dbe5eba62f159314518f7fe5fa7a41c4ebf79d141b6076e2312e821dfc509b",
+    "created_at": "2026-12-05T20:28:24.770994691Z",
+    "raw_sha256": "6c284ad301670395cdb87bfe713803a4d49ec03d116c1d11a26e3544342d7354",
+    "counts": {
+      "CRITICAL": 1,
+      "HIGH": 58,
+      "MEDIUM": 154,
+      "LOW": 141,
+      "UNKNOWN": 22
+    }
+  },
+  {
+    "report": "ml-inference",
+    "image_id": "sha256:a102eb436bc1f57ff17a0e7ec48a059d213a08f48c1c7ea88cd406ddb9e148de",
+    "created_at": "2026-12-05T20:28:37.594052896Z",
+    "raw_sha256": "a4c8dd2cee42a54efe555940d02133fb75282ea0fa8dad5f4fa0a3e3d18d158b",
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 47,
+      "MEDIUM": 62,
+      "LOW": 74,
+      "UNKNOWN": 12
+    }
+  }
+]

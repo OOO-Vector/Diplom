@@ -43,6 +43,29 @@ jobs:
           docker build --label "$revision" --label "$source" --tag "$image/frontend:$GITHUB_SHA" -f deployment/frontend.Dockerfile "$RUNNER_TEMP/frontend"
           docker build --label "$revision" --label "$source" --tag "$image/postgres:$GITHUB_SHA" -f database/Dockerfile.release database
           docker build --label "$revision" --label "$source" --target runtime --tag "$image/ml-inference:$GITHUB_SHA" ml
+      - name: Scan the exact candidate images before publishing
+        run: |
+          set -euo pipefail
+          python3 deployment/test_release_scans.py
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          reports="$RUNNER_TEMP/public-release-scans"
+          mkdir -p "$reports"
+          for component in backend frontend postgres ml-inference; do
+            docker save "$image/$component:$GITHUB_SHA" -o "$reports/image.tar"
+            docker run --rm -v "$reports:/scan" aquasec/trivy:0.74.0 \
+              --cache-dir /scan/cache image --input /scan/image.tar \
+              --scanners vuln --list-all-pkgs --timeout 10m --format json \
+              --output "/scan/$component.json"
+            rm "$reports/image.tar"
+          done
+          python3 deployment/check-release-scans.py "$reports"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: public-release-scans-${{ github.sha }}
+          path: ${{ runner.temp }}/public-release-scans/*.json
+          if-no-files-found: error
+          retention-days: 45
       - name: Publish commit-addressed images
         if: inputs.publish
         env:
