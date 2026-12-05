@@ -1,0 +1,44 @@
+[
+  {
+    "report": "postgres-alpine-base",
+    "image_id": "sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d",
+    "scan_time": "2026-12-05T21:16:36.12246832Z",
+    "raw_sha256": "8c912f906ba541437fb6396fc5c581e851e386796faf5ee11c3e097674229b5c",
+    "counts": {
+      "CRITICAL": 1,
+      "HIGH": 39,
+      "MEDIUM": 44,
+      "LOW": 16,
+      "UNKNOWN": 1
+    },
+    "cve_2026_6653_present": false
+  },
+  {
+    "report": "postgres-alpine-trial",
+    "image_id": "sha256:fd46043117ea9e6074a31333a866bda0ead4cdf9c0ba68c065291e472904eb2a",
+    "scan_time": "2026-12-05T21:23:03.194652608Z",
+    "raw_sha256": "35aabe6faa20d0b16f2aa867514743c5435f00860f39ba9ddf41b2c932b503f1",
+    "counts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "MEDIUM": 0,
+      "LOW": 0,
+      "UNKNOWN": 1
+    },
+    "cve_2026_6653_present": false
+  },
+  {
+    "report": "python-bookworm-base",
+    "image_id": "sha256:f0fa218d5b06f9b9235024fa061cde2cb141f726de52134471053d2d9b5324a3",
+    "scan_time": "2026-12-05T21:16:29.940940216Z",
+    "raw_sha256": "8da755677a846c3329213f54a0ef111a67332c0da6ff9c0c4b580d4f44b40599",
+    "counts": {
+      "CRITICAL": 2,
+      "HIGH": 33,
+      "MEDIUM": 131,
+      "LOW": 113,
+      "UNKNOWN": 12
+    },
+    "cve_2026_6653_present": false
+  }
+]

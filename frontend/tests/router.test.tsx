@@ -482,6 +482,8 @@ it("keeps published structure read-only while allowing status changes", async ()
 });
 
 it("creates a server chat, sends a question and displays the saved response and citation", async () => {
+  // Load the Markdown chunk before starting UI assertions on slower CI workers.
+  await import("../src/pages/ProjectChatPage");
   const sessionId = "00000000-0000-4000-8000-000000000001";
   const operationId = "00000000-0000-4000-8000-000000000002";
   const questionId = "00000000-0000-4000-8000-000000000003";

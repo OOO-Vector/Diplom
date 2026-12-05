@@ -23,7 +23,9 @@ import java.util.List;
 @Configuration
 public class SecurityConfiguration {
     @Bean Clock clock() { return Clock.systemUTC(); }
-    @Bean PasswordEncoder passwordEncoder() { return new Argon2PasswordEncoder(16, 32, 1, 19 * 1024, 2); }
+    @Bean PasswordEncoder passwordEncoder() {
+        return new BoundedPasswordEncoder(new Argon2PasswordEncoder(16, 32, 1, 19 * 1024, 2));
+    }
     @Bean CookieCsrfTokenRepository csrfRepository() {
         var repository = new CookieCsrfTokenRepository();
         repository.setCookieName("csrf_token");

@@ -1,0 +1,16 @@
+| Scope | Covered lines | Total lines | Coverage |
+| --- | ---: | ---: | ---: |
+| Whole backend | 4390 | 4673 | 93.94% |
+| Business modules (80% gate) | 4108 | 4373 | 93.94% |
+| Ai | 515 | 556 | 92.63% |
+| Analytics | 191 | 207 | 92.27% |
+| Core | 341 | 348 | 97.99% |
+| Github | 855 | 926 | 92.33% |
+| Memory | 976 | 1019 | 95.78% |
+| Operations | 582 | 650 | 89.54% |
+| Planning | 648 | 667 | 97.15% |
+| Infrastructure security | 263 | 279 | 94.27% |
+| Context Engine | 90 | 92 | 97.83% |
+| Conflict detection and ADR freshness | 283 | 300 | 94.33% |
+| Assistant | 353 | 360 | 98.06% |
+| New telemetry and scrape security | 67 | 68 | 98.53% |

@@ -69,6 +69,7 @@ infrastructure/security/ApiExceptionHandler.java	exclude	Transport routing, prot
 infrastructure/security/ApiProblems.java	exclude	Transport routing, protocol checks or response mapping
 infrastructure/security/AuthClientAddress.java	exclude	Trusted proxy header and socket address resolution at the HTTP boundary
 infrastructure/security/AuthRateLimiter.java	include	Authorization and admission policies
+infrastructure/security/BoundedPasswordEncoder.java	include	Shared credential hashing admission policy
 infrastructure/security/BrowserAuthFilter.java	exclude	Transport routing, protocol checks or response mapping
 infrastructure/security/JsonConfiguration.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry
 infrastructure/security/JwtConfiguration.java	exclude	Bootstrap, framework configuration, scheduling shell or telemetry

@@ -67,6 +67,7 @@ tasks.register('unitTest', Test) {
 	filter {
 		[
 			'AuthRateLimiterTests',
+			'infrastructure.security.BoundedPasswordEncoderTests',
 			'ProjectValidationTests',
 			'RefreshRateLimiterTests',
 			'SpecificationExtractorTests.extractionCapacityIsBoundedAndReleasedAfterCompletionOrFailure',

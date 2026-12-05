@@ -1,0 +1,32 @@
+
+> team-ai-frontend@0.1.0 test:e2e
+> playwright test
+
+[WebServer] (node:83688) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 14 tests using 4 workers
+
+  -   1 e2e\ux-acceptance.spec.ts:338:3 › production visual acceptance (deterministic REST/SSE fixtures) › analytics restores UTC dates across navigation, history, reload, projects and accounts
+  -   2 e2e\ux-acceptance.spec.ts:408:5 › production visual acceptance (deterministic REST/SSE fixtures) › captures project workflows at 1920×1080
+  -   3 e2e\ux-acceptance.spec.ts:408:5 › production visual acceptance (deterministic REST/SSE fixtures) › captures project workflows at 1366×768
+  -   4 e2e\ux-acceptance.spec.ts:408:5 › production visual acceptance (deterministic REST/SSE fixtures) › captures project workflows at 1024×768
+  -   5 e2e\ux-acceptance.spec.ts:408:5 › production visual acceptance (deterministic REST/SSE fixtures) › captures project workflows at 390×844
+  -   6 e2e\ux-acceptance.spec.ts:532:3 › production visual acceptance (deterministic REST/SSE fixtures) › captures unauthenticated registration and sign-in
+  -   7 e2e\ux-acceptance.spec.ts:546:3 › production visual acceptance (deterministic REST/SSE fixtures) › captures distinct loading, empty and error states
+(node:89420) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:90932) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:54196) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  -  10 e2e\assistant-analytics.spec.ts:4:1 › grounds a Cyrillic answer and updates a second browser tab over SSE
+  ok  8 e2e\auth-security.spec.ts:54:3 › login identifies the project and submits only to its HTTPS API (7.6s)
+  ok 11 e2e\auth-security.spec.ts:54:3 › register identifies the project and submits only to its HTTPS API (778ms)
+  ok 12 e2e\auth-security.spec.ts:116:1 › refuses to follow an authentication redirect (535ms)
+  ok 13 e2e\auth-security.spec.ts:137:1 › refuses to send credentials or acquire CSRF over HTTP (633ms)
+  ok 14 e2e\auth-security.spec.ts:156:1 › CSP permits the authenticated GitHub callback exchange (715ms)
+  ok  9 e2e\specification.spec.ts:4:1 › registers, creates a project and keeps the latest specification after reload (11.7s)
+
+  8 skipped
+  6 passed (16.3s)

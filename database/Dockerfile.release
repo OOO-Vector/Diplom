@@ -13,4 +13,7 @@ RUN apt-get update \
         libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libzstd1 zlib1g zstd libssl3t64 openssl openssl-provider-legacy \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.5.10-1~deb13u1 && rm -rf /var/lib/apt/lists/*
 COPY --from=gosu-build /gosu /usr/local/bin/gosu
+# Repository signature tooling is only needed while installing packages, not by PostgreSQL.
+RUN apt-get purge -y gnupg gnupg-l10n gpg gpg-agent gpgconf gpgsm dirmngr \
+    && rm -rf /var/lib/apt/lists/*
 RUN gosu nobody true

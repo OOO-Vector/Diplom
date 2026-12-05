@@ -37,8 +37,9 @@ class RefreshSessionSchemaTests {
     static String sentinel;
 
     static PostgreSQLContainer container() {
-        return new PostgreSQLContainer(DockerImageName.parse("pgvector/pgvector:pg16")
+        return new PostgreSQLContainer(DockerImageName.parse(System.getenv().getOrDefault("TEAMAI_TEST_POSTGRES_IMAGE", "pgvector/pgvector:pg16"))
                 .asCompatibleSubstituteFor("postgres"))
+                .withTmpFs(java.util.Map.of("/var/lib/postgresql/data", "rw"))
                 .withDatabaseName("team_ai_db").withUsername("team_ai_admin")
                 .withPassword(UUID.randomUUID().toString())
                 .withEnv("DB_APP_PASSWORD", APP_PASSWORD)

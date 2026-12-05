@@ -1,10 +1,10 @@
-name: Build and publish release images
+name: Build, scan and optionally publish candidates
 
 on:
   workflow_dispatch:
     inputs:
       publish:
-        description: Publish verified images to GHCR
+        description: Publish scanned CANDIDATES for controlled private acceptance (never deploys)
         type: boolean
         default: false
 
@@ -12,13 +12,15 @@ permissions:
   contents: read
 
 jobs:
-  release:
+  candidate:
     if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     permissions:
       contents: read
       packages: write
+    env:
+      CANDIDATE_TAG: candidate-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -29,31 +31,71 @@ jobs:
         with:
           node-version: '24'
       - uses: gradle/actions/setup-gradle@v4
+      - uses: docker/setup-buildx-action@v3
       - name: Verify and package backend
         working-directory: backend
         run: bash ./gradlew clean check bootJar --console=plain
-      - name: Build images
+      - name: Build source-addressed candidate images
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          set -euo pipefail
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/candidates"
           git archive HEAD frontend | tar -xf - -C "$RUNNER_TEMP"
           cp deployment/Caddyfile "$RUNNER_TEMP/frontend/"
-          revision="org.opencontainers.image.revision=$GITHUB_SHA"
-          source="org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          docker build --label "$revision" --label "$source" --tag "$image/backend:$GITHUB_SHA" backend
-          docker build --label "$revision" --label "$source" --tag "$image/frontend:$GITHUB_SHA" -f deployment/frontend.Dockerfile "$RUNNER_TEMP/frontend"
-          docker build --label "$revision" --label "$source" --tag "$image/postgres:$GITHUB_SHA" -f database/Dockerfile.release database
-          docker build --label "$revision" --label "$source" --target runtime --tag "$image/ml-inference:$GITHUB_SHA" ml
-      - name: Publish commit-addressed images
-        if: inputs.publish
+          options=(--load --provenance=false --platform linux/amd64
+            --label "org.opencontainers.image.revision=$GITHUB_SHA"
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+            --label "io.teamai.release.status=candidate")
+          docker buildx build "${options[@]}" --tag "$image/backend:$CANDIDATE_TAG" backend
+          docker buildx build "${options[@]}" --tag "$image/frontend:$CANDIDATE_TAG" -f deployment/frontend.Dockerfile "$RUNNER_TEMP/frontend"
+          docker buildx build "${options[@]}" --tag "$image/postgres:$CANDIDATE_TAG" -f database/Dockerfile.release database
+          docker buildx build "${options[@]}" --target runtime --tag "$image/ml-inference:$CANDIDATE_TAG" ml
+      - name: Scan exact archives and validate candidate evidence
+        id: evidence
+        run: |
+          set -euo pipefail
+          python3 deployment/test_release_scans.py
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/candidates"
+          reports="$RUNNER_TEMP/candidate-evidence"
+          mkdir -p "$reports"
+          for component in backend frontend postgres ml-inference; do
+            archive="$reports/$component.tar"
+            reference="$image/$component:$CANDIDATE_TAG"
+            docker save "$reference" -o "$archive"
+            python3 deployment/check-release-scans.py "$reports" --record "$component" \
+              --archive "$archive" --reference "$reference" --revision "$GITHUB_SHA"
+            docker run --rm -v "$reports:/scan" aquasec/trivy:0.74.0 \
+              --cache-dir /scan/cache image --input "/scan/$component.tar" \
+              --scanners vuln --list-all-pkgs --timeout 10m --format json \
+              --output "/scan/$component.json"
+            rm "$archive"
+          done
+          docker run --rm -v "$reports:/scan" aquasec/trivy:0.74.0 \
+            --cache-dir /scan/cache version --format json > "$reports/trivy-version.json"
+          # Findings are retained. This validates publication evidence, not public deployment approval.
+          python3 deployment/check-release-scans.py "$reports" --purpose candidate | tee -a "$GITHUB_STEP_SUMMARY"
+          echo 'valid=true' >> "$GITHUB_OUTPUT"
+          echo '**CANDIDATE ONLY: publication does not authorize or trigger deployment.**' >> "$GITHUB_STEP_SUMMARY"
+      - name: Retain complete evidence before any publication
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidate-evidence-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate-evidence/*.json
+          if-no-files-found: error
+          retention-days: 45
+      - name: Publish explicitly marked candidates; never deploy
+        if: inputs.publish && steps.evidence.outputs.valid == 'true'
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          set -euo pipefail
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for component in backend frontend postgres ml-inference; do
-            tag="$image/$component:$GITHUB_SHA"
-            docker push "$tag"
-            digest="$(docker buildx imagetools inspect "$tag" --format '{{.Manifest.Digest}}')"
-            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
-            printf '%s@%s\n' "$image/$component" "$digest" | tee -a "$GITHUB_STEP_SUMMARY"
-          done
+          python3 deployment/publish-candidates.py "$RUNNER_TEMP/candidate-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Retain verified registry digests and partial publication evidence
+        uses: actions/upload-artifact@v4
+        if: always() && inputs.publish && steps.evidence.outputs.valid == 'true'
+        with:
+          name: candidate-publication-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate-evidence/candidate-publication.json
+          if-no-files-found: error
+          retention-days: 45
