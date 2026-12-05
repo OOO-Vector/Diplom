@@ -141,17 +141,21 @@ public final class GitHubHttpFixture implements AutoCloseable {
                 found.put("permissions",Map.of("issues",invalidPermissions?"read":"write","metadata","read"));
                 send(exchange,200,found);
             } else if (path.equals("/app/installations/501/access_tokens") && method.equals("POST")) {
-                var scope=json.readTree(request).path("repository_ids");
+                var input=json.readTree(request);
+                var scope=input.path("repository_ids");
                 long id=scope.isArray() && scope.size()==1?scope.get(0).asLong():0;
-                if (id!=901 && id!=902) send(exchange,403,Map.of());
-                else send(exchange,201,Map.of("token","installation_"+id));
+                var permissions=input.path("permissions");
+                if ((id!=901 && id!=902) || permissions.size()!=1 || !"write".equals(permissions.path("issues").asString()))
+                    send(exchange,403,Map.of());
+                else send(exchange,201,Map.of("token",installationToken(id),
+                        "permissions",Map.of("issues","write","metadata","read")));
             } else if (path.equals("/installation/repositories") && installationId(authorization)>0) {
                 send(exchange,200,Map.of("repositories",List.of(repository(installationId(authorization)))));
             } else if (path.matches("/repos/example/(demo|alternative)")
                     && installationId(authorization)==(path.endsWith("/demo")?901:902)) {
                 send(exchange,200,repository(installationId(authorization)));
             } else if (path.matches("/repos/example/(demo|alternative)/issues.*")
-                    && ("Bearer installation_"+(path.contains("/demo/")?901:902)).equals(authorization)) {
+                    && installationId(authorization)==(path.contains("/demo/")?901:902)) {
                 issue(exchange,path,method,request);
             } else send(exchange,404,Map.of());
         } catch (RuntimeException e) {
@@ -161,9 +165,13 @@ public final class GitHubHttpFixture implements AutoCloseable {
     }
 
     private static long installationId(String authorization) {
-        if ("Bearer installation_901".equals(authorization)) return 901;
-        if ("Bearer installation_902".equals(authorization)) return 902;
+        if (("Bearer "+installationToken(901)).equals(authorization)) return 901;
+        if (("Bearer "+installationToken(902)).equals(authorization)) return 902;
         return 0;
+    }
+
+    private static String installationToken(long repository) {
+        return repository==901 ? "ghs_101_eyJhbGciOiJSUzI1NiJ9.eyJpYXQiOjE3Njc0MzQ0MDB9.fixture_signature" : "installation_902";
     }
 
     private static Map<String,Object> repository(long id) {
