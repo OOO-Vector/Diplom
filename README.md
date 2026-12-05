@@ -1,5 +1,14 @@
 # Team AI Orchestrator
 
+## Live Application
+
+**Application URL: [https://teamai-orchestrator.duckdns.org](https://teamai-orchestrator.duckdns.org)**
+
+- Public email/password self-registration is available.
+- Use a unique password for the application.
+- Desktop Google Chrome is recommended for evaluation.
+- The application is deployed for academic evaluation.
+
 Project analytics serves committed AI-operation and final-review metrics over REST and authenticated SSE. See the [expertise evidence](docs/expertise/REAL_TIME_ANALYTICS.md), [backend verification](docs/testing/REAL_TIME_ANALYTICS_E2E_REPORT.md) and [frontend handoff](docs/frontend/REAL_TIME_ANALYTICS_HANDOFF.md).
 
 **Team AI Orchestrator** is a diploma project for coordinating AI-assisted software development in a shared project context. The intended workflow starts with a project specification, produces a structured task backlog, and supports subsequent synchronization with GitHub Issues.
@@ -315,11 +324,8 @@ For an **isolated** database-initialization check, the repository includes `comp
 ## Project Status
 
 **Active diploma development — not production-ready.** The database and deployment foundation is in place. REST APIs, application services, GitHub integration workflows, AI-assisted features, the trainable ML component, and the frontend remain areas of ongoing development.
-<<<<<<< HEAD
-=======
 See [Shared Project Memory and ADRs](docs/architecture/Memory_ADR_MVP.md) for source snapshots, proposal versioning, indexing and retrieval. The default runtime saves knowledge as pending until an embedding provider is configured.
 
 See [Conflict checks, ADR review and private assistant](docs/architecture/Conflict_Assistant_MVP.md) for operation semantics and [generative OpenAI configuration](docs/architecture/Generative_LLM_Integration.md) for decomposition, chat and optional conflict explanations.
 
 The optional EXP-15 Compose profile serves frozen conflict inference on the private network. See the [ML deployment and verification guide](ml/README.md).
->>>>>>> origin/develop
