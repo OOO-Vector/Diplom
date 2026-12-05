@@ -4,17 +4,19 @@
 
 Scope: `fix/public-release-security`, based on upstream `develop` at `d5f9266`. The parallel GitHub acceptance branch and backend expertise evidence indexes/reports are untouched. This review follows SRS FR-AUTH-001–007, FR-UI-001/003 and DEC-13-R1. Email/password self-registration remains open; evaluator mode remains disabled by default. No invitations, guest accounts, lifetime AI quota, CAPTCHA, mandatory email verification or external identity provider was introduced.
 
+**PR #96 follow-up:** candidate artifact publication is now separate from public deployment approval. Complete scans with known findings may be published under an explicit candidate namespace/status for controlled private acceptance. Failed or incomplete scanning still prevents publication. Public deployment remains NO-GO for the default images. See [release process](RELEASE_PROCESS.md), [alternative-base investigation](ALTERNATIVES.md), and [follow-up evidence](REVISION2_RESULTS.md). The initial audit measurements below are preserved, not replaced by unvalidated alternative images.
+
 ## Prioritized findings and changes
 
 | Severity | Finding | Disposition |
 | --- | --- | --- |
 | Critical (scanner) | PostgreSQL libxml2 CVE-2026-6653 remains installed. | Unresolved release blocker. Debian Trixie has no established supported fix. Do not mix unstable distribution libraries into the database image or suppress the finding. |
-| High | Release publishing previously built and pushed images without scanning those exact images. A separate assessment workflow could not prevent publication. | Fixed: scan all four built archives before GHCR login/push, retain complete reports even on failure, and fail closed for missing evidence or any Critical/High finding. No severity changes or ignore rules. |
+| High | Release publishing previously built and pushed images without scanning those exact images. A separate assessment workflow could not prevent publication. | Fixed: scan all four exact archives, validate config/layer identity and complete evidence before candidate publication. Critical/High findings remain explicit public-deployment blockers, not candidate-publication blockers. No severity changes or ignore rules. |
 | High, availability | Per-IP/account authentication limits do not bound simultaneous Argon2 allocations across many attacker IPs/accounts. | Fixed: shared nonblocking capacity of four hash operations across registration and login, including unknown-account dummy checks. Saturation returns the existing 429 response with Retry-After. Permits are released on failure. Hash algorithm, parameters, hashes and session semantics are unchanged. |
 | High (scanner) | Caddy's x/net v0.60.0 contains CVE-2026-78661. | Fixed: standard Caddy v2.11.9 rebuilt with pinned Go 1.26.11 and x/net v0.62.0. All 136 standard modules remain. Fresh scan removes this finding. |
 | High (scanner) | PostgreSQL retained unused GPG utilities with CVE-2026-24882. | Fixed by removing seven unneeded runtime packages, without autoremove or removal of PostgreSQL libraries, entrypoint, gosu or pgvector. Seven High package matches removed. |
 | Medium, build hygiene | Direct frontend Docker builds could copy local node_modules, dotenv files and test output into the builder. | Added `.dockerignore`. Production mode remains explicitly forced. Clean CI archive builds were already less exposed; no credential leak was observed. |
-| High (scanner), residual | Caddy JOSE v3, PostgreSQL and ML OS libraries remain affected. | Full inventory retained; applicability below. These findings still block the new publish gate. |
+| High (scanner), residual | Caddy JOSE v3, PostgreSQL and ML OS libraries remain affected. | Full inventory retained; applicability below. These findings block public deployment; fully scanned candidates remain eligible for controlled private testing. |
 
 The frontend chat fixture timed out while loading its lazy Markdown chunk. Preloading that chunk before UI assertions fixes the reproducible test timing failure without removing assertions. Disposable PostgreSQL test fixtures now accept `TEAMAI_TEST_POSTGRES_IMAGE` and use tmpfs; this permits testing the actual candidate and avoids host fsync stalls. Production data volumes and Compose persistence are unchanged. The new security class is included in the business coverage inventory and isolated unit suite.
 
@@ -75,7 +77,7 @@ Primary revalidation: [Debian libxml2 tracker](https://security-tracker.debian.o
 
 ## Verification
 
-See [TESTS.md](TESTS.md) for completed commands, counts and limitations. Tests use disposable containers, random fixture credentials and no paid AI calls. Model identity and preprocessing are preserved; schema tests run against the rebuilt PG16/pgvector candidate. Candidate scans deliberately fail the publishing gate.
+See [TESTS.md](TESTS.md) for completed initial-audit commands, counts and limitations. Tests use disposable containers, random fixture credentials and no paid AI calls. Model identity and preprocessing are preserved; schema tests ran against the rebuilt Debian PG16/pgvector candidate. The findings still fail the public-deployment vulnerability policy. Follow-up gate and alternative-base results are recorded separately.
 
 ## Compatibility and release decision
 
@@ -83,4 +85,4 @@ No Liquibase changes, PostgreSQL major upgrade, trained-model change, token-form
 
 The Caddy binary is now locally rebuilt from standard upstream modules; repeat TLS/ACME staging, streaming, OAuth and signed-webhook acceptance for any later candidate. Public ACME issuance and the live DuckDNS warning were not tested from this private environment. Runtime GPG removal affects operators who use these tools inside the DB container; perform repository/package maintenance by rebuilding images.
 
-**NO-GO remains until supported remediation and fresh scans clear the release gate, acceptance is complete and the operator explicitly approves public exposure.** [Deployment/rollback](DEPLOYMENT.md) is a future operator procedure, not authorization or evidence of live changes. [Public acceptance and Google review checklist](ACCEPTANCE.md) includes the remaining operator steps.
+**NO-GO remains until supported remediation and fresh scans clear the public-deployment vulnerability screen, acceptance is complete and the operator explicitly approves public exposure.** Candidate publication does not grant that approval. [Deployment/rollback](DEPLOYMENT.md) is a future operator procedure, not authorization or evidence of live changes. [Public acceptance and Google review checklist](ACCEPTANCE.md) includes the remaining operator steps.

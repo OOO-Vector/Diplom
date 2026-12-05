@@ -2,12 +2,18 @@
 
 **Do not deploy this candidate publicly: audit disposition is NO-GO.** These commands describe the later operator procedure after a supported remediation, fresh scans and acceptance. They were not run on the VM. Follow the established [HTTPS runbook](../../../deployment/PUBLIC_HTTPS_RUNBOOK.md) for existing paths and topology; never create a second Compose project over an existing production volume accidentally.
 
-## Prepare a reviewable release
+## Publish a candidate without approving deployment
 
-1. Merge an approved remediation PR to `develop`; run backend-quality, frontend-quality, containerization and ML workflows on the exact revision. Retain the reports. Run `release-images.yml` with `publish=false`; all four scans must pass. This audit's candidates intentionally fail.
-2. With the same reviewed revision, run the release workflow with `publish=true`. It rebuilds and scans before any push; mutable tags alone are insufficient. Record the four registry `name@sha256:...` references from the workflow summary, source commit, Trivy DB timestamps and the tested model manifest. Revalidate any image rebuilt since testing.
-3. Prepare a candidate environment file by copying the existing protected production environment file. Change only the four release image references and reviewed settings. Set `TEAMAI_EVALUATOR_ENABLED=false`; preserve provider settings and the global spending guard. Set a positive `TEAMAI_AI_SPEND_DAILY_MICROUSD` and conservative current embedding/input/output rates for the actual model before enabling paid features. Zero budget deliberately denies paid operations.
-4. Preserve the existing key directory, GitHub callback/state/webhook configuration, `SEARCH_CONSOLE_DIRECTORY`, pinned ML cache, public host/origin and named DB volume. Do not copy test keys/cache paths or the audit's local image IDs into production. Keep private services unpublished.
+1. Run `release-images.yml` on the reviewed `develop`/`main` revision with `publish=false` to build, scan and retain evidence, or `publish=true` to additionally publish candidates. Both paths fail on scan errors or incomplete/mismatched evidence. Known vulnerabilities do not block candidate publication; their counts and public NO-GO status remain explicit.
+2. Record `candidate-evidence-SHA-RUN-ATTEMPT` and, when published, `candidate-publication-SHA-RUN-ATTEMPT`. Require `complete=true`, candidate status, immutable registry references, report hashes, archive/config/layer identities, source revision and scanner metadata. Candidates live under `ghcr.io/OWNER/REPOSITORY/candidates/COMPONENT:candidate-SHA-RUN-ATTEMPT`. Tags are discovery names; use digests for testing.
+3. If performing controlled private acceptance, use a separate host/Compose project, new test volumes, fixture-only keys and a private/loopback ingress. Never copy production secrets or attach production data volumes for this purpose. Candidate publication itself runs no Compose, SSH, cloud deployment, environment mutation or ingress command. See [RELEASE_PROCESS.md](RELEASE_PROCESS.md).
+
+## Prepare unrestricted public deployment only after GO
+
+1. Review exact-digest private acceptance and current complete scan evidence. Run `python deployment/check-release-scans.py EVIDENCE_DIRECTORY --purpose public`; unresolved Critical/High findings, unsupported OS or stale/incomplete evidence prevent passing. A successful screen returns `REQUIRES_APPROVAL`, never automatic GO. The default Debian/ML/Caddy image set remains NO-GO.
+2. Obtain a separate explicit release-owner approval recording source revision, exact image digests, scan/report hashes, compatibility/restore results and the intended public environment. No approval is implied by candidate publication or green build status. Repeat screening if artifacts or vulnerability evidence change.
+3. Only after that approval, prepare a protected deployment environment file from the existing production configuration. Change the four reviewed image references/settings. Set `TEAMAI_EVALUATOR_ENABLED=false`; preserve provider settings and the global spending guard. Configure the approved daily budget and current conservative model rates before enabling paid features; zero budget denies paid operations.
+4. Preserve the existing keys, GitHub configuration, Search Console mount, pinned ML cache and private service networking. The optional Alpine PostgreSQL recipe is **not** a drop-in volume upgrade: use an independently validated logical migration to a new volume. Do not use the same-volume commands below for a Debian-to-Alpine migration.
 
 ## Operator commands after GO
 
@@ -54,7 +60,9 @@ Prove restoration in an isolated stack **before** the maintenance window. Match 
 
 ## Rollback
 
-For this branch's image/application changes, there is no schema change to reverse. Keep ingress restricted, stop writers, restore the previous checkout and immutable image references, and reuse the same volume:
+**Candidate publication alone requires no production rollback.** Do not alter production refs or data to undo a candidate push. For a failed private acceptance run, stop only its dedicated Compose project and retain its evidence/volumes for diagnosis. A partial push produces `complete=false`; it is not an accepted candidate set and must not be used for deployment. Start a fresh run/attempt rather than repointing a candidate tag.
+
+For this branch's **same-base** image/application changes, there is no schema change to reverse. After an independently approved deployment, keep ingress restricted, stop writers, restore the previous checkout and immutable image references, and reuse the same volume:
 
 ```bash
 "${candidate[@]}" stop edge backend ml-inference
@@ -66,3 +74,5 @@ rollback=(docker compose --env-file "$BACKUP_DIR/rollback.env" -p "$PROJECT" -f 
 ```
 
 Confirm `rollback.env` references the recorded old digests, not tags that were repointed. Keep old images available before cutover. Recheck authentication, database and ML readiness before resuming the previously approved access level. **Never use `down -v`, delete the database volume, or restore over a running database.** If the volume was damaged or a later release changed schema incompatibly, restore the tested dump into a new isolated volume with the old image, validate it, then make an explicit operator-approved volume cutover. Preserve the failed volume and reconcile writes made after the backup; restoring a backup is not a lossless rollback of later user activity.
+
+For a future approved Debian-to-Alpine migration, retain the original Debian volume untouched. Roll back by stopping all writers and restoring the old Debian image **with its original volume** (or a validated new Debian restore volume), never by attaching the Alpine volume to it. Reconcile post-cutover writes explicitly. A logical migration/collation review and a tested reverse restore are prerequisites; this investigation has not established them.

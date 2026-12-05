@@ -9,7 +9,7 @@ Status: **NO-GO**. Checked items below describe this audit's evidence; unchecked
 - [x] Actual candidate images rebuilt and scanned with current vulnerability DB; full before/after reports retained without suppression.
 - [x] Authentication hashing admission bounded across login and registration; failure releases capacity and returns 429.
 - [x] Backend tests, real PG16 migrations, security protocol tests, frontend build/tests/browser auth checks, ML tests and isolated coverage measured.
-- [ ] Resolve remaining Critical/High findings with supported compatible remediation and fresh scans. Current publishing gate must remain blocked.
+- [ ] Resolve remaining Critical/High findings with supported compatible remediation and fresh scans. Public deployment remains blocked; complete scanned candidates may be published for private acceptance under the separate [candidate process](RELEASE_PROCESS.md).
 - [ ] Complete fresh containerization workflow and review all artifacts on the exact release commit.
 - [ ] Verify actual deployed PostgreSQL OS/collation version, pgvector, named volume, backup and independent restore; retain old image digests.
 - [ ] Verify HTTPS certificate issuance/renewal on staging ACME, exact public Origin, private backend/DB/ML/telemetry ports, and read-only key/cache mounts.
@@ -19,6 +19,7 @@ Status: **NO-GO**. Checked items below describe this audit's evidence; unchecked
 - [ ] Confirm real GitHub installation authorization, callback, signed-webhook synchronization and rejection of an unauthorized user using the separate live acceptance evidence. Do not overwrite that task's reports.
 - [ ] Confirm Search Console verification response remains byte-exact after edge recreation and unknown verification filenames return 404.
 - [ ] Operator explicitly records GO and then changes ingress through the established deployment process. This audit does not authorize or perform that change.
+- [ ] Before private candidate acceptance, verify the exact registry digest against the publication manifest and its complete scan reports; retain candidate status and do not repoint production tags, env files or volumes.
 
 ## Google Safe Browsing evidence
 

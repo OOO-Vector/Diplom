@@ -1,0 +1,23 @@
+FROM golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS gosu-build
+RUN apk add --no-cache git
+WORKDIR /src
+RUN git init -q \
+    && git fetch --depth 1 https://github.com/tianon/gosu.git 29b939aa5bd4dc588af765b8248f6e39150d2565 \
+    && git checkout --detach FETCH_HEAD \
+    && CGO_ENABLED=0 GOTOOLCHAIN=local go build -mod=readonly -trimpath -ldflags="-s -w" -o /gosu . \
+    && go version -m /gosu
+
+# Investigation only: never mount an existing glibc database volume on this musl candidate.
+FROM postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d AS vector-build
+RUN apk add --no-cache build-base clang21 llvm21-dev git
+WORKDIR /src
+RUN git init -q \
+    && git fetch --depth 1 https://github.com/pgvector/pgvector.git f37c13f68b57d2c3472b2214fbcff699d6d34876 \
+    && git checkout --detach FETCH_HEAD \
+    && make OPTFLAGS="" \
+    && make install DESTDIR=/output
+FROM postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+RUN apk upgrade --no-cache
+COPY --from=gosu-build /gosu /usr/local/bin/gosu
+RUN gosu nobody true
+COPY --from=vector-build /output/ /
