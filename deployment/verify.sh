@@ -126,6 +126,13 @@ query="SELECT (SELECT count(*) FROM databasechangelog), EXISTS(SELECT 1 FROM pg_
 original="$(psql_db -d team_ai_db -c "$query")"
 restored="$(psql_db -d deployment_restore -c "$query")"
 [[ "$original" == "$restored" && "$restored" =~ ^[1-9][0-9]*\|t\|42\|1$ ]]
+if [[ -n "${TEAMAI_POSTGRES_RESTORE_IMAGE:-}" && "$monitoring" == core ]]; then
+  # Quiesce the disposable fixture stack before comparing its migrated data.
+  "${compose[@]}" stop edge backend
+  bash deployment/verify-postgres-restore.sh "$("${compose[@]}" ps -q postgres)" \
+    "$TEAMAI_POSTGRES_RESTORE_IMAGE" "$work" | tee "$output/postgres-cross-libc-restore.txt"
+  "${compose[@]}" up -d --no-build --wait --wait-timeout 180 backend edge
+fi
 "${compose[@]}" up -d --no-build --force-recreate --wait --wait-timeout 120 postgres
 [[ "$(psql_db -d team_ai_db -c "$query")" == "$original" ]]
 "${compose[@]}" restart ml-inference

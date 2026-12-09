@@ -1,25 +1,37 @@
 # Final hardening status — 2026-12-09
 
-Base revision: `48cb7c6` on `develop`. **NO-GO for deploying a new candidate.** The current candidate requires fresh image and compatibility evidence before release approval.
+Base revision: `48cb7c6` on `develop`. Remediation baseline: `4970b88`. **NO-GO for deployment** pending patched-image scans and resolution of release blockers.
 
 ## Evidence
 
 | Component | Historical rebuilt Critical / High | Fresh baseline | Final candidate |
 | --- | ---: | --- | --- |
-| Backend | 0 / 0 | Pending | Pending |
-| Frontend / Caddy | 0 / 1 | Pending | Pending |
-| PostgreSQL / pgvector | 1 / 58 | Pending | Pending |
-| ML inference | 0 / 47 | Pending | Pending |
+| Backend | 0 / 0 | 0 / 4 | Pending |
+| Frontend / Caddy | 0 / 1 | 0 / 1 | Pending |
+| PostgreSQL / pgvector | 1 / 58 | 1 / 62 | Pending |
+| ML inference | 0 / 47 | 0 / 49 | Pending |
 
-Historical counts are package/target matches. Trivy 0.74.0 used the DB updated on 2026-12-05 at 19:07:50 UTC. The [full historical reports and image IDs](public-release/evidence/scan-summary.json), [scanner metadata](public-release/evidence/trivy-version.json), and [finding-level data](public-release/evidence/remaining-findings.csv) retain the exact versions and available fix information. The [historical audit](public-release/AUDIT.md) documents runtime relevance for libxml2 in PostgreSQL, JOSE in Caddy, and the remaining ML and OS packages.
+The fresh baseline contains 1 Critical and 116 High package/target matches, covering 1 distinct Critical CVE and 19 distinct High CVEs. Trivy 0.74.0 used vulnerability DB schema 2, updated 2026-12-09 at 13:20:02 UTC. The downloaded archive contains the full reports, config digests and scanner metadata. The independent `develop` run reported identical severity counts. [Downloaded baseline artifact](https://github.com/OOO-Vector/Diplom/actions/runs/48333437915/artifacts/16299863323), [develop scan](https://github.com/OOO-Vector/Diplom/actions/runs/48333430938).
 
-The [Alpine PostgreSQL trial](public-release/REVISION2_RESULTS.md) removed the historical Critical finding from that image, with database compatibility still outstanding. Preserve the existing PostgreSQL 16/pgvector format pending an isolated logical restore with roles, extensions, schema, constraints and application tests. Preserve EXP-15 weights and preprocessing. The ML Alpine trial could not provide the required ONNX Runtime binary.
+The only Critical/High advisory with populated fixed versions in the fresh report was CVE-2026-136270. It accounts for 10 package matches. Backend glibc packages were at `2.43-2ubuntu2.7`, PostgreSQL packages at `2.41-12+deb13u4`, and ML packages at `2.41-12+deb13u5`. The Dockerfiles now upgrade those packages from the existing distro repositories and enforce minimum fixed versions `2.43-2ubuntu2.8` or `2.41-12+deb13u6`. [Ubuntu security notice](https://ubuntu.com/security/notices/USN-9730-1), [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2026-136270).
+
+Historical counts are package/target matches. The 106 High rows represent 18 distinct CVEs across images. Trivy 0.74.0 used the DB updated on 2026-12-05 at 19:07:50 UTC. The [full historical reports and image IDs](public-release/evidence/scan-summary.json), [scanner metadata](public-release/evidence/trivy-version.json), and [finding-level data](public-release/evidence/remaining-findings.csv) retain the exact versions and available fix information. The [historical audit](public-release/AUDIT.md) documents runtime relevance for libxml2 in PostgreSQL, JOSE in Caddy, and the remaining ML and OS packages.
+
+Debian still lists Trixie libxml2 as affected by CVE-2026-6653. The go-jose maintainers list a fix in v4.1.6 and no patched v3 release. Caddy v2.11.9 still includes v3.0.5 alongside the fixed v4 release. [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2026-6653), [go-jose advisory](https://github.com/go-jose/go-jose/security/advisories/GHSA-mgcc-cww5-fp2q), [Caddy v2.11.9 dependencies](https://github.com/caddyserver/caddy/blob/v2.11.9/go.mod).
+
+The [historical Alpine PostgreSQL trial](public-release/REVISION2_RESULTS.md) removed CVE-2026-6653 from that trial image. The new CI check tests a logical restore from a migrated Debian fixture database into an empty network-isolated Alpine PostgreSQL 16 instance. It compares Liquibase checksums, extension versions, constraints, role memberships and sample records, then exercises pgvector and application-role authentication. Schema and application integration tests also target the Alpine image independently. The default release recipe remains PostgreSQL on Debian; changing it requires verified migration evidence. The ML Alpine trial could not provide the required ONNX Runtime binary.
 
 ## Changes and verification
 
 The release workflow accepts a manual scan-only run for `fix/security-hardening-final`. Both publication steps require `develop` or `main`. The strict public assessment and evidence validation are unchanged.
 
-`py -3.11 deployment/test_release_scans.py` passed all 12 release evidence tests. Docker and Trivy were unavailable locally. Fresh image and secret scans, final dependency audits, coverage, OpenAPI validation, and production-like acceptance are outstanding. No new application-level defect is confirmed in this report. Historical auth, API, GitHub, frontend and ML results are recorded in [TESTS.md](public-release/TESTS.md).
+- All 12 local release evidence tests passed with `py -3.11 deployment/test_release_scans.py`.
+- Backend quality passed, including schema tests, OpenAPI and coverage gates. Business modules reached 93.85% line coverage. [CI run](https://github.com/OOO-Vector/Diplom/actions/runs/48333220023).
+- Frontend quality passed with 75.36% line coverage and six Playwright tests. The local production dependency audit reported zero findings. [CI run](https://github.com/OOO-Vector/Diplom/actions/runs/48333220031).
+- ML quality passed all 24 tests with 81.54% coverage. The isolated production stack passed and booted the pinned NLI and ONNX runtime offline. [ML run](https://github.com/OOO-Vector/Diplom/actions/runs/48333724964), [Compose run](https://github.com/OOO-Vector/Diplom/actions/runs/48333219970).
+- Dependency scanning succeeded after retrying a Maven Central resolution failure. Secret scanning produced a redacted report for manual triage. The artifact contents remain unverified in this report. [Dependency run](https://github.com/OOO-Vector/Diplom/actions/runs/48333731466), [secret scan](https://github.com/OOO-Vector/Diplom/actions/runs/48333219908).
+
+The CI results above apply to the scan-only baseline until the patched revision completes its checks. No new application-level defect is confirmed. PostgreSQL and Java major versions, pgvector, Liquibase changesets, Python locks and frozen EXP-15 artifacts are unchanged. Historical auth, API, GitHub, frontend and ML results are recorded in [TESTS.md](public-release/TESTS.md).
 
 ## Reproduce and qualify a candidate
 

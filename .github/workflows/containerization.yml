@@ -46,15 +46,31 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify isolated production stack
         run: |
+          if [[ "$GITHUB_HEAD_REF" == fix/security-hardening-final ]]; then
+            docker build -f database/Dockerfile.alpine-candidate -t teamai/postgres:alpine-trial database
+            export TEAMAI_POSTGRES_RESTORE_IMAGE=teamai/postgres:alpine-trial
+          fi
           TEAMAI_BROWSER_SMOKE=true bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/core"
           TEAMAI_EVALUATOR_ENABLED=true TEAMAI_EVALUATOR_ACTORS=fc9891be-b2d0-41d7-a86e-4167076c3336 \
             TEAMAI_OPERATIONS_MAX_ATTEMPTS=1 \
             bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/observability" observability
+      - name: Run schema and application tests on Alpine PostgreSQL
+        if: github.head_ref == 'fix/security-hardening-final'
+        working-directory: backend
+        env:
+          TEAMAI_TEST_POSTGRES_IMAGE: teamai/postgres:alpine-trial
+        run: |
+          mkdir -p "$RUNNER_TEMP/deployment-evidence"
+          set -o pipefail
+          bash ./gradlew schemaTest test \
+            --tests '*MemoryIntegrationTests' \
+            --tests '*AiSpendGuardIntegrationTests' \
+            --console=plain | tee "$RUNNER_TEMP/deployment-evidence/postgres-alpine-tests.txt"
       - name: Scan built images
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/deployment-evidence"
-          for image in teamai/backend:verify teamai/edge:verify teamai/postgres:verify team-ai-ml:exp15; do
+          for image in teamai/backend:verify teamai/edge:verify teamai/postgres:verify team-ai-ml:exp15 teamai/postgres:alpine-trial; do
             if ! docker image inspect "$image" >/dev/null 2>&1; then continue; fi
             report="${image##*/}"
             report="${report//:/-}"
