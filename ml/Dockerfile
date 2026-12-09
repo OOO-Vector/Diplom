@@ -25,6 +25,9 @@ CMD ["python", "-m", "pytest", "--cov=app", "--cov=runtime", "--cov=model_identi
 
 FROM base AS runtime
 COPY requirements-torch.lock .
+# The inference process does not mount filesystems. Remove the separate
+# mount package only when dpkg can do so without changing other packages.
+RUN if dpkg --no-act --purge mount; then dpkg --purge mount; fi
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-torch.lock \
     && python -m pip install --no-cache-dir --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.14.1+cpu \
     && python -m pip check \

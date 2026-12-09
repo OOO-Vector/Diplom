@@ -52,7 +52,6 @@ export default defineConfig(({ command, isPreview, mode }) => {
       include: ["{src,tests}/**/*.test.{ts,tsx}"],
       coverage: {
         provider: "v8",
-        all: true,
         include: ["src/**/*.{ts,tsx}"],
         exclude: ["src/**/*.test.{ts,tsx}", "src/**/*.d.ts"],
         reporter: ["text", "html", "json-summary", "cobertura"],
