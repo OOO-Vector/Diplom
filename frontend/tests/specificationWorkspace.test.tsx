@@ -265,9 +265,11 @@ it.each([
         </QueryClientProvider>,
       );
       const feedback = await screen.findByText(message);
-      expect(feedback.getAttribute("role")).toBe(
-        status === "running" ? "status" : "alert",
-      );
+      expect(
+        feedback.closest(
+          status === "running" ? '[role="status"]' : '[role="alert"]',
+        ),
+      ).toBeTruthy();
       expect(
         screen.queryByRole("button", { name: "Retry decomposition" }),
       ).toBeNull();

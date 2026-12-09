@@ -13,6 +13,7 @@ export type WorkspaceContext = {
   isProjectOwner: boolean;
   archived: boolean;
   createProject: (name: string) => Promise<boolean>;
+  refreshProjects: () => void;
   updateProject: (project: Project) => void;
 };
 

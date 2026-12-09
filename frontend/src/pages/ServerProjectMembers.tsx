@@ -13,7 +13,8 @@ import { LoadingState } from "../shared/ui/LoadingState";
 import { normalizeApiError, type ApiError } from "../shared/api/requestApi";
 
 export default function ServerProjectMembers({ invite }: { invite: boolean }) {
-  const { project, archived, isProjectOwner, updateProject } = useWorkspace();
+  const { project, archived, isProjectOwner, updateProject, refreshProjects } =
+    useWorkspace();
   const id = project?.id ?? "";
   const canManage = isProjectOwner && !archived;
   const [members, setMembers] = useState<ProjectMember[]>();
@@ -65,7 +66,10 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
     const email = String(new FormData(event.currentTarget).get("email")).trim();
     void mutate(async (signal) => {
       await addMember(id, email, signal);
-      if (!signal.aborted) navigate("..", { relative: "path", replace: true });
+      if (!signal.aborted) {
+        refreshProjects();
+        navigate("..", { relative: "path", replace: true });
+      }
     });
   }
 
@@ -184,6 +188,7 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
                       if (!signal.aborted) updateProject(updated);
                     } else {
                       await removeMember(id, member.userId, signal);
+                      if (!signal.aborted) refreshProjects();
                     }
                     if (signal.aborted) return;
                     setConfirmation(undefined);
