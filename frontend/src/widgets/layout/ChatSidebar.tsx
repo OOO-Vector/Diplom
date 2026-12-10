@@ -64,7 +64,7 @@ export function ChatSidebar({
         <div className="project-sidebar__actions chat-sidebar__actions">
           {draftName === null || !onNewChat ? (
             <button
-              className="project-sidebar__new"
+              className="button chat-sidebar__new"
               type="button"
               onClick={() => setDraftName("")}
               disabled={!onNewChat}
@@ -127,6 +127,9 @@ export function ChatSidebar({
           className="project-sidebar__projects chat-sidebar__list"
           aria-label="Dialogues"
         >
+          {visibleChats.length === 0 && (
+            <p>{query ? "No matching chats" : "No conversations yet"}</p>
+          )}
           <ul>
             {visibleChats.map(({ id, name }) => (
               <li key={id}>

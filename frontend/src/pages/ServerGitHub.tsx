@@ -255,8 +255,8 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
     });
   }
   return (
-    <section className="project-github release-workspace">
-      <h1>GitHub integration</h1>
+    <section className="project-github release-workspace workspace-page github-workspace">
+      <h1 className="page-title">GitHub integration</h1>
       {connection.isPending && <p role="status">Loading connection…</p>}
       {connection.isError && (
         <p role="alert">
@@ -266,12 +266,26 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
           </button>
         </p>
       )}
-      {connection.data === null && <p>No repository connected.</p>}
+      {connection.data === null && (
+        <p className="workspace-empty">No repository connected.</p>
+      )}
       {connection.data && (
-        <p>
-          {connection.data.repositoryOwner}/{connection.data.repositoryName} ·{" "}
-          {connection.data.status}
-        </p>
+        <section
+          className="workspace-card workspace-section-heading github-repository-status"
+          aria-label="Repository connection"
+        >
+          <strong>
+            {connection.data.repositoryOwner}/{connection.data.repositoryName}
+          </strong>
+          <span
+            className="status-pill"
+            data-tone={
+              connection.data.status === "active" ? "success" : "warning"
+            }
+          >
+            {connection.data.status}
+          </span>
+        </section>
       )}
       {isProjectOwner && !archived && connection.isSuccess && (
         <>
@@ -352,7 +366,7 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
                 Look up a public repository above. For a private repository,
                 enter its numeric ID from an authorized GitHub API response.
               </small>
-              <button type="submit">
+              <button className="button" type="submit">
                 {connection.data
                   ? "Authorize replacement"
                   : "Connect repository"}
@@ -360,19 +374,31 @@ export function ServerGitHub({ projectId }: { projectId: string }) {
             </fieldset>
           </form>
           {connection.data?.status === "active" && (
-            <button
-              type="button"
-              disabled={disconnect.isPending || authorize.isPending}
-              onClick={() => {
-                if (!confirmDisconnect) setConfirmDisconnect(true);
-                else if (connection.data) {
-                  disconnect.mutate(connection.data.revision);
-                  setConfirmDisconnect(false);
-                }
-              }}
-            >
-              {confirmDisconnect ? "Confirm disconnect" : "Disconnect"}
-            </button>
+            <div className="workspace-actions">
+              <button
+                className="button button--danger"
+                type="button"
+                disabled={disconnect.isPending || authorize.isPending}
+                onClick={() => {
+                  if (!confirmDisconnect) setConfirmDisconnect(true);
+                  else if (connection.data) {
+                    disconnect.mutate(connection.data.revision);
+                    setConfirmDisconnect(false);
+                  }
+                }}
+              >
+                {confirmDisconnect ? "Confirm disconnect" : "Disconnect"}
+              </button>
+              {confirmDisconnect && (
+                <button
+                  className="button button--secondary"
+                  type="button"
+                  onClick={() => setConfirmDisconnect(false)}
+                >
+                  Cancel
+                </button>
+              )}
+            </div>
           )}
           {(authorize.isError || disconnect.isError) && (
             <p role="alert">
@@ -473,8 +499,11 @@ function GitHubPublication({
     });
   }
   return (
-    <section aria-label="GitHub publication">
-      <h2>Publish backlog</h2>
+    <section
+      className="workspace-card github-publication"
+      aria-label="GitHub publication"
+    >
+      <h2 className="page-section-title">Publish backlog</h2>
       {backlogs.isError && <p role="alert">{backlogs.error.message}</p>}
       {connected && !archived && approved?.length === 0 && (
         <p>No approved backlog ready for publication.</p>
@@ -501,12 +530,14 @@ function GitHubPublication({
               <fieldset disabled={submit.isPending || active || job.isError}>
                 <legend>Items to publish</legend>
                 {tasks.data.tasks.map((task) => (
-                  <label key={task.id}>
+                  <label key={task.id} className="github-publication__task">
                     <input type="checkbox" name="task" value={task.id} />{" "}
                     {task.title}
                   </label>
                 ))}
-                <button type="submit">Publish selected issues</button>
+                <button className="button" type="submit">
+                  Publish selected issues
+                </button>
               </fieldset>
             </form>
           )}
@@ -595,7 +626,7 @@ function GitHubPublication({
 
 function IssueList({ issues }: { issues: z.infer<typeof issue>[] }) {
   return (
-    <ul>
+    <ul className="github-issue-list">
       {issues.map((item) => {
         const label =
           item.issueNumber === null
@@ -610,8 +641,20 @@ function IssueList({ issues }: { issues: z.infer<typeof issue>[] }) {
             : undefined;
         return (
           <li key={item.connectionId + item.taskId}>
-            {href ? <a href={href}>{label}</a> : label} · {item.remoteState} ·{" "}
-            {item.syncState}
+            {href ? <a href={href}>{label}</a> : label}
+            <span className="status-pill">{item.remoteState}</span>
+            <span
+              className="status-pill"
+              data-tone={
+                item.syncState === "synced"
+                  ? "success"
+                  : item.syncState === "failed"
+                    ? "danger"
+                    : "warning"
+              }
+            >
+              {item.syncState}
+            </span>
           </li>
         );
       })}

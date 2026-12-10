@@ -53,18 +53,31 @@ export function ServerDecompositionProgress({
 
   return (
     <div className="decomposition-status">
-      <p role="status">
-        <strong>{operationStatus[operation.status]}</strong>
-        <span>{stage}</span>
-      </p>
-      <p role="timer">
-        Elapsed{" "}
-        {seconds === null
-          ? "unavailable"
-          : seconds >= 60
-            ? `${Math.floor(seconds / 60)} min ${seconds % 60} s`
-            : `${seconds} s`}
-      </p>
+      <div>
+        <p role="status">
+          <strong
+            className="status-pill"
+            data-tone={
+              operation.status === "completed"
+                ? "success"
+                : operation.status === "failed"
+                  ? "danger"
+                  : "warning"
+            }
+          >
+            {operationStatus[operation.status]}
+          </strong>
+          <span>{stage}</span>
+        </p>
+        <p role="timer">
+          Elapsed{" "}
+          {seconds === null
+            ? "unavailable"
+            : seconds >= 60
+              ? `${Math.floor(seconds / 60)} min ${seconds % 60} s`
+              : `${seconds} s`}
+        </p>
+      </div>
       {active && <progress aria-label="Decomposition in progress" />}
     </div>
   );

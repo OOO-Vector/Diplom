@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod";
 import { authSession } from "../features/account/authSession";
@@ -38,7 +39,10 @@ export function MemoryCitation({
     retry: false,
   });
   return (
-    <details onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details
+      className="memory-citation"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary>{citation.title}</summary>
       {open && (
         <>
@@ -49,7 +53,25 @@ export function MemoryCitation({
           <blockquote className="release-excerpt">
             {source.data?.chunk.text ?? citation.excerpt}
           </blockquote>
-          {source.data && <p>Source version {source.data.version.version}</p>}
+          {source.data && (
+            <div className="workspace-actions">
+              <span className="workspace-meta">
+                Source version {source.data.version.version}
+              </span>
+              <Link
+                to={
+                  projectPath(projectId) +
+                  "/memory?" +
+                  new URLSearchParams({
+                    source: citation.sourceId,
+                    version: citation.sourceVersionId,
+                  })
+                }
+              >
+                Open in Project Memory
+              </Link>
+            </div>
+          )}
         </>
       )}
     </details>

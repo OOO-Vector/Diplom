@@ -59,7 +59,15 @@
   grid-template-rows: auto auto 1fr;
   gap: var(--space-3);
   align-content: start;
-  padding: clamp(1rem, 3vw, 2rem);
+  padding: var(--space-3) var(--page-gutter) var(--space-5);
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.project-settings--server .page-title {
+  margin: 0;
+  font-size: var(--font-title);
+  font-weight: 600;
 }
 
 .project-settings--server .project-settings__links {
@@ -76,6 +84,26 @@
   border-color: var(--border);
   border-radius: var(--radius);
   color: var(--text);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.project-settings--server .project-settings__links a:hover {
+  background: var(--active-surface);
+  border-color: var(--active-border);
+}
+
+.settings-project-editor {
+  max-inline-size: 42rem;
+}
+
+.settings-project-editor .settings-project-form {
+  display: grid;
+  justify-items: start;
+}
+
+.settings-project-form label {
+  inline-size: 100%;
 }
 
 @media (max-width: 42rem) {

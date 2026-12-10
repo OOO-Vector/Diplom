@@ -25,7 +25,9 @@ export default function ProjectSettingsPage() {
       }
       aria-labelledby="project-settings-title"
     >
-      <h1 id="project-settings-title">Project settings</h1>
+      <h1 id="project-settings-title" className="page-title">
+        Project settings
+      </h1>
       <nav className="project-settings__links" aria-label="Settings options">
         <Link to="user">User settings</Link>
         {(isProjectOwner || !isLocalDemo()) && (
@@ -91,8 +93,8 @@ function ProjectAdministration({ project }: { project: Project }) {
     );
 
   return (
-    <div className="projects-dashboard">
-      <form onSubmit={save}>
+    <div className="projects-dashboard settings-project-editor">
+      <form className="workspace-card settings-project-form" onSubmit={save}>
         <label>
           Project name
           <input
@@ -112,13 +114,13 @@ function ProjectAdministration({ project }: { project: Project }) {
             disabled={pending}
           />
         </label>
-        <button type="submit" disabled={pending}>
+        <button className="button" type="submit" disabled={pending}>
           Save project
         </button>
       </form>
       {saved && <p role="status">Project saved.</p>}
       {error && <ApiFeedback error={error} />}
-      <div>
+      <div className="workspace-actions">
         {confirm && (
           <p>
             Archive this project? Its history stays available in read-only mode.
@@ -126,6 +128,7 @@ function ProjectAdministration({ project }: { project: Project }) {
         )}
         {confirm && (
           <button
+            className="button button--secondary"
             type="button"
             disabled={pending}
             onClick={() => setConfirm(false)}
@@ -134,6 +137,7 @@ function ProjectAdministration({ project }: { project: Project }) {
           </button>
         )}
         <button
+          className="button button--danger"
           type="button"
           disabled={pending}
           onClick={() =>

@@ -335,6 +335,70 @@ test.describe("production visual acceptance (deterministic REST/SSE fixtures)", 
     "Requires the production build served through Caddy",
   );
 
+  test("wraps a long project title on mobile and shows keyboard focus through the filters", async ({
+    page,
+  }) => {
+    await fixture(page);
+    const longName = "InterdisciplinaryCampusResourceReservationRelease".repeat(
+      3,
+    );
+    await page.route("**/api/v1/projects?*", (route) =>
+      route.fulfill({
+        json: { items: [{ ...projects[0], name: longName }], totalPages: 1 },
+      }),
+    );
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/projects");
+    const list = page.getByRole("list", { name: "Available projects" });
+    await expect(list.getByRole("link", { name: longName })).toBeVisible();
+    const filters = page.getByRole("group", { name: "Filter projects" });
+    await filters.getByRole("searchbox", { name: "Search projects" }).focus();
+    await page.keyboard.press("Tab");
+    const status = filters.getByRole("combobox", { name: "Status" });
+    await expect(status).toBeFocused();
+    expect(
+      await status.evaluate((node) => getComputedStyle(node).outlineStyle),
+    ).toBe("solid");
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBe(390);
+  });
+
+  test("opens the cited historical source version in Project Memory", async ({
+    page,
+  }) => {
+    await fixture(page);
+    const latest = {
+      ...version,
+      id: id(72),
+      version: 3,
+      title: "Current release requirements",
+    };
+    const memory = `**/api/v1${project}/knowledge-sources`;
+    await page.route(memory + "?*", (route) =>
+      route.fulfill({
+        json: {
+          items: [{ ...sources[0], latestVersion: latest }],
+          totalPages: 1,
+        },
+      }),
+    );
+    await page.route(memory + `/${citation.sourceId}/versions?*`, (route) =>
+      route.fulfill({ json: { items: [latest, version], totalPages: 1 } }),
+    );
+    await page.goto(project + "/chat");
+    await page.getByText(citation.title, { exact: true }).click();
+    await page.getByRole("link", { name: "Open in Project Memory" }).click();
+    const reader = page.getByRole("region", { name: "Source versions" });
+    await expect(
+      reader.getByRole("heading", { name: version.title }),
+    ).toBeVisible();
+    await expect(
+      reader.getByRole("combobox", { name: "Source version" }),
+    ).toHaveValue(version.id);
+    await expect(reader.getByText(citation.excerpt)).toBeVisible();
+  });
+
   test("reconciles all project pages and ignores a list read overtaken by creation", async ({
     page,
   }) => {
@@ -656,6 +720,7 @@ test.describe("production visual acceptance (deterministic REST/SSE fixtures)", 
   for (const [width, height] of [
     [1920, 1080],
     [1366, 768],
+    [1280, 800],
     [1024, 768],
     [390, 844],
   ] as const) {
@@ -752,7 +817,17 @@ test.describe("production visual acceptance (deterministic REST/SSE fixtures)", 
       await expect(page.getByLabel("Source type")).toBeVisible();
       await capture("07-memory");
       await page.getByLabel("Source type").selectOption("manual");
-      await expect(page.getByText("Version 2 · Indexing failed")).toBeVisible();
+      const sourceVersion = page.getByRole("region", {
+        name: "Source versions",
+      });
+      await expect(
+        sourceVersion
+          .locator(".status-pill")
+          .filter({ hasText: /^Version 2$/ }),
+      ).toBeVisible();
+      await expect(
+        sourceVersion.getByText("Indexing failed", { exact: true }),
+      ).toBeVisible();
       await capture("08-memory-failed");
       await page.goto(project + "/decisions/new");
       await expect(
@@ -766,8 +841,14 @@ test.describe("production visual acceptance (deterministic REST/SSE fixtures)", 
         .click();
       await capture("10-conflict-results");
       await page.goto(project + "/settings/github");
+      const connection = page.getByRole("region", {
+        name: "Repository connection",
+      });
       await expect(
-        page.getByText("example/release-workspace · active"),
+        connection.getByText("example/release-workspace"),
+      ).toBeVisible();
+      await expect(
+        connection.getByText("active", { exact: true }),
       ).toBeVisible();
       await capture("11-github");
       for (const [name, path] of [
