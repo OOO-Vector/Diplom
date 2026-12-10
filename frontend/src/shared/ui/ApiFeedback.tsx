@@ -20,13 +20,18 @@ export function ApiFeedback({
   }, [waiting]);
 
   return (
-    <div>
+    <div className="api-feedback">
       <p role="alert">{error.message}</p>
       {waiting && error.retryAt && (
         <p>Try again in {Math.ceil((error.retryAt - now) / 1000)} s.</p>
       )}
       {retryable && onRetry && (
-        <button type="button" disabled={waiting} onClick={onRetry}>
+        <button
+          className="button button--secondary"
+          type="button"
+          disabled={waiting}
+          onClick={onRetry}
+        >
           Retry
         </button>
       )}

@@ -167,21 +167,29 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
   const decomposeParams = new URLSearchParams(params);
   if (selected) decomposeParams.set("decompose", selected.id);
   return (
-    <section className="project-tasks release-workspace">
+    <section className="project-tasks release-workspace workspace-page planning-page">
       <div className="project-tasks__heading">
-        <h1>Project tasks</h1>
+        <h1 className="page-title">Project tasks</h1>
       </div>
-      <div className="project-decisions__scroll">
-        <h2>Specifications</h2>
-        {!archived && (
-          <SpecificationUpload
-            disabled={uploadFile.isPending}
-            onChoose={(file) => {
-              setUploadError("");
-              uploadFile.mutate(file);
-            }}
-          />
-        )}
+      <section
+        className="workspace-card planning-specification"
+        aria-labelledby="planning-specifications"
+        data-empty={specs.data?.length === 0 || undefined}
+      >
+        <div className="workspace-section-heading">
+          <h2 id="planning-specifications" className="page-section-title">
+            Specifications
+          </h2>
+          {!archived && (
+            <SpecificationUpload
+              disabled={uploadFile.isPending}
+              onChoose={(file) => {
+                setUploadError("");
+                uploadFile.mutate(file);
+              }}
+            />
+          )}
+        </div>
         {uploadFile.isPending && (
           <p role="status">Uploading and extracting text…</p>
         )}
@@ -195,7 +203,13 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
             </button>
           </p>
         )}
-        {specs.data?.length === 0 && <p>No specifications uploaded.</p>}
+        {specs.data?.length === 0 && (
+          <p className="workspace-empty">
+            {archived
+              ? "No specifications uploaded."
+              : "Upload a TXT or a text-layer PDF to start a backlog."}
+          </p>
+        )}
         {selected && (
           <>
             <label>
@@ -216,14 +230,46 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
                 ))}
               </select>
             </label>
-            <p role="status">Loaded file: {selected.name}</p>
-            <button
-              type="button"
-              aria-expanded={showText}
-              onClick={() => setShowText(!showText)}
-            >
-              {showText ? "Hide extracted text" : "Show extracted text"}
-            </button>
+            <p className="workspace-meta" role="status">
+              Loaded file: {selected.name}
+            </p>
+            <div className="workspace-actions">
+              <button
+                type="button"
+                aria-expanded={showText}
+                onClick={() => setShowText(!showText)}
+              >
+                {showText ? "Hide extracted text" : "Show extracted text"}
+              </button>
+              {!archived &&
+                !active &&
+                !uploadError &&
+                (confirm ? (
+                  <button
+                    type="button"
+                    className="button"
+                    disabled={start.isPending}
+                    onClick={() =>
+                      start.mutate({
+                        url:
+                          project +
+                          "/specifications/" +
+                          selected.id +
+                          "/decompositions",
+                      })
+                    }
+                  >
+                    {start.isPending ? "Submitting…" : "Start AI decomposition"}
+                  </button>
+                ) : (
+                  <Link
+                    className="button"
+                    to={project + "/tasks?" + decomposeParams}
+                  >
+                    Decompose into tasks
+                  </Link>
+                ))}
+            </div>
             {showText &&
               (text.isPending ? (
                 <p role="status">Loading extracted text…</p>
@@ -233,34 +279,6 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
                 <p className="release-excerpt specification-excerpt">
                   {text.data?.text}
                 </p>
-              ))}
-            {!archived &&
-              !active &&
-              !uploadError &&
-              (confirm ? (
-                <button
-                  type="button"
-                  className="button"
-                  disabled={start.isPending}
-                  onClick={() =>
-                    start.mutate({
-                      url:
-                        project +
-                        "/specifications/" +
-                        selected.id +
-                        "/decompositions",
-                    })
-                  }
-                >
-                  {start.isPending ? "Submitting…" : "Start AI decomposition"}
-                </button>
-              ) : (
-                <Link
-                  className="button"
-                  to={project + "/tasks?" + decomposeParams}
-                >
-                  Decompose into tasks
-                </Link>
               ))}
           </>
         )}
@@ -274,7 +292,10 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
           </p>
         )}
         {operationId && (
-          <section aria-label="Decomposition status">
+          <section
+            className="planning-operation"
+            aria-label="Decomposition status"
+          >
             {job.isPending && <p role="status">Loading operation…</p>}
             {job.isError && (
               <p role="alert">
@@ -340,7 +361,24 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
               )}
           </section>
         )}
-        <h2>Backlogs</h2>
+      </section>
+      <section
+        className="workspace-card planning-backlogs"
+        aria-labelledby="planning-backlogs"
+      >
+        <div className="workspace-section-heading">
+          <h2 id="planning-backlogs" className="page-section-title">
+            Backlogs
+          </h2>
+          {backlog && ["approved", "published"].includes(backlog.status) && (
+            <Link
+              className="button button--secondary"
+              to={project + "/settings/github"}
+            >
+              GitHub publication
+            </Link>
+          )}
+        </div>
         {backlogs.isPending && <p role="status">Loading backlogs…</p>}
         {backlogs.isError && (
           <p role="alert">
@@ -350,7 +388,11 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
             </button>
           </p>
         )}
-        {backlogs.data?.length === 0 && <p>No server backlogs yet.</p>}
+        {backlogs.data?.length === 0 && (
+          <p className="workspace-empty">
+            No server backlogs yet. Generated drafts appear here for review.
+          </p>
+        )}
         {backlog && (
           <>
             <label>
@@ -380,7 +422,7 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
             />
           </>
         )}
-      </div>
+      </section>
     </section>
   );
 }
@@ -598,7 +640,20 @@ function ServerBacklogEditor({
         <dl className="release-status">
           <div>
             <dt>Status</dt>
-            <dd>{graph.status.replaceAll("_", " ")}</dd>
+            <dd>
+              <span
+                className="status-pill"
+                data-tone={
+                  graph.status === "published" || graph.status === "approved"
+                    ? "success"
+                    : graph.status === "rejected"
+                      ? "danger"
+                      : "warning"
+                }
+              >
+                {graph.status}
+              </span>
+            </dd>
           </div>
           <div>
             <dt>Revision</dt>
@@ -716,6 +771,7 @@ function ServerBacklogEditor({
                 (deleteConfirmed ? (
                   <>
                     <button
+                      className="button button--danger"
                       type="button"
                       onClick={() => run("/tasks/" + task.id, "DELETE")}
                     >
@@ -800,13 +856,18 @@ function ServerBacklogEditor({
                 />
               </label>
               <button
+                className="button"
                 disabled={dirty}
                 type="button"
                 onClick={() => run("/reviews", "POST", { outcome: "approve" })}
               >
                 Approve backlog
               </button>
-              <button type="submit" disabled={dirty}>
+              <button
+                className="button button--danger"
+                type="submit"
+                disabled={dirty}
+              >
                 Reject backlog
               </button>
             </form>
@@ -833,44 +894,55 @@ function TaskHierarchy({
     );
     if (!children.length) return null;
     return (
-      <ul>
+      <ul className="planning-tree">
         {children
           .sort((first, second) => first.sortOrder - second.sortOrder)
           .map((task) => (
             <li key={task.id}>
-              {graph.tasks.some(
-                ({ parentTaskId }) => parentTaskId === task.id,
-              ) && (
+              <div className="planning-tree__row">
+                {graph.tasks.some(
+                  ({ parentTaskId }) => parentTaskId === task.id,
+                ) && (
+                  <button
+                    type="button"
+                    className="button button--secondary tree-toggle"
+                    aria-expanded={!collapsed.has(task.id)}
+                    aria-label={
+                      (collapsed.has(task.id) ? "Expand " : "Collapse ") +
+                      task.title
+                    }
+                    onClick={() =>
+                      setCollapsed((current) => {
+                        const next = new Set(current);
+                        if (!next.delete(task.id)) next.add(task.id);
+                        return next;
+                      })
+                    }
+                  >
+                    {collapsed.has(task.id) ? "▸" : "▾"}
+                  </button>
+                )}
                 <button
                   type="button"
-                  className="button button--secondary tree-toggle"
-                  aria-expanded={!collapsed.has(task.id)}
-                  aria-label={
-                    (collapsed.has(task.id) ? "Expand " : "Collapse ") +
-                    task.title
-                  }
-                  onClick={() =>
-                    setCollapsed((current) => {
-                      const next = new Set(current);
-                      if (!next.delete(task.id)) next.add(task.id);
-                      return next;
-                    })
-                  }
+                  className="planning-tree__task"
+                  aria-pressed={selected === task.id}
+                  onClick={() => onSelect(task.id)}
                 >
-                  {collapsed.has(task.id) ? "▸" : "▾"}
+                  {task.title}
                 </button>
-              )}
-              <button
-                type="button"
-                aria-pressed={selected === task.id}
-                onClick={() => onSelect(task.id)}
-              >
-                {task.title}
-              </button>
-              <small>
-                {task.type} · Priority {task.priority} ·{" "}
-                {task.status.replaceAll("_", " ")}
-              </small>
+                <div className="planning-tree__meta">
+                  <span className="status-pill" data-type={task.type}>
+                    {task.type}
+                  </span>
+                  <span>Priority {task.priority}</span>
+                  <span
+                    className="status-pill"
+                    data-tone={task.status === "done" ? "success" : undefined}
+                  >
+                    {task.status.replaceAll("_", " ")}
+                  </span>
+                </div>
+              </div>
               {!collapsed.has(task.id) &&
                 branch(task.id, new Set([...visited, task.id]))}
             </li>

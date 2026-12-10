@@ -40,8 +40,14 @@ export default function ProjectsPage() {
 
   return (
     <section className="projects-dashboard" aria-labelledby="projects-title">
-      <h1 id="projects-title">Projects</h1>
-      <form onSubmit={submit} aria-busy={pending}>
+      <h1 id="projects-title" className="page-title">
+        Projects
+      </h1>
+      <form
+        className="projects-dashboard__create"
+        onSubmit={submit}
+        aria-busy={pending}
+      >
         <label>
           Project name
           <input
@@ -52,11 +58,15 @@ export default function ProjectsPage() {
             disabled={pending}
           />
         </label>
-        <button type="submit" disabled={pending}>
+        <button className="button" type="submit" disabled={pending}>
           {pending ? "Creating…" : "Create project"}
         </button>
       </form>
-      <div className="projects-dashboard__filters">
+      <div
+        className="projects-dashboard__filters"
+        role="group"
+        aria-label="Filter projects"
+      >
         <label>
           Search projects
           <input
@@ -90,7 +100,7 @@ export default function ProjectsPage() {
       {projectsLoading ? (
         <LoadingState />
       ) : projectsFailed && !projects.length ? null : !visible.length ? (
-        <p>
+        <p className="workspace-empty">
           {projects.length
             ? "No matching projects."
             : "No projects yet. Create a project to get started."}
@@ -103,10 +113,17 @@ export default function ProjectsPage() {
           {visible.map((project) => (
             <li key={project.id}>
               <Link to={projectDestination(project.id)}>{project.name}</Link>
-              <span>
+              <span
+                className="status-pill"
+                data-tone={
+                  project.status === "archived" ? undefined : "success"
+                }
+              >
                 {project.status === "archived" ? "Archived" : "Active"}
               </span>
-              <span>{project.myRole === "member" ? "Member" : "Owner"}</span>
+              <span className="status-pill">
+                {project.myRole === "member" ? "Member" : "Owner"}
+              </span>
             </li>
           ))}
         </ul>

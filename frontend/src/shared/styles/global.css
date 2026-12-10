@@ -31,6 +31,81 @@ textarea {
   outline-offset: 3px;
 }
 
+input:is([type="checkbox"], [type="radio"]) {
+  accent-color: var(--primary);
+}
+
+.page-title {
+  margin: 0;
+  color: var(--text);
+  font-size: var(--font-title);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  overflow-wrap: anywhere;
+}
+
+.page-section-title {
+  margin: 0;
+  font-size: var(--font-section);
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  align-self: start;
+  max-inline-size: 100%;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-small);
+  background: var(--surface-subtle);
+  color: var(--muted);
+  font-size: var(--font-label);
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.status-pill[data-tone="success"] {
+  background: var(--success-surface);
+  color: var(--success-text);
+}
+
+.status-pill[data-tone="warning"] {
+  background: var(--warning-surface);
+  color: var(--warning-text);
+}
+
+.status-pill[data-tone="danger"] {
+  background: var(--danger-surface);
+  color: var(--danger-text);
+}
+
+.workspace-empty,
+.api-feedback {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.workspace-empty {
+  color: var(--muted);
+}
+
+.api-feedback {
+  margin-block-end: var(--space-2);
+  border-color: #e8c4ba;
+  background: var(--danger-surface);
+}
+
+.api-feedback p {
+  margin: 0 0 0.35rem;
+  color: var(--danger-text);
+}
+
 .app-shell {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -87,19 +162,23 @@ textarea {
 }
 
 .button {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: var(--control-height);
   border: 1px solid transparent;
   border-radius: var(--radius);
   padding: var(--space-1) var(--space-3);
-  background: var(--primary);
-  color: var(--surface);
-  font-weight: 500;
+  background: var(--accent);
+  color: var(--text);
+  font-weight: 600;
+  line-height: 1.35;
   text-decoration: none;
   cursor: pointer;
 }
 
-.button:hover {
-  background: var(--primary-hover);
+.button:not(:disabled):hover {
+  background: var(--accent-hover);
 }
 
 .button--secondary {
@@ -108,11 +187,11 @@ textarea {
   color: var(--text);
 }
 
-.button--secondary:hover,
+.button--secondary:not(:disabled):hover,
 .button--secondary[aria-pressed="true"] {
-  border-color: var(--primary);
-  background: #eff6ff;
-  color: var(--primary-hover);
+  border-color: var(--active-border);
+  background: var(--active-surface);
+  color: var(--active-text);
 }
 
 .button:disabled {
@@ -122,8 +201,9 @@ textarea {
 
 .button--danger {
   background: #991b1b;
+  color: var(--surface);
 }
-.button--danger:hover {
+.button--danger:not(:disabled):hover {
   background: #7f1d1d;
 }
 
@@ -140,13 +220,15 @@ textarea {
   color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: var(--shadow-dialog);
 }
 
 .workspace-dialog::backdrop {
   background: #17203366;
 }
-.workspace-dialog h3 {
+.workspace-dialog :is(h2, h3) {
   margin-block-start: 0;
+  font-size: var(--font-section);
 }
 
 .workspace-choices {
@@ -266,29 +348,6 @@ textarea {
   }
 }
 
-/* Shared scrollbar for the workspace, lists and form fields. */
-*::-webkit-scrollbar {
-  width: clamp(7px, 0.863vw, 19px);
-  height: clamp(7px, 0.863vw, 19px);
-}
-
-*::-webkit-scrollbar-track {
-  border: 1px solid #808080;
-  background: #d9d9d9;
-}
-
-*::-webkit-scrollbar-thumb {
-  border: 1px solid #707070;
-  background: #a6a6a6;
-}
-
-*::-webkit-scrollbar-button {
-  display: none;
-}
-
-@supports not selector(::-webkit-scrollbar) {
-  * {
-    scrollbar-color: #a6a6a6 #d9d9d9;
-    scrollbar-width: thin;
-  }
+* {
+  scrollbar-color: #b7afa4 var(--surface-subtle);
 }

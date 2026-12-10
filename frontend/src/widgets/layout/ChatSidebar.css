@@ -1,6 +1,12 @@
 .chat-sidebar .project-sidebar__title {
   margin-block: 0;
-  font-weight: 400;
+  font-weight: 600;
+}
+
+.chat-sidebar__new {
+  justify-content: start;
+  gap: var(--space-1);
+  inline-size: 100%;
 }
 
 .chat-sidebar__docs,
@@ -10,7 +16,7 @@
   inline-size: 100%;
   min-block-size: var(--sidebar-row);
   border: 1px solid transparent;
-  border-radius: calc(25 * var(--sidebar-unit));
+  border-radius: var(--radius-small);
   background: transparent;
   color: inherit;
   text-align: start;
@@ -18,19 +24,15 @@
 }
 
 .chat-sidebar__docs {
-  gap: calc(24 * var(--sidebar-unit));
-  inline-size: calc(100% + 38 * var(--sidebar-unit));
-  margin-inline: calc(-19 * var(--sidebar-unit));
-  padding-block: 0;
-  padding-inline: calc(18 * var(--sidebar-unit));
-  white-space: nowrap;
+  gap: var(--space-1);
+  padding: 0.3rem 0.55rem;
 }
 
 .chat-sidebar__docs-icon {
   display: block;
   flex: none;
-  inline-size: calc(37 * var(--sidebar-unit));
-  block-size: calc(48 * var(--sidebar-unit));
+  inline-size: 0.8rem;
+  block-size: 1rem;
 }
 
 .chat-sidebar__document-icon {
@@ -45,7 +47,7 @@
 }
 
 .chat-sidebar__list button {
-  padding-inline: calc(19 * var(--sidebar-unit));
+  padding: 0.3rem 0.55rem;
   overflow-wrap: anywhere;
 }
 
@@ -57,6 +59,7 @@
 .chat-sidebar__docs:hover,
 .chat-sidebar__list button[aria-current="true"],
 .chat-sidebar__list button:enabled:hover {
-  border-color: #000;
-  background: #ffbf6b;
+  border-color: var(--active-border);
+  background: var(--active-surface);
+  color: var(--active-text);
 }

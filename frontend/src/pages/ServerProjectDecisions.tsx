@@ -15,6 +15,7 @@ import {
 } from "../features/projects/api/useProjectOperation";
 import { useWorkspace } from "../features/projects/model/workspaceContext";
 import { MemoryCitation } from "./MemoryCitation";
+import "./ReleaseWorkspace.css";
 
 const decisionSchema = z.object({
   id: z.string().uuid(),
@@ -59,6 +60,8 @@ const results = {
   no_conflict: "No conflict found among checked evidence",
   insufficient_context: "Insufficient context to assess conflicts",
 };
+const decisionStatus = (status: string) =>
+  status === "accepted" ? "Approved" : status.replaceAll("_", " ");
 const reviewSchema = z.object({
   id: z.string().uuid(),
   outcome: z.string(),
@@ -129,8 +132,8 @@ function DecisionReview({
     }
   }
   return (
-    <section aria-label="Decision reviews">
-      <h3>Review history</h3>
+    <section className="decision-review" aria-label="Decision reviews">
+      <h3 className="page-section-title">Review history</h3>
       {history.isPending && <p role="status">Loading reviews…</p>}
       {history.isError && <p role="alert">{history.error.message}</p>}
       {history.data?.length === 0 && <p>No reviews yet.</p>}
@@ -146,6 +149,7 @@ function DecisionReview({
       {canReview && (
         <form onSubmit={submit}>
           <fieldset disabled={save.isPending}>
+            <legend>Owner review</legend>
             <label>
               Review outcome
               <select
@@ -168,7 +172,7 @@ function DecisionReview({
             )}
             {outcome === "approve" &&
               check?.result === "insufficient_context" && (
-                <label>
+                <label className="decision-review__acknowledge">
                   <input name="acknowledge" type="checkbox" required />{" "}
                   Acknowledge insufficient context
                 </label>
@@ -176,7 +180,13 @@ function DecisionReview({
             {outcome === "approve" && !check && (
               <p>Run a current conflict check to enable approval.</p>
             )}
-            <button type="submit" disabled={outcome === "approve" && !check}>
+            <button
+              type="submit"
+              className={
+                outcome === "reject" ? "button button--danger" : "button"
+              }
+              disabled={outcome === "approve" && !check}
+            >
               Submit review
             </button>
           </fieldset>
@@ -212,15 +222,22 @@ export default function ServerProjectDecisions({
     decisions.data?.find((decision) => decision.id === selectedId) ??
     decisions.data?.[0];
   return (
-    <section className="project-decisions release-workspace">
+    <section className="project-decisions release-workspace workspace-page">
       <header className="project-decisions__heading">
-        <h1>Decisions and ML conflict detection</h1>
-        <Link to={projectPath(projectId) + "/memory"}>Project memory</Link>
-        {!archived && (
-          <Link className="project-decisions__button" to={url + "/new"}>
-            New proposal
+        <h1 className="page-title">Decisions and ML conflict detection</h1>
+        <div className="workspace-actions">
+          <Link
+            className="button button--secondary"
+            to={projectPath(projectId) + "/memory"}
+          >
+            Project memory
           </Link>
-        )}
+          {!archived && (
+            <Link className="button" to={url + "/new"}>
+              New proposal
+            </Link>
+          )}
+        </div>
       </header>
       <div className="project-decisions__scroll">
         {decisions.isPending && <p role="status">Loading decisions…</p>}
@@ -231,7 +248,9 @@ export default function ServerProjectDecisions({
           </p>
         )}
         {decisions.data?.length === 0 && (
-          <p>No server decisions are available to check.</p>
+          <p className="workspace-empty">
+            No server decisions are available to check.
+          </p>
         )}
         {selected && (
           <div className="workspace-split">
@@ -258,10 +277,13 @@ export default function ServerProjectDecisions({
                 </li>
               ))}
             </ul>
-            <div className="release-panel">
+            <div className="workspace-card decision-detail">
               {!archived && (
-                <p>
-                  <Link to={url + "/" + selected.id + "/revise"}>
+                <p className="decision-detail__action">
+                  <Link
+                    className="button button--secondary"
+                    to={url + "/" + selected.id + "/revise"}
+                  >
                     New version
                   </Link>
                 </p>
@@ -320,16 +342,29 @@ function DecisionVersions({
             <select value={id} onChange={(event) => setId(event.target.value)}>
               {versions.data?.map((version) => (
                 <option key={version.id} value={version.id}>
-                  {version.version} ·{" "}
-                  {version.status === "accepted"
-                    ? "approved"
-                    : version.status.replaceAll("_", " ")}
+                  Version {version.version} · {decisionStatus(version.status)}
                 </option>
               ))}
             </select>
           </label>
-          <h2>{selected.title}</h2>
-          <dl>
+          <div className="workspace-section-heading">
+            <h2 className="page-section-title">{selected.title}</h2>
+            <span
+              className="status-pill decision-status"
+              data-tone={
+                selected.status === "accepted"
+                  ? "success"
+                  : selected.status === "proposed"
+                    ? "warning"
+                    : selected.status === "rejected"
+                      ? "danger"
+                      : undefined
+              }
+            >
+              {decisionStatus(selected.status)}
+            </span>
+          </div>
+          <dl className="decision-detail__content">
             <dt>Context</dt>
             <dd>{selected.context}</dd>
             <dt>Decision</dt>
@@ -388,14 +423,15 @@ function ConflictChecks({
     (check) => check.freshness === "current",
   );
   return (
-    <section aria-label="ML conflict checks">
-      <h2>ML conflict checks</h2>
+    <section className="decision-checks" aria-label="ML conflict checks">
+      <h2 className="page-section-title">ML conflict checks</h2>
       <p>
         Conflict checks compare this proposal with approved architectural
         decisions in this project.
       </p>
       {!archived && (
         <button
+          className="button button--secondary"
           type="button"
           disabled={pending || job.isError}
           onClick={() => start.mutate({ url })}
@@ -448,10 +484,17 @@ function ConflictChecks({
         <p>No completed checks for this version.</p>
       )}
       {checks.data?.map((check) => (
-        <details key={check.id} open={check.id === checks.data?.[0]?.id}>
+        <details
+          className="conflict-result"
+          key={check.id}
+          open={check.id === checks.data?.[0]?.id}
+        >
           <summary data-result={check.result}>
-            {results[check.result]} · {check.freshness} ·{" "}
-            {new Date(check.checkedAt).toLocaleString()}
+            <strong>{results[check.result]}</strong>
+            <span className="workspace-meta">
+              {" "}
+              · {check.freshness} · {new Date(check.checkedAt).toLocaleString()}
+            </span>
           </summary>
           {check.explanation && <p>{check.explanation}</p>}
           {check.explanationError && (
@@ -470,10 +513,10 @@ function ConflictChecks({
               for human review.
             </p>
           )}
-          <ul>
+          <ul className="conflict-evidence">
             {check.evidence.map((item) => (
-              <li key={item.versionId}>
-                <p>
+              <li key={item.versionId} data-prediction={item.predictedClass}>
+                <p className="workspace-meta">
                   {item.predictedClass.replaceAll("_", " ")} · Score{" "}
                   {item.score?.toFixed(3) ?? "N/A"} · Threshold {item.threshold}
                   {" · "}Model {item.modelVersion} · Features{" "}

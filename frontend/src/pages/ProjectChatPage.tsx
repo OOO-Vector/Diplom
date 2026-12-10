@@ -3,7 +3,7 @@ import "./ReleaseWorkspace.css";
 import { operationReadRetry } from "../features/projects/api/useProjectOperation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useParams, useSearchParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { authSession } from "../features/account/authSession";
 import { ApiError } from "../shared/api/requestApi";
 import { useWorkspace } from "../features/projects/model/workspaceContext";
@@ -82,7 +82,10 @@ function ProjectChat({ projectId }: { projectId: string }) {
   });
 
   return (
-    <section className="project-chat" aria-label="AI Assistant">
+    <section
+      className="project-chat project-chat--server"
+      aria-label="AI Assistant"
+    >
       <ChatSidebar
         initiallyCollapsed={
           window.matchMedia?.("(max-width: 42rem)").matches ?? false
@@ -105,7 +108,9 @@ function ProjectChat({ projectId }: { projectId: string }) {
         }
       />
       <div className="project-chat__body">
-        <h1>{docsOpen ? "Project docs" : session?.title || "AI Assistant"}</h1>
+        <h1 className="page-title">
+          {docsOpen ? "Project docs" : session?.title || "AI Assistant"}
+        </h1>
         {create.isPending && <p role="status">Creating chat…</p>}
         {create.isError && <p role="alert">{create.error.message}</p>}
         {sessions.isError && (
@@ -117,11 +122,15 @@ function ProjectChat({ projectId }: { projectId: string }) {
         {sessions.isPending && <p role="status">Loading chats…</p>}
         {docsOpen && (
           <div className="project-chat__history">
-            <p>
+            <p className="workspace-meta">
               Select up to 20 indexed sources to limit the scope of new
               questions. With no selection, the assistant searches eligible
               project sources.
             </p>
+            <div className="workspace-actions">
+              <span className="status-pill">{sourceIds.length} selected</span>
+              <Link to={path + "/memory"}>Project Memory</Link>
+            </div>
             {sources.isPending && <p role="status">Loading sources…</p>}
             {sources.isError && (
               <p role="alert">
@@ -171,8 +180,15 @@ function ProjectChat({ projectId }: { projectId: string }) {
                             )
                           }
                         />{" "}
-                        {source.latestVersion.title} (
-                        {source.latestVersion.indexStatus})
+                        <span>
+                          {source.latestVersion.title}{" "}
+                          <span
+                            className="status-pill"
+                            data-tone={indexed ? "success" : undefined}
+                          >
+                            {source.latestVersion.indexStatus}
+                          </span>
+                        </span>
                       </label>
                     </li>
                   );
@@ -192,7 +208,7 @@ function ProjectChat({ projectId }: { projectId: string }) {
           </div>
         )}
         {!docsOpen && sessions.isSuccess && !session && (
-          <p>
+          <p className="workspace-empty">
             {archived
               ? "No conversations."
               : "Create a chat to ask about this project."}
@@ -371,7 +387,7 @@ function Conversation({
           </p>
         )}
         {history.isSuccess && !messages.length && (
-          <p>Ask a question about this project.</p>
+          <p className="workspace-empty">Ask a question about this project.</p>
         )}
         <ol>
           {messages.map((message) => (
@@ -390,7 +406,9 @@ function Conversation({
                   aria-label="Assistant response"
                 >
                   {message.answerStatus === "insufficient_context" && (
-                    <strong>Insufficient context</strong>
+                    <strong className="status-pill" data-tone="warning">
+                      Insufficient context
+                    </strong>
                   )}
                   <div className="release-markdown">
                     <Markdown
@@ -402,7 +420,7 @@ function Conversation({
                     </Markdown>
                   </div>
                   {message.citations.length > 0 && (
-                    <div aria-label="Sources">
+                    <div className="chat-sources" aria-label="Sources">
                       {message.citations.map((citation) => (
                         <MemoryCitation
                           key={citation.chunkId}
@@ -418,7 +436,7 @@ function Conversation({
           ))}
         </ol>
         {pending && (
-          <p role="status">
+          <p className="chat-operation" role="status">
             {operation.data?.stage === "retry_wait"
               ? "Waiting for the server to retry…"
               : operation.data?.status === "running"
@@ -481,6 +499,7 @@ function Conversation({
               }}
             />
             <button
+              className="button chat-send"
               type="submit"
               disabled={blocked || tooLong || !draft.trim()}
               aria-label="Send message"

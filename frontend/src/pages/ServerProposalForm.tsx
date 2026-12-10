@@ -125,14 +125,29 @@ export function ServerProposalForm({
   }
   return (
     <form
-      className="project-decisions project-proposal release-workspace"
+      className="project-decisions project-proposal release-workspace workspace-page"
       onChange={(event) => {
         const fields = new FormData(event.currentTarget);
         dirty.current = draftFields.some((name) => Boolean(fields.get(name)));
       }}
       onSubmit={submit}
     >
-      <h1>{decisionId ? "New decision version" : "New proposal"}</h1>
+      <header>
+        <h1 className="page-title">
+          {decisionId ? "New decision version" : "New proposal"}
+        </h1>
+        <p id="proposal-source-help" className="workspace-meta">
+          Every proposal needs a versioned project source.{" "}
+          <Link to={projectPath(projectId) + "/memory"}>
+            Open Project Memory
+          </Link>
+        </p>
+        {sourceQuery.data?.length === 0 && (
+          <p className="workspace-empty">
+            Add a project source before saving a proposal.
+          </p>
+        )}
+      </header>
       <dialog
         className="workspace-dialog"
         ref={discardDialog}
@@ -163,8 +178,8 @@ export function ServerProposalForm({
           </button>
         </div>
       </dialog>
-      <div className="project-decisions__scroll project-proposal__fields">
-        <fieldset disabled={save.isPending}>
+      <div className="project-decisions__scroll workspace-card proposal-editor">
+        <fieldset className="proposal-editor__fields" disabled={save.isPending}>
           <label>
             Title
             <input name="title" required maxLength={250} />
@@ -193,6 +208,7 @@ export function ServerProposalForm({
             Project source
             <select
               name="source"
+              aria-describedby="proposal-source-help"
               required
               value={sourceId}
               onChange={(event) => setSourceId(event.target.value)}
@@ -224,19 +240,21 @@ export function ServerProposalForm({
               </button>
             </p>
           )}
-          {sourceQuery.data?.length === 0 && (
-            <p>A project knowledge source is required to save a proposal.</p>
-          )}
-          <button
-            type="submit"
-            disabled={
-              !sourceQuery.data?.length ||
-              Boolean(decisionId && !existing.isSuccess)
-            }
-          >
-            Save proposal
-          </button>{" "}
-          <Link to={decisionsPath}>Cancel</Link>
+          <div className="workspace-actions">
+            <button
+              className="button"
+              type="submit"
+              disabled={
+                !sourceQuery.data?.length ||
+                Boolean(decisionId && !existing.isSuccess)
+              }
+            >
+              Save proposal
+            </button>
+            <Link className="button button--secondary" to={decisionsPath}>
+              Cancel
+            </Link>
+          </div>
         </fieldset>
         {save.isPending && <p role="status">Saving proposal…</p>}
         {decisionId && existing.isPending && (

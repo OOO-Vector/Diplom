@@ -78,21 +78,30 @@ export default function ProjectAnalyticsPage() {
   return (
     <section className="project-analytics">
       <header className="analytics-heading">
-        <h1>Real-time analytics</h1>
+        <h1 className="page-title">Real-time analytics</h1>
         <p>AI operations and human reviews for this project.</p>
       </header>
       <div className="project-analytics__scroll">
         <DateRangePicker value={selected} onChange={apply} />
         <p
           role="status"
-          className="analytics-connection"
+          className="analytics-connection status-pill"
           data-status={state.status}
+          data-tone={
+            state.status === "live"
+              ? "success"
+              : state.status === "unavailable"
+                ? "danger"
+                : state.status === "disconnected"
+                  ? "warning"
+                  : undefined
+          }
         >
           {
             {
               loading: "Loading analytics…",
               connecting: "Connecting to live updates…",
-              live: "● Live updates connected",
+              live: "Live updates connected",
               unavailable: state.error,
               disconnected: data
                 ? "Connection lost. Showing the last snapshot. Reconnecting…"
@@ -119,7 +128,9 @@ export default function ProjectAnalyticsPage() {
               </p>
             )}
             {operations.denominator === 0 && reviews.denominator === 0 && (
-              <p>No AI operations or final reviews in this range.</p>
+              <p className="workspace-empty">
+                No AI operations or final reviews in this range.
+              </p>
             )}
             <h2>AI operations ({operations.denominator})</h2>
             <dl className="project-analytics__metrics analytics-totals">
@@ -213,7 +224,12 @@ export default function ProjectAnalyticsPage() {
               />
             </dl>
             <h2>Daily activity (UTC)</h2>
-            <div className="analytics-chart">
+            <div
+              className="analytics-chart"
+              role="region"
+              aria-label="Daily activity data"
+              tabIndex={0}
+            >
               <table>
                 <thead>
                   <tr>
