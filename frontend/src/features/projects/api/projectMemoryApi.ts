@@ -39,6 +39,10 @@ export const operationSchema = z.object({
   id: z.string().uuid(),
   status: z.enum(["queued", "running", "completed", "failed"]),
   stage: z.string().min(1),
+  createdAt: z.string().datetime({ offset: true }).optional(),
+  startedAt: z.string().datetime({ offset: true }).nullish(),
+  finishedAt: z.string().datetime({ offset: true }).nullish(),
+  durationMs: z.number().int().nonnegative().nullish(),
   result: z.string().optional(),
   error: z
     .object({
@@ -49,7 +53,8 @@ export const operationSchema = z.object({
     })
     .optional(),
 });
-export const operationActive = (operation: z.infer<typeof operationSchema>) =>
+export type ProjectOperation = z.infer<typeof operationSchema>;
+export const operationActive = (operation: ProjectOperation) =>
   operation.status === "queued" || operation.status === "running";
 
 export async function listAll<S extends z.ZodType>(

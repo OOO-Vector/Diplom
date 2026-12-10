@@ -45,14 +45,16 @@ export function normalizeApiError(error: unknown): ApiError {
   const message =
     code === "CSRF_INVALID"
       ? "The security check expired. Please try again."
-      : status
-        ? (messages[status] ??
-          (status >= 500
-            ? "The service is temporarily unavailable."
-            : "Could not complete the request."))
-        : error.code === "ECONNABORTED" || error.code === "ETIMEDOUT"
-          ? "The request timed out. Check your connection."
-          : "Could not reach the server. Check your connection.";
+      : status === 422 && code === "DEPENDENCY_CYCLE"
+        ? "Circular dependency detected. Remove or change the selected dependency before saving."
+        : status
+          ? (messages[status] ??
+            (status >= 500
+              ? "The service is temporarily unavailable."
+              : "Could not complete the request."))
+          : error.code === "ECONNABORTED" || error.code === "ETIMEDOUT"
+            ? "The request timed out. Check your connection."
+            : "Could not reach the server. Check your connection.";
   return new ApiError(
     message,
     status,

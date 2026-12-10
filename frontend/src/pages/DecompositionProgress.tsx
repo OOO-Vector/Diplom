@@ -1,10 +1,74 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  operationActive,
+  type ProjectOperation,
+} from "../features/projects/api/projectMemoryApi";
 import { LoadingSpinner } from "../shared/ui/LoadingState";
 
 const extractionPreviewMs = 1200;
 const validationPreviewMs = 13000;
 const completionPreviewMs = 14500;
 const failurePreviewMs = 5000;
+
+const operationStatus = {
+  queued: "Queued",
+  running: "Running",
+  completed: "Completed",
+  failed: "Failed",
+};
+
+export function ServerDecompositionProgress({
+  operation,
+}: {
+  operation: ProjectOperation;
+}) {
+  const active = operationActive(operation);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    if (!active) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [active]);
+
+  const start = operation.createdAt ?? operation.startedAt;
+  const end = operation.finishedAt
+    ? Date.parse(operation.finishedAt)
+    : active
+      ? now
+      : undefined;
+  const elapsed =
+    start && end !== undefined
+      ? Math.max(0, end - Date.parse(start))
+      : operation.durationMs;
+  const seconds = elapsed == null ? null : Math.floor(elapsed / 1000);
+  const stage =
+    active && operation.stage === "retry_wait"
+      ? "Waiting for a scheduled retry"
+      : {
+          queued: "Waiting for a worker",
+          running: "Generating and validating the backlog",
+          completed: "Backlog draft created.",
+          failed: "Generation stopped",
+        }[operation.status];
+
+  return (
+    <div className="decomposition-status">
+      <p role="status">
+        <strong>{operationStatus[operation.status]}</strong>
+        <span>{stage}</span>
+      </p>
+      <p role="timer">
+        Elapsed{" "}
+        {seconds === null
+          ? "unavailable"
+          : seconds >= 60
+            ? `${Math.floor(seconds / 60)} min ${seconds % 60} s`
+            : `${seconds} s`}
+      </p>
+      {active && <progress aria-label="Decomposition in progress" />}
+    </div>
+  );
+}
 
 export function DecompositionProgress({
   onComplete,

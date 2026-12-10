@@ -47,6 +47,7 @@ function renderMembers(isProjectOwner: boolean) {
     archived: false,
     isProjectOwner,
     createProject: vi.fn(),
+    refreshProjects: vi.fn(),
     updateProject: vi.fn(),
   };
   return render(
