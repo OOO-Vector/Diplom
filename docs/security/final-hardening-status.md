@@ -1,5 +1,38 @@
 # Final hardening status — 2026-12-10
 
+## Combined PR #99 verification
+
+The tested merge revision is [`f977ca49d0955eb79b68b5a52f549ea1f88783b7`](https://github.com/OOO-Vector/Diplom/commit/f977ca49d0955eb79b68b5a52f549ea1f88783b7). It combines the previous security head `ac7b01a` with `develop` at `27ad879`, which includes PRs #101 and #102. Git reported no unmerged paths. The merged frontend source and tests match `develop`, and the security branch's dependency lockfile, test configuration, Alpine recipe, release workflows, Liquibase changesets and frozen ML files retained their existing contents.
+
+| Check | Result on the merged tree |
+| --- | --- |
+| Frontend dependency installation and audit | `npm ci` installed 490 packages. A separate online `npm audit --audit-level=low` reported zero vulnerabilities. The lockfile uses Vite 6.4.6, Vitest 4.1.12 and the matching V8 coverage plugin. npm reported deprecation warnings for ESLint 9 and `whatwg-encoding`. |
+| Frontend quality | ESLint, TypeScript, the production build and `git diff --check` passed. Vitest passed **60** tests with **72.59%** line coverage (1,995/2,748) against the unchanged 70% gate. Coverage counters use Vitest 4 and its V8 remapping. |
+| Playwright | **21** passed on the isolated HTTPS stack with the merged production bundle and a local Debian PostgreSQL fixture. The opt-in live Assistant scenario was skipped. Real server cases covered ADR discard and persistence, membership revocation, specification versions and authenticated SSE. Controlled API cases covered operation recovery, dependency correction, historical citation navigation and the polished layouts. The standalone frontend-quality mode separately passed **6** cases with **16** server or live cases skipped by configuration. |
+| Backend quality on Alpine | `gradlew.bat clean check bootJar jacocoUnitTestReport` passed on Java 21 with the locally built PostgreSQL 16/pgvector candidate in Testcontainers. JUnit recorded **539** regular, **51** schema, **7** security and **375** isolated unit cases, with zero failures, errors or skips. The isolated suite overlaps with the regular suite. OpenAPI validation and both combined coverage gates passed. Combined business-module line coverage was **93.89%** (4,106/4,373). Isolated business-responsibility line coverage was **77.27%** (3,127/4,047). |
+| PostgreSQL migration and rollback | Built the Alpine PostgreSQL 16/pgvector candidate locally. `deployment/verify-postgres-restore.sh` passed Debian → Alpine with application-role authentication and Alpine → Debian reverse restore on synthetic data. The rehearsal compared Liquibase, schema, role and case-folding fixtures. The libc collation order differed as expected and the existing all-account rehearsal remains required before cutover. |
+| ML quality | Built the test image from the merged recipe. All **24** offline ONNX and private contract tests passed, with **81.54%** coverage. The fixture suite uses controlled NLI behavior. |
+| Pinned NLI and ONNX | The rebuilt runtime loaded the pinned local NLI snapshot and completed its startup prediction in a container with `--network none`. Hugging Face reported a non-blocking permission warning for a metadata tree file in the read-only Windows bind mount. The weights and actual prediction loaded successfully. |
+| Release assessment tests | The **12** tests in `deployment/test_release_scans.py` passed. |
+
+GitHub Actions passed frontend quality, ML quality, production container verification, observability configuration, the dependency scan and the secret scan on the tested merge. The separate Backend Quality run initially received HTTP 429 from Maven Central while resolving Gradle dependencies and was retried. [Frontend](https://github.com/OOO-Vector/Diplom/actions/runs/48643425610), [ML](https://github.com/OOO-Vector/Diplom/actions/runs/48643425551), [Compose and Alpine tests](https://github.com/OOO-Vector/Diplom/actions/runs/48643425683), [observability](https://github.com/OOO-Vector/Diplom/actions/runs/48643425832), [dependency scan](https://github.com/OOO-Vector/Diplom/actions/runs/48643425921), [secret scan](https://github.com/OOO-Vector/Diplom/actions/runs/48643425760), [Backend Quality](https://github.com/OOO-Vector/Diplom/actions/runs/48643425565).
+
+## Combined candidate scan
+
+The scan-only workflow ran with `publish=false` on `f977ca49d0955eb79b68b5a52f549ea1f88783b7`. Attempt 1 stopped at Gradle dependency resolution with Maven Central HTTP 429. Attempt 2 passed backend verification on Alpine PostgreSQL, built and scanned all four archives, and retained the evidence. Both publication steps were skipped. Trivy 0.74.0 used the vulnerability database updated on 2026-12-10 at 19:09:16 UTC. [Workflow attempt 2](https://github.com/OOO-Vector/Diplom/actions/runs/48643406881/attempts/2), [exact scan artifact](https://github.com/OOO-Vector/Diplom/actions/runs/48643406881/artifacts/16455327951).
+
+| Candidate | Config digest (SHA-256) | Critical | High | Medium | Low | Unknown |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Backend | `244af95700f7fc44fc56c6f815c5f9ba4957ad84d471fc1e9f730754df000592` | 0 | 0 | 122 | 12 | 6 |
+| Frontend | `c51d669fe8f8918a0829dc4c3514ad835ad5252b74e12cfc45c10acb1607d3c9` | 0 | 1 | 6 | 0 | 9 |
+| PostgreSQL (Alpine) | `8f4f833780a7ab2650b31f7cb388902278945d750993844963cfa634e68f95a4` | 0 | 0 | 0 | 0 | 7 |
+| ML inference | `8dcb53c0de9c8e032d1dad5fff869db61b6e7d9bd0b1d4df209c3608efd61844` | 0 | 43 | 54 | 69 | 18 |
+| **Total package/target matches** | | **0** | **44** | **182** | **81** | **40** |
+
+The High rows represent 12 distinct CVEs. The frontend finding is `CVE-2026-116587` in `go-jose/v3` v3.0.5. The ML findings affect Debian ACL, ncurses, SQLite, systemd/udev, util-linux and Perl packages. Trivy reported no fixed version for the installed package lines in any of the High rows. The Alpine PostgreSQL scan did not report the Debian libxml2 finding `CVE-2026-6653`. Its seven Unknown rows cover Go standard library and `golang.org/x/sys` advisories in the image helper. Keep those rows in the release inventory for review. [Package-level scan reports](https://github.com/OOO-Vector/Diplom/actions/runs/48643406881/artifacts/16455327951).
+
+`python deployment/check-release-scans.py EVIDENCE_DIRECTORY --purpose public` validated the downloaded artifact and returned exit code `1` for the policy decision **NO-GO** (`deployment_authorized=false`). The existing High gate blocks public deployment. The release owner still needs the protected all-account PostgreSQL case-folding rehearsal before any Alpine cutover. The completed restore checks used synthetic data. [Alpine migration and rollback procedure](public-release/POSTGRES_ALPINE_MIGRATION.md).
+
 ## PostgreSQL release qualification
 
 PR #101 is merged into this branch. The verified Debian-to-Alpine rehearsal and reverse restore passed at `987a1e1`, along with schema and targeted application tests. The exact scanned Alpine 3.24.4 image config digest was `sha256:477dcabd347b0f27bbe170c91daeb78d9d52b2bf074fc75aee43314266610fb0`. Trivy 0.74.0 with the database updated 2026-12-09 at 13:20:02 UTC found zero Critical or High and seven Unknown entries in the Go helper. The artifact includes the complete inventory and fixed versions. [Qualification run](https://github.com/OOO-Vector/Diplom/actions/runs/48350428032), [exact scan artifact](https://github.com/OOO-Vector/Diplom/actions/runs/48350428032/artifacts/16309970437).
@@ -10,16 +43,16 @@ The proposed release uses the Alpine recipe for the scan-only candidate, full ba
 
 The [Alpine migration and rollback procedure](public-release/POSTGRES_ALPINE_MIGRATION.md) requires a fresh persistent volume, verified logical backups and preservation of the Debian image references and volume. The account compatibility check on a protected production-data rehearsal copy remains a release-owner prerequisite.
 
-## Final candidate evidence
+## Pre-integration candidate evidence
 
-| Component | Debian-era baseline Critical / High | Final Critical / High | Exact image config digest |
+| Component | Debian-era baseline Critical / High | Pre-integration Critical / High | Exact image config digest |
 | --- | ---: | ---: | --- |
 | Backend | 0 / 4 | 0 / 0 | `sha256:f52727500eaca6c4983d738063bcce9fe13b3c9e32e3ddd877634fad34f579ba` |
 | Frontend / Caddy | 0 / 1 | 0 / 1 | `sha256:80c1b499f246b59c48ada1bb581024492c9d058dbcda66ec7f0a7636b1cef097` |
 | PostgreSQL / pgvector | 1 / 62 | 0 / 0 | `sha256:4ac5297b2b517871d0e4a58a2958b0d40a877e692eee78eb0bdbd4c8e4ebeb99` |
 | ML inference | 0 / 49 | 0 / 43 | `sha256:086c9f9d3b330c93f788fb044405d009a22de48983f9180239f87be7d7560c12` |
 
-Trivy 0.74.0 used database schema 2 updated on 2026-12-10 at 13:11:34 UTC. The final set has zero Critical and 44 High package matches across 12 distinct High CVEs. Alpine PostgreSQL retains seven Unknown findings in the Go helper. The 44 High entries have no fixed version listed by this scan. Caddy retains CVE-2026-116587, and ML retains 11 High advisories affecting Debian OS packages. The exact reports and candidate identity records are in the [verified scan artifact](https://github.com/OOO-Vector/Diplom/actions/runs/48594184304/artifacts/16429926297). Publication was disabled, so the recorded config digests identify built archives without published registry references.
+Trivy 0.74.0 used database schema 2 updated on 2026-12-10 at 13:11:34 UTC. This set had zero Critical and 44 High package matches across 12 distinct High CVEs. Alpine PostgreSQL had seven Unknown findings in the Go helper. The 44 High entries had no fixed version listed by this scan. Caddy retained CVE-2026-116587, and ML retained 11 High advisories affecting Debian OS packages. Publication was disabled. The config digests identify the scanned archives. [Verified scan artifact](https://github.com/OOO-Vector/Diplom/actions/runs/48594184304/artifacts/16429926297).
 
 **NO-GO for production deployment.** The PostgreSQL fixture qualification passed and the Alpine candidate removes the Debian Critical finding. The strict public screen continues to block deployment on the remaining High findings.
 
@@ -52,7 +85,7 @@ The online npm audit reproduced 17 package findings in the baseline lockfile, in
 
 The 47 residual High entries cover 11 distinct CVEs on Debian packages. The largest group is 36 entries for four util-linux advisories. The other entries are in ACL, ncurses, SQLite, systemd/udev and Perl packages. Some fixed versions are available in Debian testing or unstable; the reviewed Trixie package lines remain affected. The ML runtime now attempts to purge only the separate mount tools package if dpkg accepts removal without changing other packages. Python dependencies, model and preprocessing remain identical. The service runs non-root on a private network with dropped capabilities, no-new-privileges, a read-only root filesystem and read-only model cache. [Debian util-linux tracker](https://security-tracker.debian.org/tracker/CVE-2026-78410), [SQLite tracker](https://security-tracker.debian.org/tracker/CVE-2026-119373), [Perl tracker](https://security-tracker.debian.org/tracker/CVE-2026-9538).
 
-The [historical Alpine PostgreSQL trial](public-release/REVISION2_RESULTS.md) removed CVE-2026-6653 from that trial image. The new CI check tests a logical restore from a migrated Debian fixture database into an empty network-isolated Alpine PostgreSQL 16 instance. It compares Liquibase checksums, extension versions, constraints, role memberships and sample records, then exercises pgvector and application-role authentication. Schema and application integration tests also target the Alpine image independently. The default release recipe remains PostgreSQL on Debian; changing it requires verified migration evidence. The ML Alpine trial could not provide the required ONNX Runtime binary.
+The [historical Alpine PostgreSQL trial](public-release/REVISION2_RESULTS.md) removed CVE-2026-6653 from that trial image. The CI check tests a logical restore from a migrated Debian fixture database into an empty network-isolated Alpine PostgreSQL 16 instance. It compares Liquibase checksums, extension versions, constraints, role memberships and sample records, then exercises pgvector and application-role authentication. Schema and application integration tests also target the Alpine image independently. The Debian image is retained as the rollback source and the Alpine candidate requires verified migration evidence. The ML Alpine trial could not provide the required ONNX Runtime binary.
 
 ## Changes and verification
 
