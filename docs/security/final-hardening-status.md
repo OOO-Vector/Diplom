@@ -6,13 +6,28 @@ PR #101 is merged into this branch. The verified Debian-to-Alpine rehearsal and 
 
 Both fixture databases report `en_US.utf8` with the libc provider. Debian reports collation version `2.41`; Alpine reports no version. The sample order changes from `a,A,ä,é,z,Z` to `A,Z,a,z,ä,é`. Most reviewed application lists use timestamps, numeric versions, or UUID tie-breakers. Email lookup and its case-insensitive unique index both depend on PostgreSQL `lower(email)`. The updated rehearsal compares this expression for existing fixtures and representative Unicode inputs. The operator must also compare it for every existing account on a protected rehearsal copy before approving migration.
 
-The proposed release uses the Alpine recipe for the scan-only candidate, full backend quality checks, and Compose application acceptance. The migration rehearsal still starts from a separate Debian fixture image. Release verification includes the server-backed frontend tests introduced by PR #101. New release results are pending. The [Alpine migration and rollback procedure](public-release/POSTGRES_ALPINE_MIGRATION.md) requires a fresh persistent volume, verified logical backups and preservation of the Debian image references and volume.
+The proposed release uses the Alpine recipe for the scan-only candidate, full backend quality checks, and Compose application acceptance. At `9426095`, the full backend gate passed using the exact PostgreSQL candidate later scanned by Trivy. Compose passed both logical restore directions, source and restored role and predicate comparisons, Unicode email case-folding fixtures, and the targeted Alpine schema and application tests. All 13 server-backed Playwright cases passed, including the new ADR and project membership workflows from PR #101. Frontend quality separately passed 60 unit tests at 72.56% line coverage. [Production container verification](https://github.com/OOO-Vector/Diplom/actions/runs/48594057539), [frontend quality](https://github.com/OOO-Vector/Diplom/actions/runs/48594057332).
 
-Base revision: `48cb7c6` on `develop`. Remediation baseline: `4970b88`. Rebuilt image revision: `56b01bd`. **NO-GO for deployment** because the rebuilt images retain one Critical and 106 High findings.
+The [Alpine migration and rollback procedure](public-release/POSTGRES_ALPINE_MIGRATION.md) requires a fresh persistent volume, verified logical backups and preservation of the Debian image references and volume. The account compatibility check on a protected production-data rehearsal copy remains a release-owner prerequisite.
+
+## Final candidate evidence
+
+| Component | Debian-era baseline Critical / High | Final Critical / High | Exact image config digest |
+| --- | ---: | ---: | --- |
+| Backend | 0 / 4 | 0 / 0 | `sha256:f52727500eaca6c4983d738063bcce9fe13b3c9e32e3ddd877634fad34f579ba` |
+| Frontend / Caddy | 0 / 1 | 0 / 1 | `sha256:80c1b499f246b59c48ada1bb581024492c9d058dbcda66ec7f0a7636b1cef097` |
+| PostgreSQL / pgvector | 1 / 62 | 0 / 0 | `sha256:4ac5297b2b517871d0e4a58a2958b0d40a877e692eee78eb0bdbd4c8e4ebeb99` |
+| ML inference | 0 / 49 | 0 / 43 | `sha256:086c9f9d3b330c93f788fb044405d009a22de48983f9180239f87be7d7560c12` |
+
+Trivy 0.74.0 used database schema 2 updated on 2026-12-10 at 13:11:34 UTC. The final set has zero Critical and 44 High package matches across 12 distinct High CVEs. Alpine PostgreSQL retains seven Unknown findings in the Go helper. The 44 High entries have no fixed version listed by this scan. Caddy retains CVE-2026-116587, and ML retains 11 High advisories affecting Debian OS packages. The exact reports and candidate identity records are in the [verified scan artifact](https://github.com/OOO-Vector/Diplom/actions/runs/48594184304/artifacts/16429926297). Publication was disabled, so the recorded config digests identify built archives without published registry references.
+
+**NO-GO for production deployment.** The PostgreSQL fixture qualification passed and the Alpine candidate removes the Debian Critical finding. The strict public screen continues to block deployment on the remaining High findings.
+
+The original base was `48cb7c6` on `develop`. The remediation baseline was `4970b88`, and the intermediate Debian image revision was `56b01bd`.
 
 ## Evidence
 
-| Component | Historical rebuilt Critical / High | Fresh baseline | Final candidate |
+| Component | Historical rebuilt Critical / High | December 9 baseline | Intermediate Debian candidate |
 | --- | ---: | --- | --- |
 | Backend | 0 / 0 | 0 / 4 | 0 / 0 |
 | Frontend / Caddy | 0 / 1 | 0 / 1 | 0 / 1 |
