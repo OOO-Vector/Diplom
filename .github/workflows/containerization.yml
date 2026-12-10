@@ -26,7 +26,7 @@ jobs:
           git archive HEAD frontend | tar -xf - -C "$RUNNER_TEMP"
           cp deployment/Caddyfile "$RUNNER_TEMP/frontend/"
           docker build -f deployment/frontend.Dockerfile -t teamai/edge:verify "$RUNNER_TEMP/frontend"
-          docker build -f database/Dockerfile.release -t teamai/postgres:verify database
+          docker build -f database/Dockerfile.alpine-candidate -t teamai/postgres:verify database
           mkdir -p ml/local/nli-cache
           docker build --target base -t team-ai-ml-base:exp15 ml
           docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" team-ai-ml-base:exp15 python prefetch_nli.py
@@ -47,8 +47,10 @@ jobs:
       - name: Verify isolated production stack
         run: |
           if [[ "$GITHUB_HEAD_REF" == fix/security-hardening-final ]]; then
-            docker build -f database/Dockerfile.alpine-candidate -t teamai/postgres:alpine-trial database
-            export TEAMAI_POSTGRES_RESTORE_IMAGE=teamai/postgres:alpine-trial
+            docker build -f database/Dockerfile.release -t teamai/postgres:debian-source database
+            POSTGRES_RELEASE_IMAGE=teamai/postgres:debian-source \
+              TEAMAI_POSTGRES_RESTORE_IMAGE=teamai/postgres:verify \
+              bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/migration"
           fi
           TEAMAI_BROWSER_SMOKE=true bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/core"
           TEAMAI_EVALUATOR_ENABLED=true TEAMAI_EVALUATOR_ACTORS=fc9891be-b2d0-41d7-a86e-4167076c3336 \
@@ -58,7 +60,7 @@ jobs:
         if: github.head_ref == 'fix/security-hardening-final'
         working-directory: backend
         env:
-          TEAMAI_TEST_POSTGRES_IMAGE: teamai/postgres:alpine-trial
+          TEAMAI_TEST_POSTGRES_IMAGE: teamai/postgres:verify
         run: |
           mkdir -p "$RUNNER_TEMP/deployment-evidence"
           set -o pipefail
@@ -70,7 +72,7 @@ jobs:
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/deployment-evidence"
-          for image in teamai/backend:verify teamai/edge:verify teamai/postgres:verify team-ai-ml:exp15 teamai/postgres:alpine-trial; do
+          for image in teamai/backend:verify teamai/edge:verify teamai/postgres:verify team-ai-ml:exp15 teamai/postgres:debian-source; do
             if ! docker image inspect "$image" >/dev/null 2>&1; then continue; fi
             report="${image##*/}"
             report="${report//:/-}"

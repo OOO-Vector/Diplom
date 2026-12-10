@@ -1,4 +1,12 @@
-# Final hardening status — 2026-12-09
+# Final hardening status — 2026-12-10
+
+## PostgreSQL release qualification
+
+PR #101 is merged into this branch. The verified Debian-to-Alpine rehearsal and reverse restore passed at `987a1e1`, along with schema and targeted application tests. The exact scanned Alpine 3.24.4 image config digest was `sha256:477dcabd347b0f27bbe170c91daeb78d9d52b2bf074fc75aee43314266610fb0`. Trivy 0.74.0 with the database updated 2026-12-09 at 13:20:02 UTC found zero Critical or High and seven Unknown entries in the Go helper. The artifact includes the complete inventory and fixed versions. [Qualification run](https://github.com/OOO-Vector/Diplom/actions/runs/48350428032), [exact scan artifact](https://github.com/OOO-Vector/Diplom/actions/runs/48350428032/artifacts/16309970437).
+
+Both fixture databases report `en_US.utf8` with the libc provider. Debian reports collation version `2.41`; Alpine reports no version. The sample order changes from `a,A,ä,é,z,Z` to `A,Z,a,z,ä,é`. Most reviewed application lists use timestamps, numeric versions, or UUID tie-breakers. Email lookup and its case-insensitive unique index both depend on PostgreSQL `lower(email)`. The updated rehearsal compares this expression for existing fixtures and representative Unicode inputs. The operator must also compare it for every existing account on a protected rehearsal copy before approving migration.
+
+The proposed release uses the Alpine recipe for the scan-only candidate, full backend quality checks, and Compose application acceptance. The migration rehearsal still starts from a separate Debian fixture image. Release verification includes the server-backed frontend tests introduced by PR #101. New release results are pending. The [Alpine migration and rollback procedure](public-release/POSTGRES_ALPINE_MIGRATION.md) requires a fresh persistent volume, verified logical backups and preservation of the Debian image references and volume.
 
 Base revision: `48cb7c6` on `develop`. Remediation baseline: `4970b88`. Rebuilt image revision: `56b01bd`. **NO-GO for deployment** because the rebuilt images retain one Critical and 106 High findings.
 

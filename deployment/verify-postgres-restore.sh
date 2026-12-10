@@ -136,6 +136,11 @@ SELECT id FROM deployment_verify.probe;
 SELECT '[1,2,3]'::vector <-> '[1,2,3]'::vector;
 SELECT to_tsvector('english', 'Planning and plans') @@ plainto_tsquery('english', 'plan');
 SELECT lower('Fixture Project' COLLATE "C");
+-- Authentication lookup and the unique email index share the default lower().
+SELECT lower(email) FROM users ORDER BY id;
+SELECT value, lower(value)
+  FROM (VALUES ('ASCII.User'), (U&'\0130pek'), (U&'\00C4nne'), (U&'\1E9Eeta'), (U&'\039F\03A3'), (U&'\0418\0412\0410\041D')) AS samples(value)
+  ORDER BY value COLLATE "C";
 SQL
 }
 
