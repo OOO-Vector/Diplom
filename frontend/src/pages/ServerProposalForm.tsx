@@ -1,7 +1,12 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import "./ReleaseWorkspace.css";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import {
+  Link,
+  useBeforeUnload,
+  useBlocker,
+  useNavigate,
+} from "react-router-dom";
 import { z } from "zod";
 import { authSession } from "../features/account/authSession";
 import {
@@ -12,6 +17,7 @@ import {
 
 const savedVersion = z.object({ decisionId: z.string().uuid() });
 const decision = z.object({ revision: z.number().int() });
+const draftFields = ["title", "context", "decision", "rationale", "source"];
 
 export function ServerProposalForm({
   projectId,
@@ -35,6 +41,23 @@ export function ServerProposalForm({
     retry: false,
   });
   const navigate = useNavigate();
+  const dirty = useRef(false);
+  const discardDialog = useRef<HTMLDialogElement>(null);
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      dirty.current &&
+      (currentLocation.pathname !== nextLocation.pathname ||
+        currentLocation.search !== nextLocation.search),
+  );
+  useBeforeUnload((event) => {
+    if (dirty.current) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+  });
+  useEffect(() => {
+    if (blocker.state === "blocked") discardDialog.current?.showModal();
+  }, [blocker.state]);
   const [query, setQuery] = useState("");
   const [sourceId, setSourceId] = useState("");
   const client = useQueryClient();
@@ -81,6 +104,9 @@ export function ServerProposalForm({
       });
     },
     onSuccess: (version) => {
+      dirty.current = false;
+      if (blocker.state === "blocked") blocker.reset();
+      discardDialog.current?.close();
       void client.invalidateQueries({ queryKey: [decisionsPath] });
       void client.invalidateQueries({
         queryKey: [decisionsPath + "/" + version.decisionId],
@@ -100,9 +126,43 @@ export function ServerProposalForm({
   return (
     <form
       className="project-decisions project-proposal release-workspace"
+      onChange={(event) => {
+        const fields = new FormData(event.currentTarget);
+        dirty.current = draftFields.some((name) => Boolean(fields.get(name)));
+      }}
       onSubmit={submit}
     >
       <h1>{decisionId ? "New decision version" : "New proposal"}</h1>
+      <dialog
+        className="workspace-dialog"
+        ref={discardDialog}
+        aria-labelledby="discard-proposal-heading"
+        aria-describedby="discard-proposal-message"
+        onClose={() => {
+          if (blocker.state === "blocked") blocker.reset();
+        }}
+      >
+        <h2 id="discard-proposal-heading">Discard unsaved proposal changes?</h2>
+        <p id="discard-proposal-message">Your entries have not been saved.</p>
+        <div className="workspace-actions">
+          <button type="button" onClick={() => discardDialog.current?.close()}>
+            Keep editing
+          </button>
+          <button
+            type="button"
+            className="button button--danger"
+            disabled={save.isPending}
+            onClick={() => {
+              if (blocker.state !== "blocked") return;
+              dirty.current = false;
+              blocker.proceed();
+              discardDialog.current?.close();
+            }}
+          >
+            Discard changes
+          </button>
+        </div>
+      </dialog>
       <div className="project-decisions__scroll project-proposal__fields">
         <fieldset disabled={save.isPending}>
           <label>

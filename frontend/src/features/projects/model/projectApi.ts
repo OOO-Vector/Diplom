@@ -16,15 +16,15 @@ const pageSchema = z.object({
 });
 
 export async function listProjects(signal: AbortSignal) {
-  const items: z.infer<typeof projectSchema>[] = [];
+  const items = new Map<string, Project>();
   for (let page = 0; ; page++) {
     const result = await authSession.request(pageSchema, {
       url: "/projects",
       params: { page },
       signal,
     });
-    items.push(...result.items);
-    if (page + 1 >= result.totalPages) return items;
+    for (const project of result.items) items.set(project.id, project);
+    if (page + 1 >= result.totalPages) return [...items.values()];
   }
 }
 

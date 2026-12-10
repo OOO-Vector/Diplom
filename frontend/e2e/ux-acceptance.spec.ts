@@ -18,7 +18,7 @@ const projects = [
     myRole: "owner",
     status: "active",
   },
-];
+] as const;
 const project = `/projects/${projectId}`;
 const at = "2026-12-03T12:00:00Z";
 const specification = {
@@ -159,7 +159,7 @@ async function fixture(page: Page, initialAccount = "owner") {
       updatedAt: at,
     };
     const json = (value: unknown) => route.fulfill({ json: value });
-    const list = (items: unknown[]) =>
+    const list = (items: readonly unknown[]) =>
       json({ items, totalPages: items.length ? 1 : 0 });
     if (path === "/auth/csrf")
       return json({ headerName: "X-CSRF-Token", token: "fixture" });
@@ -334,6 +334,260 @@ test.describe("production visual acceptance (deterministic REST/SSE fixtures)", 
     !process.env.E2E_BACKEND_URL,
     "Requires the production build served through Caddy",
   );
+
+  test("reconciles all project pages and ignores a list read overtaken by creation", async ({
+    page,
+  }) => {
+    await fixture(page);
+    const newProject = { ...projects[0], id: id(65), name: "New workspace" };
+    let created = false;
+    let holdRefresh = false;
+    let refreshStarted = false;
+    let releaseRefresh = () => {};
+    const refresh = new Promise<void>((resolve) => {
+      releaseRefresh = resolve;
+    });
+    await page.route("**/api/v1/projects?*", async (route) => {
+      const { searchParams } = new URL(route.request().url());
+      const pageNumber = Number(searchParams.get("page"));
+      if (holdRefresh && !created && pageNumber === 0) {
+        refreshStarted = true;
+        await refresh;
+        await route
+          .fulfill({ json: { items: [projects[0]], totalPages: 1 } })
+          .catch(() => undefined);
+        return;
+      }
+      await route.fulfill({
+        json: {
+          items:
+            pageNumber === 0
+              ? [projects[0]]
+              : [created ? newProject : projects[1]],
+          totalPages: 2,
+        },
+      });
+    });
+    await page.route("**/api/v1/projects", (route) => {
+      expect(route.request().method()).toBe("POST");
+      created = true;
+      return route.fulfill({ status: 201, json: newProject });
+    });
+    await page.route(`**/api/v1/projects/${newProject.id}`, (route) =>
+      route.fulfill({ json: newProject }),
+    );
+    try {
+      await page.goto("/projects");
+      const sidebar = page.getByRole("complementary", { name: "Projects" });
+      await expect(sidebar.getByText(projects[1].name)).toHaveCount(1);
+      holdRefresh = true;
+      await page.evaluate(() => dispatchEvent(new Event("focus")));
+      await expect.poll(() => refreshStarted).toBe(true);
+      await page.getByLabel("Project name").fill(newProject.name);
+      await page
+        .getByRole("button", { name: "Create project", exact: true })
+        .click();
+      await expect(
+        page.getByRole("heading", { name: "Project tasks" }),
+      ).toBeVisible();
+      await expect(sidebar.getByText(projects[1].name)).toHaveCount(0);
+      releaseRefresh();
+      await page
+        .getByRole("link", { name: "Projects", exact: true })
+        .first()
+        .click();
+      const list = page.getByRole("list", { name: "Available projects" });
+      await expect(list.getByText(newProject.name)).toBeVisible();
+      await expect(list.getByText(projects[1].name)).toHaveCount(0);
+    } finally {
+      releaseRefresh();
+    }
+  });
+
+  test("shows authoritative decomposition timing, stages and retries", async ({
+    page,
+  }, testInfo) => {
+    await fixture(page);
+    const operationId = id(60);
+    const retryId = id(61);
+    const created = new Date(Date.now() - 90_000);
+    const timestamp = (offset: number) =>
+      new Date(created.getTime() + offset).toISOString();
+    let operation = {
+      id: operationId,
+      status: "queued",
+      stage: "queued",
+      createdAt: timestamp(0),
+      startedAt: null as string | null,
+      finishedAt: null as string | null,
+      durationMs: null as number | null,
+      error: undefined as
+        { code: string; message: string; retryable: boolean } | undefined,
+    };
+    const reading = `**/api/v1${project}/operations/`;
+    await page.route(reading + operationId, (route) =>
+      route.fulfill({ json: operation }),
+    );
+    const retry = {
+      ...operation,
+      id: retryId,
+      createdAt: timestamp(95_000),
+    };
+    await page.route(reading + retryId, (route) =>
+      route.fulfill({ json: retry }),
+    );
+    await page.route(reading + operationId + "/retries", (route) => {
+      expect(route.request().method()).toBe("POST");
+      expect(route.request().headers()["idempotency-key"]).toBeTruthy();
+      return route.fulfill({ status: 202, json: retry });
+    });
+
+    await page.goto(`${project}/tasks?operation=${operationId}`);
+    const progress = page.getByRole("region", { name: "Decomposition status" });
+    const meter = progress.getByRole("progressbar");
+    const timer = progress.getByRole("timer");
+    await expect(progress).toContainText("Waiting for a worker");
+    await expect(timer).toHaveText(/Elapsed 1 min \d+ s/);
+    await expect(meter).toBeVisible();
+    expect(await meter.getAttribute("value")).toBeNull();
+    operation = {
+      ...operation,
+      status: "running",
+      stage: "execute",
+      startedAt: timestamp(2000),
+    };
+    await expect(progress).toContainText(
+      "Generating and validating the backlog",
+    );
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await progress.screenshot({
+      path: testInfo.outputPath("decomposition-running.png"),
+    });
+    await page.getByRole("link", { name: "Decisions", exact: true }).click();
+    await expect(
+      page.getByRole("heading", {
+        name: "Decisions and ML conflict detection",
+      }),
+    ).toBeVisible();
+    await page.reload();
+    await page.getByRole("link", { name: "Tasks", exact: true }).click();
+    await expect(timer).toHaveText(/Elapsed 1 min \d+ s/);
+    operation = { ...operation, stage: "retry_wait" };
+    await expect(progress).toContainText("Waiting for a scheduled retry");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await progress.screenshot({
+      path: testInfo.outputPath("decomposition-retry-mobile.png"),
+    });
+
+    operation = {
+      ...operation,
+      status: "failed",
+      stage: "failed",
+      finishedAt: timestamp(95_000),
+      durationMs: 93_000,
+      error: {
+        code: "PROVIDER_UNAVAILABLE",
+        message: "Unavailable",
+        retryable: true,
+      },
+    };
+    await expect(progress.getByText("Failed", { exact: true })).toBeVisible();
+    await expect(progress.getByText(operationId)).toBeVisible();
+    await expect(timer).toHaveText("Elapsed 1 min 35 s");
+    await expect(meter).toHaveCount(0);
+    await progress.getByRole("button", { name: "Retry decomposition" }).click();
+    await expect(page).toHaveURL(new RegExp(`operation=${retryId}`));
+    await expect(progress).toContainText("Waiting for a worker");
+    Object.assign(retry, {
+      status: "completed",
+      stage: "complete",
+      finishedAt: timestamp(99_000),
+    });
+    await expect(progress).toContainText("Backlog draft created");
+    await expect(timer).toHaveText("Elapsed 4 s");
+  });
+
+  test("identifies a cycle, keeps the edits and saves a corrected dependency", async ({
+    page,
+  }, testInfo) => {
+    await fixture(page);
+    let persisted = graph;
+    await page.route(`**/api/v1${project}/backlogs/${summary.id}`, (route) =>
+      route.fulfill({ json: persisted }),
+    );
+    await page.route(
+      `**/api/v1${project}/backlogs/${summary.id}/dependencies`,
+      (route) => {
+        const { dependencies } = route.request().postDataJSON();
+        expect(route.request().headers()["if-match"]).toBe('"7"');
+        if (
+          dependencies.some(
+            (edge: (typeof graph.dependencies)[number]) =>
+              edge.blockingTaskId === id(8) && edge.blockedTaskId === id(7),
+          )
+        ) {
+          return route.fulfill({
+            status: 422,
+            json: {
+              status: 422,
+              title: "Unprocessable Content",
+              code: "DEPENDENCY_CYCLE",
+              fieldErrors: [
+                { field: "dependencies", message: "Invalid dependency graph" },
+              ],
+            },
+          });
+        }
+        persisted = { ...graph, revision: 8, dependencies };
+        return route.fulfill({ json: persisted });
+      },
+    );
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto(`${project}/tasks`);
+    await page
+      .getByRole("button", { name: /Prepare disposable database/ })
+      .click();
+    await page
+      .getByRole("button", { name: "Dependencies", exact: true })
+      .click();
+    const cycle = page.getByRole("checkbox", {
+      name: "Verify database restore",
+    });
+    const submit = page.getByRole("button", { name: "Save dependencies" });
+    const approve = page.getByRole("button", { name: "Approve backlog" });
+    await cycle.check();
+    await submit.click();
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText("Circular dependency detected");
+    await expect(alert).toContainText("Verify database restore");
+    await expect(cycle).toBeChecked();
+    await expect(cycle).toHaveAttribute("aria-invalid", "true");
+    await expect(approve).toBeDisabled();
+    expect(persisted).toEqual(graph);
+    await alert.scrollIntoViewIfNeeded();
+    await page.screenshot({
+      path: testInfo.outputPath("dependency-cycle.png"),
+    });
+    await cycle.uncheck();
+    await expect(cycle).not.toHaveAttribute("aria-invalid");
+    await page
+      .getByRole("checkbox", { name: "Validate release readiness" })
+      .check();
+    await submit.click();
+    await expect(page.getByText("Dependencies saved.")).toBeVisible();
+    await expect(approve).toBeEnabled();
+    await expect(page.getByRole("alert")).toHaveCount(0);
+    expect(persisted.dependencies).toContainEqual({
+      blockingTaskId: id(6),
+      blockedTaskId: id(7),
+    });
+    await page.reload();
+    await expect(
+      page.getByRole("list", { name: "Dependencies" }),
+    ).toContainText(
+      "Validate release readiness blocks Prepare disposable database",
+    );
+  });
 
   test("analytics restores UTC dates across navigation, history, reload, projects and accounts", async ({
     page,

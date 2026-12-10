@@ -7,6 +7,7 @@ import {
   useSearchParams,
 } from "react-router-dom";
 import { z } from "zod";
+import { workspaceKey } from "../features/account/accountWorkspace";
 import { authSession } from "../features/account/authSession";
 import { specificationsApi } from "../features/projects/api/specificationsApi";
 import {
@@ -28,6 +29,7 @@ import {
 import { checkTaskDocumentFile } from "../features/projects/model/validateTaskDocument";
 import { useWorkspace } from "../features/projects/model/workspaceContext";
 import { ApiError } from "../shared/api/requestApi";
+import { ServerDecompositionProgress } from "./DecompositionProgress";
 import { SpecificationUpload } from "./SpecificationUpload";
 import "./ReleaseWorkspace.css";
 
@@ -65,8 +67,36 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
       specificationsApi.source(projectId, selected!.id, signal),
   });
   const operationParam = z.string().uuid().safeParse(params.get("operation"));
-  const operationId = operationParam.success ? operationParam.data : null;
+  const operationStorage = workspaceKey("team-ai.decomposition:" + projectId);
+  const [rememberedOperation] = useState(() => {
+    try {
+      return (
+        z.string().uuid().safeParse(sessionStorage.getItem(operationStorage))
+          .data ?? null
+      );
+    } catch {
+      return null;
+    }
+  });
+  const operationId = operationParam.data ?? rememberedOperation;
   const job = useProjectOperation(project, operationId);
+  const resultPrefix = "/api/v1" + backlogUrl + "/";
+  const resultPath = job.data?.result;
+  const generatedBacklog =
+    job.data?.status === "completed" && resultPath?.startsWith(resultPrefix)
+      ? z.string().uuid().safeParse(resultPath.slice(resultPrefix.length)).data
+      : undefined;
+  const operationMissing =
+    job.error instanceof ApiError && job.error.status === 404;
+  useEffect(() => {
+    if (!operationId) return;
+    try {
+      if (operationMissing) sessionStorage.removeItem(operationStorage);
+      else sessionStorage.setItem(operationStorage, operationId);
+    } catch {
+      // The URL still restores an operation when tab storage is unavailable.
+    }
+  }, [operationId, operationMissing, operationStorage]);
   const completedJob = useRef<string>();
   const start = useOperationSubmission((id) => {
     setParams(
@@ -89,22 +119,17 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
     ) {
       completedJob.current = job.data.id;
       void client.invalidateQueries({ queryKey: [backlogUrl] });
-      const prefix = "/api/v1" + backlogUrl + "/";
-      const result = job.data.result;
-      if (result?.startsWith(prefix)) {
-        const parsed = z.string().uuid().safeParse(result.slice(prefix.length));
-        if (parsed.success)
-          setParams(
-            (current) => {
-              const next = new URLSearchParams(current);
-              next.set("backlog", parsed.data);
-              return next;
-            },
-            { replace: true },
-          );
-      }
+      if (generatedBacklog && !backlogId)
+        setParams(
+          (current) => {
+            const next = new URLSearchParams(current);
+            next.set("backlog", generatedBacklog);
+            return next;
+          },
+          { replace: true },
+        );
     }
-  }, [backlogUrl, client, job.data, setParams]);
+  }, [backlogId, backlogUrl, client, generatedBacklog, job.data, setParams]);
 
   const uploadFile = useMutation({
     mutationFn: async (file: File) => {
@@ -259,22 +284,21 @@ export function ServerPlanning({ projectId }: { projectId: string }) {
                 </button>
               </p>
             )}
-            {job.data && job.data.status !== "failed" && (
-              <p role="status" className="decomposition-status">
-                {active && (
-                  <span
-                    className="decomposition-status__spinner"
-                    aria-hidden="true"
-                  />
-                )}
-                {job.data.stage === "retry_wait"
-                  ? "Waiting for a scheduled retry…"
-                  : job.data.status === "queued"
-                    ? "Generation is queued…"
-                    : job.data.status === "running"
-                      ? "Generating and validating the backlog…"
-                      : "Backlog draft created."}
-              </p>
+            {job.data && <ServerDecompositionProgress operation={job.data} />}
+            {generatedBacklog && generatedBacklog !== backlog?.id && (
+              <button
+                type="button"
+                disabled={unsaved}
+                onClick={() =>
+                  setParams((current) => {
+                    const next = new URLSearchParams(current);
+                    next.set("backlog", generatedBacklog);
+                    return next;
+                  })
+                }
+              >
+                Open generated backlog
+              </button>
             )}
             {job.data?.status === "failed" && (
               <>
@@ -432,6 +456,7 @@ function ServerBacklogEditor({
   function selectTask(id: string) {
     if (id === taskId) return;
     const change = () => {
+      edit.reset();
       setTaskId(id);
       setDeleteConfirmed(false);
       setEditorTab("details");
@@ -492,6 +517,10 @@ function ServerBacklogEditor({
         void client.invalidateQueries({ queryKey: [collection] });
       }
     },
+    onError: (error, command) => {
+      if (command.path === "/dependencies" && isDependencyCycle(error))
+        setDirty(true);
+    },
   });
   if (backlog.isError)
     return (
@@ -508,6 +537,10 @@ function ServerBacklogEditor({
   const locked =
     !["draft", "approved"].includes(graph.status) ||
     graph.publicationState !== "none";
+  const cycleError =
+    edit.variables?.path === "/dependencies" && isDependencyCycle(edit.error)
+      ? edit.error.message
+      : undefined;
   const run = (path: string, method: string, data?: unknown) => {
     if (!edit.isPending)
       edit.mutate({ path, method, data, revision: graph.revision });
@@ -594,7 +627,7 @@ function ServerBacklogEditor({
                     : "Task saved."}
           </span>
         )}
-        {edit.isError && (
+        {edit.isError && !cycleError && (
           <div role="alert">
             {edit.error.message}{" "}
             {edit.error instanceof ApiError && edit.error.fields.join(", ")}{" "}
@@ -709,6 +742,7 @@ function ServerBacklogEditor({
                   key={task.id + ":" + graph.revision}
                   graph={graph}
                   task={task}
+                  cycleError={cycleError}
                   onChange={() => setDirty(true)}
                   onSave={(blockingIds) =>
                     run("/dependencies", "PUT", {
@@ -948,14 +982,24 @@ function TaskForm({
   );
 }
 
+function isDependencyCycle(error: unknown): error is ApiError {
+  return (
+    error instanceof ApiError &&
+    error.status === 422 &&
+    error.code === "DEPENDENCY_CYCLE"
+  );
+}
+
 function DependencyForm({
   graph,
   task,
+  cycleError,
   onChange,
   onSave,
 }: {
   graph: ServerBacklog;
   task: BacklogTask;
+  cycleError?: string;
   onChange: () => void;
   onSave: (ids: string[]) => void;
 }) {
@@ -974,6 +1018,21 @@ function DependencyForm({
       (blockers.has(id) ||
         title.toLowerCase().includes(query.trim().toLowerCase())),
   );
+  const reachable = new Set([task.id]);
+  if (cycleError) {
+    const outgoing = new Map<string, string[]>();
+    for (const { blockingTaskId, blockedTaskId } of graph.dependencies) {
+      const targets = outgoing.get(blockingTaskId) ?? [];
+      targets.push(blockedTaskId);
+      outgoing.set(blockingTaskId, targets);
+    }
+    // An added blocker closes a cycle if the edited task already reaches it.
+    for (const id of reachable)
+      for (const next of outgoing.get(id) ?? []) reachable.add(next);
+  }
+  const invalid = options.filter(
+    ({ id }) => cycleError && blockers.has(id) && reachable.has(id),
+  );
   return (
     <form
       onSubmit={(event) => {
@@ -982,6 +1041,17 @@ function DependencyForm({
       }}
     >
       <h4>Tasks blocking {task.title}</h4>
+      {cycleError && (
+        <p id="dependency-cycle-feedback" role="alert">
+          {cycleError}
+          {invalid.length > 0 && (
+            <span className="dependency-cycle-tasks">
+              Review blockers for {task.title}:{" "}
+              {invalid.map(({ title }) => title).join(", ")}.
+            </span>
+          )}
+        </p>
+      )}
       <label>
         Search dependencies{" "}
         <input
@@ -990,25 +1060,35 @@ function DependencyForm({
           onChange={(event) => setQuery(event.target.value)}
         />
       </label>
-      <div className="workspace-choices">
+      <div className="workspace-choices dependency-choices">
         {options.length === 0 && <p>No matching tasks.</p>}
-        {options.map(({ id, title }) => (
-          <label key={id}>
-            <input
-              type="checkbox"
-              checked={blockers.has(id)}
-              onChange={() => {
-                setBlockers((current) => {
-                  const next = new Set(current);
-                  if (!next.delete(id)) next.add(id);
-                  return next;
-                });
-                onChange();
-              }}
-            />
-            {title}
-          </label>
-        ))}
+        {options.map(({ id, title }) => {
+          const invalidChoice = invalid.some((item) => item.id === id);
+          return (
+            <label
+              key={id}
+              className={invalidChoice ? "dependency-cycle-choice" : undefined}
+            >
+              <input
+                type="checkbox"
+                checked={blockers.has(id)}
+                aria-invalid={invalidChoice || undefined}
+                aria-describedby={
+                  invalidChoice ? "dependency-cycle-feedback" : undefined
+                }
+                onChange={() => {
+                  setBlockers((current) => {
+                    const next = new Set(current);
+                    if (!next.delete(id)) next.add(id);
+                    return next;
+                  });
+                  onChange();
+                }}
+              />
+              {title}
+            </label>
+          );
+        })}
       </div>
       <button type="submit">Save dependencies</button>
     </form>

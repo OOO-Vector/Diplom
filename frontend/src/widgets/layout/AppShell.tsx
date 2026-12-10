@@ -1,5 +1,6 @@
 import {
   Suspense,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -113,36 +114,48 @@ function SignedInShell() {
   }>();
   const [projectsLoading, setProjectsLoading] = useState(!demo);
   const [listError, setListError] = useState<ApiError>();
-  const [listAttempt, setListAttempt] = useState(0);
   const [accessAttempt, setAccessAttempt] = useState(0);
   const [createError, setCreateError] = useState<ApiError>();
   const [preferences] = useState(() => new Map<string, string>());
   const creating = useRef<AbortController>();
+  const listing = useRef<AbortController>();
+  const listScope =
+    projectId ?? (pathname === "/projects" ? "projects" : "account");
 
   useEffect(() => () => creating.current?.abort(), [pathname]);
 
-  useEffect(() => {
+  const refreshProjects = useCallback(() => {
     if (demo) return;
+    listing.current?.abort();
     const controller = new AbortController();
+    listing.current = controller;
     setProjectsLoading(true);
+    setListError(undefined);
     void listProjects(controller.signal)
       .then((items) => {
-        if (!controller.signal.aborted)
-          setProjects((existing) => [
-            ...items,
-            ...existing.filter(
-              (project) => !items.some(({ id }) => id === project.id),
-            ),
-          ]);
+        if (!controller.signal.aborted) setProjects(items);
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setListError(normalizeApiError(error));
       })
       .finally(() => {
-        if (!controller.signal.aborted) setProjectsLoading(false);
+        if (!controller.signal.aborted) {
+          listing.current = undefined;
+          setProjectsLoading(false);
+        }
       });
-    return () => controller.abort();
-  }, [demo, listAttempt]);
+  }, [demo]);
+
+  useEffect(() => {
+    refreshProjects();
+    return () => listing.current?.abort();
+  }, [listScope, refreshProjects]);
+
+  useEffect(() => {
+    if (demo) return;
+    window.addEventListener("focus", refreshProjects);
+    return () => window.removeEventListener("focus", refreshProjects);
+  }, [demo, refreshProjects]);
 
   useEffect(() => {
     setProjectAccess(undefined);
@@ -159,12 +172,15 @@ function SignedInShell() {
       .catch((error: unknown) => {
         if (controller.signal.aborted) return;
         const failure = normalizeApiError(error);
-        if (failure.status === 404)
+        if (failure.status === 404) {
           setProjects((items) => items.filter(({ id }) => id !== projectId));
+          // A list request started before the denial cannot restore this entry.
+          refreshProjects();
+        }
         setProjectAccess({ id: projectId, error: failure });
       });
     return () => controller.abort();
-  }, [demo, projectId, accessAttempt]);
+  }, [demo, projectId, accessAttempt, refreshProjects]);
 
   const access = projectAccess?.id === projectId ? projectAccess : undefined;
 
@@ -186,7 +202,11 @@ function SignedInShell() {
       try {
         const project = await createServerProject(name, controller.signal);
         if (controller.signal.aborted) return false;
-        setProjects((items) => [...items, project]);
+        listing.current?.abort();
+        setProjects((items) => [
+          ...items.filter(({ id }) => id !== project.id),
+          project,
+        ]);
         navigate(`/projects/${project.id}/tasks`);
         return true;
       } catch (error) {
@@ -214,11 +234,13 @@ function SignedInShell() {
       : access?.project?.myRole === "owner",
     archived: access?.project?.status === "archived",
     createProject,
+    refreshProjects,
     updateProject(project) {
       setProjects((items) =>
         items.map((item) => (item.id === project.id ? project : item)),
       );
       setProjectAccess({ id: project.id, project });
+      refreshProjects();
     },
   };
 
@@ -237,13 +259,7 @@ function SignedInShell() {
         <main id="workspace" className="workspace" tabIndex={-1}>
           <Suspense key={pathname} fallback={<LoadingState />}>
             {listError && (
-              <ApiFeedback
-                error={listError}
-                onRetry={() => {
-                  setListError(undefined);
-                  setListAttempt((attempt) => attempt + 1);
-                }}
-              />
+              <ApiFeedback error={listError} onRetry={refreshProjects} />
             )}
             {createError && <ApiFeedback error={createError} />}
             {!demo && projectId && !access?.project ? (
