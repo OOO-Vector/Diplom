@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { createMemoryRouter, Outlet, RouterProvider } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { authSession } from "../src/features/account/authSession";
@@ -85,7 +91,13 @@ it("adds manual memory through the API and reads the returned version", async ()
   });
   fireEvent.click(screen.getByRole("button", { name: "Add source" }));
   expect(await screen.findByText("Сервис использует PostgreSQL.")).toBeTruthy();
-  expect(screen.getByText("Version 1 · Not indexed")).toBeTruthy();
+  const reader = within(
+    screen.getByRole("region", { name: "Source versions" }),
+  );
+  expect(
+    reader.getByText("Version 1", { selector: ".status-pill" }),
+  ).toBeTruthy();
+  expect(reader.getByText("Not indexed", { exact: true })).toBeTruthy();
 });
 
 it("permits Member read access to GitHub while hiding connection writes and unsafe links", async () => {
@@ -128,7 +140,11 @@ it("permits Member read access to GitHub while hiding connection writes and unsa
     },
   );
   open("settings/github", <ServerGitHub projectId={projectId} />, false);
-  expect(await screen.findByText("team/project · active")).toBeTruthy();
+  const connection = within(
+    await screen.findByRole("region", { name: "Repository connection" }),
+  );
+  expect(connection.getByText("team/project", { exact: true })).toBeTruthy();
+  expect(connection.getByText("active", { exact: true })).toBeTruthy();
   expect(
     (await screen.findByRole("link", { name: "Issue #5" })).getAttribute(
       "href",

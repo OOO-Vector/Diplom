@@ -11,6 +11,7 @@ import { useWorkspace } from "../features/projects/model/workspaceContext";
 import { ApiFeedback } from "../shared/ui/ApiFeedback";
 import { LoadingState } from "../shared/ui/LoadingState";
 import { normalizeApiError, type ApiError } from "../shared/api/requestApi";
+import "./ReleaseWorkspace.css";
 
 export default function ServerProjectMembers({ invite }: { invite: boolean }) {
   const { project, archived, isProjectOwner, updateProject, refreshProjects } =
@@ -76,8 +77,11 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
   if (invite && !canManage) return <Navigate to=".." relative="path" replace />;
 
   return (
-    <section className="project-users" aria-labelledby="project-users-title">
-      <h1 id="project-users-title">
+    <section
+      className="project-users release-workspace workspace-page project-users--server"
+      aria-labelledby="project-users-title"
+    >
+      <h1 id="project-users-title" className="page-title">
         <Link to={invite ? "../.." : ".."} relative="path">
           Project settings
         </Link>{" "}
@@ -86,7 +90,7 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
       {mutationError && <ApiFeedback error={mutationError} />}
       {invite ? (
         <form
-          className="project-users__invite"
+          className="workspace-card workspace-actions"
           onSubmit={submit}
           aria-busy={pending}
         >
@@ -99,14 +103,19 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
             maxLength={254}
             disabled={pending}
           />
-          <button type="submit" aria-label="Add teammate" disabled={pending}>
-            +
+          <button
+            className="button"
+            type="submit"
+            aria-label="Add teammate"
+            disabled={pending}
+          >
+            Add teammate
           </button>
         </form>
       ) : (
         <>
           {canManage && (
-            <Link className="project-users__add" to="invite">
+            <Link className="button project-users__invite-link" to="invite">
               Add new user to the project
             </Link>
           )}
@@ -128,13 +137,19 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
                 <li key={member.userId}>
                   <div>
                     <strong>{member.displayName}</strong>
-                    <small>
+                    <small
+                      className="status-pill"
+                      data-tone={
+                        member.role === "owner" ? "warning" : undefined
+                      }
+                    >
                       {member.role === "owner" ? "Owner" : "Member"}
                     </small>
                   </div>
                   {canManage && member.role === "member" && (
-                    <div>
+                    <div className="workspace-actions">
                       <button
+                        className="button button--danger"
                         type="button"
                         disabled={pending}
                         onClick={() =>
@@ -144,6 +159,7 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
                         Remove
                       </button>
                       <button
+                        className="button button--secondary"
                         type="button"
                         disabled={pending}
                         onClick={() =>
@@ -159,7 +175,11 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
             </ul>
           )}
           {confirmation && canManage && (
-            <div role="group" aria-label="Confirm membership change">
+            <div
+              className="workspace-card"
+              role="group"
+              aria-label="Confirm membership change"
+            >
               <p>
                 {confirmation.action === "remove"
                   ? "Remove"
@@ -167,6 +187,7 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
                 {confirmation.member.displayName}?
               </p>
               <button
+                className="button button--secondary"
                 type="button"
                 disabled={pending}
                 onClick={() => setConfirmation(undefined)}
@@ -174,6 +195,11 @@ export default function ServerProjectMembers({ invite }: { invite: boolean }) {
                 Cancel
               </button>
               <button
+                className={
+                  confirmation.action === "remove"
+                    ? "button button--danger"
+                    : "button"
+                }
                 type="button"
                 disabled={pending}
                 onClick={() =>

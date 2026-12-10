@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { z } from "zod";
 import { authSession } from "../features/account/authSession";
 import {
@@ -32,6 +32,14 @@ const status = {
   indexed: "Indexed",
   failed: "Indexing failed",
 };
+const indexTone = (value: string) =>
+  value === "indexed"
+    ? "success"
+    : value === "failed"
+      ? "danger"
+      : value === "processing"
+        ? "warning"
+        : undefined;
 const sourceTypes = {
   specification: "Specifications",
   task: "Tasks",
@@ -49,6 +57,9 @@ function ProjectMemory({ projectId }: { projectId: string }) {
   const client = useQueryClient();
   const project = projectPath(projectId);
   const url = project + "/knowledge-sources";
+  const [params, setParams] = useSearchParams();
+  const linkedSource = z.string().uuid().safeParse(params.get("source")).data;
+  const linkedVersion = z.string().uuid().safeParse(params.get("version")).data;
   const [selected, setSelected] = useWorkspacePreference(
     projectId,
     "memory-source",
@@ -63,12 +74,19 @@ function ProjectMemory({ projectId }: { projectId: string }) {
   const visible =
     sources.data?.filter(
       (item) =>
-        (!kind || item.sourceType === kind) &&
-        item.latestVersion.title
-          .toLowerCase()
-          .includes(query.trim().toLowerCase()),
+        item.id === linkedSource ||
+        ((!kind || item.sourceType === kind) &&
+          item.latestVersion.title
+            .toLowerCase()
+            .includes(query.trim().toLowerCase())),
     ) ?? [];
-  const source = visible.find(({ id }) => id === selected) ?? visible[0];
+  const source =
+    visible.find(({ id }) => id === (linkedSource ?? selected)) ??
+    (linkedSource ? undefined : visible[0]);
+  function chooseSource(id: string) {
+    setSelected(id);
+    if (linkedSource) setParams({}, { replace: true });
+  }
   const create = useMutation({
     mutationFn: (data: { title: string; text: string }) => {
       if (!data.title || !data.text || Array.from(data.text).length > 200000) {
@@ -93,7 +111,7 @@ function ProjectMemory({ projectId }: { projectId: string }) {
         created,
         ...(current ?? []).filter(({ id }) => id !== created.id),
       ]);
-      setSelected(created.id);
+      chooseSource(created.id);
       setKind("");
       setQuery("");
       void client.invalidateQueries({ queryKey: [url] });
@@ -113,10 +131,23 @@ function ProjectMemory({ projectId }: { projectId: string }) {
     );
   }
   return (
-    <section className="project-decisions release-workspace">
+    <section className="project-decisions release-workspace workspace-page memory-page">
       <header className="project-decisions__heading">
-        <h1>Project memory</h1>
-        <Link to={project + "/decisions"}>Decisions</Link>
+        <h1 className="page-title">Project memory</h1>
+        <div className="workspace-actions">
+          <Link
+            className="button button--secondary"
+            to={project + "/decisions"}
+          >
+            Decisions
+          </Link>
+          <Link
+            className="button button--secondary"
+            to={project + "/chat?view=docs"}
+          >
+            Assistant sources
+          </Link>
+        </div>
       </header>
       <div className="project-decisions__scroll">
         {sources.isPending && <p role="status">Loading sources…</p>}
@@ -128,9 +159,22 @@ function ProjectMemory({ projectId }: { projectId: string }) {
             </button>
           </p>
         )}
-        {sources.data?.length === 0 && <p>No project sources yet.</p>}
+        {sources.data?.length === 0 && (
+          <p className="workspace-empty">No project sources yet.</p>
+        )}
+        {linkedSource && sources.isSuccess && !source && (
+          <p role="alert">
+            This cited source is unavailable.{" "}
+            <button
+              type="button"
+              onClick={() => setParams({}, { replace: true })}
+            >
+              Show available sources
+            </button>
+          </p>
+        )}
         {Boolean(sources.data?.length) && (
-          <div className="workspace-actions">
+          <div className="workspace-actions memory-filters">
             <label>
               Search sources{" "}
               <input
@@ -156,9 +200,9 @@ function ProjectMemory({ projectId }: { projectId: string }) {
           </div>
         )}
         {Boolean(sources.data?.length) && !visible.length && (
-          <p>No sources match these filters.</p>
+          <p className="workspace-empty">No sources match these filters.</p>
         )}
-        {source && (
+        {visible.length > 0 && (
           <div className="workspace-split">
             <ul
               className="workspace-resource-list"
@@ -169,32 +213,42 @@ function ProjectMemory({ projectId }: { projectId: string }) {
                   <button
                     type="button"
                     className="button button--secondary"
-                    aria-pressed={source.id === item.id}
-                    onClick={() => setSelected(item.id)}
+                    aria-pressed={source?.id === item.id}
+                    onClick={() => chooseSource(item.id)}
                   >
                     <strong>{item.latestVersion.title}</strong>
-                    <small>
-                      {item.sourceType
-                        ? `${sourceTypes[item.sourceType]} · `
-                        : ""}
-                      {status[
-                        item.latestVersion.indexStatus as keyof typeof status
-                      ] ?? item.latestVersion.indexStatus}
-                    </small>
+                    <span className="memory-source__badges">
+                      {item.sourceType && (
+                        <span className="status-pill">
+                          {sourceTypes[item.sourceType]}
+                        </span>
+                      )}
+                      <span
+                        className="status-pill"
+                        data-tone={indexTone(item.latestVersion.indexStatus)}
+                      >
+                        {status[
+                          item.latestVersion.indexStatus as keyof typeof status
+                        ] ?? item.latestVersion.indexStatus}
+                      </span>
+                    </span>
                   </button>
                 </li>
               ))}
             </ul>
-            <SourceVersions
-              key={source.id}
-              project={project}
-              url={url + "/" + source.id + "/versions"}
-              latest={source.latestVersion.id}
-            />
+            {source && (
+              <SourceVersions
+                key={source.id + "/" + (linkedVersion ?? "")}
+                project={project}
+                url={url + "/" + source.id + "/versions"}
+                latest={source.latestVersion.id}
+                initial={linkedVersion}
+              />
+            )}
           </div>
         )}
         {!archived && (
-          <form onSubmit={submit}>
+          <form className="memory-source-form" onSubmit={submit}>
             <fieldset disabled={create.isPending}>
               <legend>Add manual knowledge</legend>
               <label>
@@ -203,7 +257,9 @@ function ProjectMemory({ projectId }: { projectId: string }) {
               <label>
                 Text <textarea name="text" required />
               </label>
-              <button type="submit">Add source</button>
+              <button className="button" type="submit">
+                Add source
+              </button>
             </fieldset>
             {create.isPending && <p role="status">Saving source…</p>}
             {create.isError && <p role="alert">{create.error.message}</p>}
@@ -218,10 +274,12 @@ function SourceVersions({
   project,
   url,
   latest,
+  initial,
 }: {
   project: string;
   url: string;
   latest: string;
+  initial?: string;
 }) {
   const { archived } = useWorkspace();
   const client = useQueryClient();
@@ -229,7 +287,7 @@ function SourceVersions({
     version: string;
     operation: string;
   }>();
-  const [selected, setSelected] = useState<string>();
+  const [selected, setSelected] = useState(initial);
   const id = selected ?? latest;
   const versions = useQuery({
     queryKey: [url],
@@ -266,7 +324,10 @@ function SourceVersions({
     }
   }, [client, job.data?.id, job.data?.status, project, url]);
   return (
-    <section className="release-panel" aria-label="Source versions">
+    <section
+      className="workspace-card memory-source"
+      aria-label="Source versions"
+    >
       {versions.isError && <p role="alert">{versions.error.message}</p>}
       {versions.isPending && <p role="status">Loading versions…</p>}
       {versions.data && (
@@ -295,11 +356,20 @@ function SourceVersions({
       )}
       {source.data && (
         <>
-          <h2>{source.data.version.title}</h2>
-          <p>
-            Version {source.data.version.version} ·{" "}
-            {status[source.data.version.indexStatus]}
-          </p>
+          <div className="workspace-section-heading">
+            <h2 className="page-section-title">{source.data.version.title}</h2>
+            <div className="memory-source__badges">
+              <span className="status-pill">
+                Version {source.data.version.version}
+              </span>
+              <span
+                className="status-pill"
+                data-tone={indexTone(source.data.version.indexStatus)}
+              >
+                {status[source.data.version.indexStatus]}
+              </span>
+            </div>
+          </div>
           {!archived && id === latest && (
             <button
               type="button"

@@ -652,7 +652,9 @@ it("replaces analytics across an SSE update and reports a lost connection", asyn
     await screen.findByText("Connecting to live updates…");
     await waitFor(() => expect(open).toHaveBeenCalled());
     await act(async () => emit("snapshot", snapshot));
-    expect(await screen.findByText("● Live updates connected")).toBeTruthy();
+    expect(
+      (await screen.findByText("Live updates connected")).getAttribute("role"),
+    ).toBe("status");
     await act(async () =>
       emit("update", {
         ...snapshot,

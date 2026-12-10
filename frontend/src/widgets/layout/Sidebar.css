@@ -1,40 +1,42 @@
 .project-sidebar {
-  /* Match the Figma dimensions at 2202px and scale down for smaller windows. */
-  --sidebar-unit: clamp(0.55px, 0.045413vw, 1px);
-  --sidebar-toggle-size: calc(60 * var(--sidebar-unit));
-  --sidebar-gutter: calc(24 * var(--sidebar-unit));
-  --sidebar-row: calc(70 * var(--sidebar-unit));
+  --sidebar-unit: 0.55px;
+  --sidebar-toggle-size: 2rem;
+  --sidebar-gutter: var(--space-3);
+  --sidebar-row: 2.5rem;
 
   position: relative;
-  inline-size: calc(470 * var(--sidebar-unit));
-  padding-inline: var(--sidebar-gutter);
-  background: #eaeaea;
-  border-inline-end: 1px solid #000;
-  color: #000;
-  font-size: calc(32 * var(--sidebar-unit));
+  inline-size: clamp(11.5rem, 16vw, 15.5rem);
+  padding: 0 var(--sidebar-gutter);
+  border-inline-end: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--text);
+  font-size: var(--font-body);
   line-height: 1.5;
 }
 
 .project-sidebar[data-collapsed="true"] {
-  inline-size: calc(101 * var(--sidebar-unit));
+  inline-size: 3.4rem;
 }
 
 .project-sidebar__toggle {
   position: absolute;
-  inset-block-start: calc(18 * var(--sidebar-unit));
+  inset-block-start: 0.9rem;
   inset-inline-end: var(--sidebar-gutter);
   display: grid;
   place-items: center;
   inline-size: var(--sidebar-toggle-size);
   block-size: var(--sidebar-toggle-size);
   padding: 0;
-  border: 1px solid #000;
-  border-radius: calc(15 * var(--sidebar-unit));
-  background: #b5ebff;
-  color: inherit;
-  font-size: calc(40 * var(--sidebar-unit));
-  line-height: 1;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 1.05rem;
   cursor: pointer;
+}
+
+.project-sidebar__toggle:hover {
+  background: var(--active-surface);
 }
 
 .project-sidebar[data-collapsed="true"] .project-sidebar__toggle {
@@ -43,21 +45,23 @@
 }
 
 .project-sidebar__title {
-  display: grid;
-  place-items: center;
-  min-block-size: calc(96 * var(--sidebar-unit));
-  margin-inline: calc(13 * var(--sidebar-unit)) calc(27 * var(--sidebar-unit));
-  border-block-end: calc(3 * var(--sidebar-unit)) solid;
+  display: flex;
+  align-items: center;
+  min-block-size: 3.75rem;
+  margin: 0;
+  padding-inline-end: 2.45rem;
+  border-block-end: 1px solid var(--border);
   color: inherit;
-  font-size: calc(40 * var(--sidebar-unit));
+  font-size: 0.95rem;
+  font-weight: 600;
   text-decoration: none;
-  text-transform: uppercase;
 }
 
 .project-sidebar__actions {
-  margin-inline: calc(20 * var(--sidebar-unit));
-  padding-block: calc(26 * var(--sidebar-unit)) calc(40 * var(--sidebar-unit));
-  border-block-end: calc(3 * var(--sidebar-unit)) solid;
+  display: grid;
+  gap: 0.25rem;
+  padding-block: 0.55rem;
+  border-block-end: 1px solid var(--border);
 }
 
 .project-sidebar__new,
@@ -65,24 +69,22 @@
 .project-sidebar__search {
   display: flex;
   align-items: center;
-  gap: calc(24 * var(--sidebar-unit));
+  gap: 0.5rem;
   min-block-size: var(--sidebar-row);
 }
 
 .project-sidebar__create > button {
   flex: none;
-  inline-size: calc(36 * var(--sidebar-unit));
+  inline-size: 1.5rem;
 }
 
 .project-sidebar__create > input {
   inline-size: 100%;
   min-inline-size: 0;
-  padding: 0.2em 0.35em;
-  border: 1px solid currentColor;
-  border-radius: 0.35em;
-  background: #fff;
-  color: inherit;
-  font: inherit;
+  padding: 0.3rem;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-small);
+  background: var(--surface);
 }
 
 .project-sidebar__new,
@@ -97,11 +99,13 @@
 .project-sidebar__new:enabled {
   cursor: pointer;
 }
-
+.project-sidebar__new:enabled:hover {
+  color: var(--primary);
+}
 .project-sidebar__new:disabled,
 .project-sidebar__search input::placeholder,
 .project-sidebar__projects p {
-  color: #595959;
+  color: var(--muted);
 }
 
 .project-sidebar__search input {
@@ -112,15 +116,15 @@
 .project-sidebar__plus,
 .project-sidebar__magnifier {
   position: relative;
-  flex: 0 0 calc(36 * var(--sidebar-unit));
-  block-size: calc(36 * var(--sidebar-unit));
-  color: #000;
+  flex: 0 0 0.88rem;
+  block-size: 0.88rem;
+  color: var(--primary);
 }
 
 .project-sidebar__plus {
   background:
-    linear-gradient(currentColor, currentColor) center / 100% 2px,
-    linear-gradient(currentColor, currentColor) center / 2px 100%;
+    linear-gradient(currentColor, currentColor) center / 100% 1px,
+    linear-gradient(currentColor, currentColor) center / 1px 100%;
   background-repeat: no-repeat;
 }
 
@@ -132,24 +136,26 @@
 
 .project-sidebar__magnifier::before {
   inset: 0 0 18% 18%;
-  border: calc(3 * var(--sidebar-unit)) solid;
+  border: 1px solid;
   border-radius: 50%;
 }
 
 .project-sidebar__magnifier::after {
   inset: auto auto 0 0;
   inline-size: 45%;
-  block-size: calc(3 * var(--sidebar-unit));
+  block-size: 1px;
   background: currentColor;
   transform: rotate(-45deg);
   transform-origin: left center;
 }
 
 .project-sidebar__projects {
-  padding-block: calc(38 * var(--sidebar-unit));
+  padding-block: var(--space-2);
 }
 
 .project-sidebar__projects ul {
+  display: grid;
+  gap: 0.25rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -161,9 +167,9 @@
   align-items: center;
   min-block-size: var(--sidebar-row);
   margin: 0;
-  padding-inline: calc(19 * var(--sidebar-unit));
+  padding: 0.3rem 0.55rem;
   border: 1px solid transparent;
-  border-radius: calc(25 * var(--sidebar-unit));
+  border-radius: var(--radius-small);
   overflow-wrap: anywhere;
 }
 
@@ -174,19 +180,23 @@
 
 .project-sidebar__projects a:hover,
 .project-sidebar__projects a[aria-current="true"] {
-  border-color: #000;
-  background: #ffbf6b;
+  border-color: var(--active-border);
+  background: var(--active-surface);
+  color: var(--active-text);
 }
 
 @media (max-width: 42rem) {
   .project-sidebar,
   .project-sidebar[data-collapsed="true"] {
     inline-size: 100%;
-    min-block-size: calc(96 * var(--sidebar-unit));
+    min-block-size: 3.25rem;
     border-inline-end: 0;
-    border-block-end: 1px solid #000;
+    border-block-end: 1px solid var(--border);
   }
 
+  .project-sidebar__toggle {
+    inset-block-start: 0.6rem;
+  }
   .project-sidebar[data-collapsed="true"] .project-sidebar__toggle {
     inset-inline: auto var(--sidebar-gutter);
   }
