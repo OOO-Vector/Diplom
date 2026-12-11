@@ -26,7 +26,7 @@ jobs:
           git archive HEAD frontend | tar -xf - -C "$RUNNER_TEMP"
           cp deployment/Caddyfile "$RUNNER_TEMP/frontend/"
           docker build -f deployment/frontend.Dockerfile -t teamai/edge:verify "$RUNNER_TEMP/frontend"
-          docker build -f database/Dockerfile.release -t teamai/postgres:verify database
+          docker build -f database/Dockerfile.alpine-candidate -t teamai/postgres:verify database
           mkdir -p ml/local/nli-cache
           docker build --target base -t team-ai-ml-base:exp15 ml
           docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" team-ai-ml-base:exp15 python prefetch_nli.py
@@ -46,22 +46,46 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Verify isolated production stack
         run: |
+          if [[ "$GITHUB_HEAD_REF" == fix/security-hardening-final ]]; then
+            docker build -f database/Dockerfile.release -t teamai/postgres:debian-source database
+            POSTGRES_RELEASE_IMAGE=teamai/postgres:debian-source \
+              TEAMAI_POSTGRES_RESTORE_IMAGE=teamai/postgres:verify \
+              bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/migration"
+          fi
           TEAMAI_BROWSER_SMOKE=true bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/core"
           TEAMAI_EVALUATOR_ENABLED=true TEAMAI_EVALUATOR_ACTORS=fc9891be-b2d0-41d7-a86e-4167076c3336 \
             TEAMAI_OPERATIONS_MAX_ATTEMPTS=1 \
             bash deployment/verify.sh "$RUNNER_TEMP/deployment-evidence/observability" observability
+      - name: Run schema and application tests on Alpine PostgreSQL
+        if: github.head_ref == 'fix/security-hardening-final'
+        working-directory: backend
+        env:
+          TEAMAI_TEST_POSTGRES_IMAGE: teamai/postgres:verify
+        run: |
+          mkdir -p "$RUNNER_TEMP/deployment-evidence"
+          set -o pipefail
+          bash ./gradlew schemaTest test \
+            --tests '*MemoryIntegrationTests' \
+            --tests '*AiSpendGuardIntegrationTests' \
+            --console=plain | tee "$RUNNER_TEMP/deployment-evidence/postgres-alpine-tests.txt"
       - name: Scan built images
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/deployment-evidence"
-          for image in teamai/backend:verify teamai/edge:verify teamai/postgres:verify team-ai-ml:exp15; do
+          for image in teamai/backend:verify teamai/edge:verify teamai/postgres:verify team-ai-ml:exp15 teamai/postgres:debian-source; do
             if ! docker image inspect "$image" >/dev/null 2>&1; then continue; fi
             report="${image##*/}"
             report="${report//:/-}"
             docker save "$image" -o "$RUNNER_TEMP/image.tar"
-            docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 image --input /scan/image.tar --scanners vuln --list-all-pkgs --timeout 5m --format json > "$RUNNER_TEMP/deployment-evidence/$report.json"
+            docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 \
+              --cache-dir /scan/container-scan-cache image --input /scan/image.tar \
+              --scanners vuln --list-all-pkgs --timeout 5m --format json \
+              > "$RUNNER_TEMP/deployment-evidence/$report.json"
             rm "$RUNNER_TEMP/image.tar"
           done
+          docker run --rm -v "$RUNNER_TEMP:/scan" aquasec/trivy:0.74.0 \
+            --cache-dir /scan/container-scan-cache version --format json \
+            > "$RUNNER_TEMP/deployment-evidence/trivy-version.json"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

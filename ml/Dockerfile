@@ -1,5 +1,11 @@
 FROM python:3.13-slim-trixie@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 AS patched-os
-RUN apt-get update     && apt-get install -y --no-install-recommends --only-upgrade libzstd1 libssl3t64 openssl openssl-provider-legacy     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.5.10-1~deb13u1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade libc6 libc-bin libzstd1 libssl3t64 openssl openssl-provider-legacy \
+    && for package in libc6 libc-bin; do \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge 2.41-12+deb13u6 || exit 1; \
+    done \
+    && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.5.10-1~deb13u1 \
+    && rm -rf /var/lib/apt/lists/*
 
 FROM patched-os AS base
 WORKDIR /app
@@ -19,6 +25,9 @@ CMD ["python", "-m", "pytest", "--cov=app", "--cov=runtime", "--cov=model_identi
 
 FROM base AS runtime
 COPY requirements-torch.lock .
+# The inference process does not mount filesystems. Remove the separate
+# mount package only when dpkg can do so without changing other packages.
+RUN if dpkg --no-act --purge mount; then dpkg --purge mount; fi
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-torch.lock \
     && python -m pip install --no-cache-dir --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.14.1+cpu \
     && python -m pip check \

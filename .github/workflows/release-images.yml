@@ -13,7 +13,10 @@ permissions:
 
 jobs:
   candidate:
-    if: github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/develop' ||
+      github.ref == 'refs/heads/main' ||
+      (github.ref == 'refs/heads/fix/security-hardening-final' && !inputs.publish)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -32,6 +35,15 @@ jobs:
           node-version: '24'
       - uses: gradle/actions/setup-gradle@v4
       - uses: docker/setup-buildx-action@v3
+      - name: Build PostgreSQL candidate for database tests and release scanning
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}/candidates/postgres:$CANDIDATE_TAG"
+          docker buildx build --load --provenance=false --platform linux/amd64 \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "io.teamai.release.status=candidate" \
+            --tag "$image" -f database/Dockerfile.alpine-candidate database
+          echo "TEAMAI_TEST_POSTGRES_IMAGE=$image" >> "$GITHUB_ENV"
       - name: Verify and package backend
         working-directory: backend
         run: bash ./gradlew clean check bootJar --console=plain
@@ -47,7 +59,6 @@ jobs:
             --label "io.teamai.release.status=candidate")
           docker buildx build "${options[@]}" --tag "$image/backend:$CANDIDATE_TAG" backend
           docker buildx build "${options[@]}" --tag "$image/frontend:$CANDIDATE_TAG" -f deployment/frontend.Dockerfile "$RUNNER_TEMP/frontend"
-          docker buildx build "${options[@]}" --tag "$image/postgres:$CANDIDATE_TAG" -f database/Dockerfile.release database
           docker buildx build "${options[@]}" --target runtime --tag "$image/ml-inference:$CANDIDATE_TAG" ml
       - name: Scan exact archives and validate candidate evidence
         id: evidence
@@ -84,7 +95,9 @@ jobs:
           if-no-files-found: error
           retention-days: 45
       - name: Publish explicitly marked candidates; never deploy
-        if: inputs.publish && steps.evidence.outputs.valid == 'true'
+        if: >-
+          inputs.publish && steps.evidence.outputs.valid == 'true' &&
+          (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -93,7 +106,9 @@ jobs:
           python3 deployment/publish-candidates.py "$RUNNER_TEMP/candidate-evidence" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Retain verified registry digests and partial publication evidence
         uses: actions/upload-artifact@v4
-        if: always() && inputs.publish && steps.evidence.outputs.valid == 'true'
+        if: >-
+          always() && inputs.publish && steps.evidence.outputs.valid == 'true' &&
+          (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
         with:
           name: candidate-publication-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/candidate-evidence/candidate-publication.json

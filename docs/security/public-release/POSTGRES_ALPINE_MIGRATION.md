@@ -1,0 +1,19 @@
+# PostgreSQL 16 migration from Debian to Alpine
+
+The project leader owns this procedure. The public release gate and release-owner approval must pass before any production change. The migration uses a logical dump and a new persistent volume. Keep the existing Debian volume detached and intact throughout the Alpine phase.
+
+## Rehearse on an isolated copy
+
+1. Record the current Compose project, environment and full immutable image references for all services. Record the Debian PostgreSQL volume name, the bootstrap role, database encoding, locale provider, collation, collation version, installed extensions and any custom tablespaces. Match these against the staging rehearsal. Keep all records and credentials in protected operator storage.
+2. Record the exact scanned Alpine PostgreSQL image digest. Use a distinct Compose project or explicit volume override for the rehearsal, with private networking and no public ingress. Provision a fresh named volume. Inspect the resolved mounts and check the new volume name differs from the Debian volume before startup.
+3. Generate `pg_dump -Fc` of `team_ai_db` and `pg_dumpall --globals-only` from the Debian source. Check command status, hash both files, and verify the dump with `pg_restore --list`. Role dumps contain password hashes. Keep them out of source control, CI artifacts and general logs.
+4. Initialize Alpine with the same bootstrap role name as the source, PostgreSQL 16, and the reviewed locale and encoding. During restore, skip only the duplicate creation of the verified bootstrap role, keeping its attributes and the original grantors. Inspect the globals SQL and fail on unexpected pre-existing roles or tablespaces. Restore globals with `psql -X -v ON_ERROR_STOP=1`, create a fresh database owned by the original owner, then use `pg_restore --exit-on-error`. The [isolated CI restore script](../../../deployment/verify-postgres-restore.sh) demonstrates the project fixture procedure.
+5. Compare Liquibase changeset IDs and checksums, constraints, indexes, triggers, role options and grants, pgvector version and representative data. Run `ANALYZE`. Rehearse login, projects, ADR create and revise, membership revocation, backlog cycle correction, planning progress and offline inference against the migrated database.
+
+Record default collation differences and review any customer-visible ordering separately. Compare the effective `lower(email)` values for **all** existing accounts across engines using protected evidence, and check for collisions under the proposed target expression. A migration must preserve existing account identity and login behavior. Check for application-specific collations, text search differences and non-ASCII fixtures. Any discrepancy affecting behavior blocks cutover.
+
+## Approved cutover and rollback
+
+After approval, stop every writer and keep ingress closed. Take fresh consistent dumps, verify hashes, and restore into a newly provisioned Alpine volume using the rehearsed procedure. Confirm the effective volume mount and immutable image references before starting the application. Check the same acceptance cases before opening ingress. Keep the previous environment, immutable Debian image references, original Debian volume and verified backups available.
+
+Before any Alpine writes, rollback by stopping the candidate stack, restoring the recorded Debian configuration and mounting the untouched original Debian volume. After Alpine writes, freeze writers, take a new verified logical backup and rehearse reverse restore into a **second** Debian volume. Reconcile post-cutover writes and validate the reverse restore before switching. The original Debian volume remains the pre-cutover recovery point. Use the existing [deployment runbook](DEPLOYMENT.md) for controlled ingress and application rollback.

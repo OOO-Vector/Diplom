@@ -6,7 +6,7 @@ export POSTGRES_PASSWORD="$(openssl rand -hex 32)" DB_APP_PASSWORD="$(openssl ra
 export PUBLIC_ORIGIN=https://localhost:18443
 export BACKEND_RUN_AS="$(id -u):$(id -g)"
 export BACKEND_RELEASE_IMAGE=teamai/backend:verify FRONTEND_RELEASE_IMAGE=teamai/edge:verify
-export POSTGRES_RELEASE_IMAGE=teamai/postgres:verify ML_RELEASE_IMAGE=team-ai-ml:exp15
+export POSTGRES_RELEASE_IMAGE="${POSTGRES_RELEASE_IMAGE:-teamai/postgres:verify}" ML_RELEASE_IMAGE=team-ai-ml:exp15
 output="$(realpath -m "${1:-deployment-evidence}")"
 mkdir -p "$output"
 work="$(mktemp -d)"
@@ -126,13 +126,20 @@ query="SELECT (SELECT count(*) FROM databasechangelog), EXISTS(SELECT 1 FROM pg_
 original="$(psql_db -d team_ai_db -c "$query")"
 restored="$(psql_db -d deployment_restore -c "$query")"
 [[ "$original" == "$restored" && "$restored" =~ ^[1-9][0-9]*\|t\|42\|1$ ]]
+if [[ -n "${TEAMAI_POSTGRES_RESTORE_IMAGE:-}" && "$monitoring" == core ]]; then
+  # Quiesce the disposable fixture stack before comparing its migrated data.
+  "${compose[@]}" stop edge backend
+  bash deployment/verify-postgres-restore.sh "$("${compose[@]}" ps -q postgres)" \
+    "$TEAMAI_POSTGRES_RESTORE_IMAGE" "$work" | tee "$output/postgres-cross-libc-restore.txt"
+  "${compose[@]}" up -d --no-build --wait --wait-timeout 180 backend edge
+fi
 "${compose[@]}" up -d --no-build --force-recreate --wait --wait-timeout 120 postgres
 [[ "$(psql_db -d team_ai_db -c "$query")" == "$original" ]]
 "${compose[@]}" restart ml-inference
 "${compose[@]}" up -d --no-build --wait --wait-timeout 180 ml-inference
 "${compose[@]}" exec -T ml-inference python -c "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/ready', timeout=5).status == 200"
 if [[ "${TEAMAI_BROWSER_SMOKE:-false}" == true && "$monitoring" == core ]]; then
-  (cd frontend && E2E_BACKEND_URL="$https" npx playwright test specification.spec.ts ux-acceptance.spec.ts)
+  (cd frontend && E2E_BACKEND_URL="$https" npx playwright test specification.spec.ts ux-acceptance.spec.ts functional-stabilization.spec.ts)
 fi
 printf 'ml_ready_after_restart=passed\n' | tee -a "$output/summary.txt"
 printf 'restored_and_persisted=%s\n' "$restored" | tee -a "$output/summary.txt"

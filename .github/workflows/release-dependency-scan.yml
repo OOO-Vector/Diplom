@@ -3,7 +3,7 @@ name: Release dependency scan
 on:
   pull_request:
     branches: [develop]
-    paths: ['backend/**', 'ml/**', 'compose.yaml', '.github/workflows/release-dependency-scan.yml']
+    paths: ['backend/**', 'database/**', 'ml/**', 'compose.yaml', '.github/workflows/release-dependency-scan.yml']
   workflow_dispatch:
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
           scan image --image-src remote --pkg-types os --output /scan/ml-base.json "$(image ml/Dockerfile)"
           scan image --image-src remote --pkg-types os --output /scan/postgres.json pgvector/pgvector:pg16
           docker build --target patched-os -t backend-expertise/ml-os:patched ml
-          docker build -f database/Dockerfile.release -t backend-expertise/pg:patched database
+          docker build -f database/Dockerfile.alpine-candidate -t backend-expertise/pg:patched database
           docker save -o "$reports/ml-os.tar" backend-expertise/ml-os:patched
           scan image --input /scan/ml-os.tar --pkg-types os --output /scan/ml-patched-os.json
           docker save -o "$reports/pg-os.tar" backend-expertise/pg:patched

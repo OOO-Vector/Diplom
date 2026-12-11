@@ -10,7 +10,10 @@ RUN git init -q \
 FROM pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8
 RUN apt-get update \
     && apt-get install -y --no-install-recommends --only-upgrade \
-        libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libzstd1 zlib1g zstd libssl3t64 openssl openssl-provider-legacy \
+        libc6 libc-bin libc-l10n locales libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libzstd1 zlib1g zstd libssl3t64 openssl openssl-provider-legacy \
+    && for package in libc6 libc-bin libc-l10n locales; do \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge 2.41-12+deb13u6 || exit 1; \
+    done \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.5.10-1~deb13u1 && rm -rf /var/lib/apt/lists/*
 COPY --from=gosu-build /gosu /usr/local/bin/gosu
 # Repository signature tooling is only needed while installing packages, not by PostgreSQL.

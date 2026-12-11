@@ -7,7 +7,7 @@ RUN git init -q \
     && CGO_ENABLED=0 GOTOOLCHAIN=local go build -mod=readonly -trimpath -ldflags="-s -w" -o /gosu . \
     && go version -m /gosu
 
-# Investigation only: never mount an existing glibc database volume on this musl candidate.
+# Alpine release candidate. Restore logically into a new volume for this musl image.
 FROM postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d AS vector-build
 RUN apk add --no-cache build-base clang21 llvm21-dev git
 WORKDIR /src
