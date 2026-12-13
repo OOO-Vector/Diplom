@@ -14,8 +14,9 @@ cp "$config/sources.lock" "$out/provenance/sources.lock"
 printf '%s\n' 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://deb.debian.org/debian trixie-backports main' \
   > /etc/apt/sources.list.d/native-build-backports.list
 apt-get -o Acquire::Retries=2 update
-apt-get install -y --no-install-recommends build-essential curl debian-keyring dpkg-dev fakeroot \
-  debhelper/trixie-backports dh-debputy/trixie-backports
+apt-get install -y --no-install-recommends build-essential curl debian-keyring dpkg-dev fakeroot
+apt-get -t trixie-backports install -y --no-install-recommends \
+  debhelper=14.5~bpo13+1 dh-debputy=0.1.93~bpo13+1
 useradd --create-home pkgbuild
 
 while read -r sha url; do
