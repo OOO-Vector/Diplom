@@ -25,13 +25,13 @@ docker image inspect --format '{"configDigest":{{json .Id}},"sizeBytes":{{.Size}
 docker run --rm --network none --entrypoint dpkg-query "$image" -W \
   -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\t${db:Status-Status}\n' > "$reports/os-packages.tsv"
 
-docker run --rm --user 0:0 --entrypoint sh "$image" -es \
+docker run --rm -i --user 0:0 --entrypoint sh "$image" -es \
   < ml/verification/trixie-remediation/inspect-packages.sh 2>&1 | tee "$reports/apt-inspection.txt"
 
 docker save -o "$tmp/runtime.tar" "$image"
 (cd "$tmp" && sha256sum runtime.tar) > "$reports/archive.sha256"
 mkdir "$tmp/trivy-cache"
-scan=(docker run --rm -v "$reports:/scan" -v "$tmp/runtime.tar:/archive/runtime.tar:ro" \
+scan=(docker run --rm --user "$(id -u):$(id -g)" -v "$reports:/scan" -v "$tmp/runtime.tar:/archive/runtime.tar:ro" \
   -v "$tmp/trivy-cache:/cache" aquasec/trivy:0.74.0 --cache-dir /cache)
 "${scan[@]}" image --input /archive/runtime.tar --list-all-pkgs --scanners vuln --timeout 10m \
   --format json --output /scan/trivy.json 2>&1 | tee "$reports/trivy.log"
