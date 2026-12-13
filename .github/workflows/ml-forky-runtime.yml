@@ -77,13 +77,15 @@ jobs:
           docker run --rm --network none --entrypoint dpkg-query "$image" -W \
             -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\t${db:Status-Status}\n' \
             > "$REPORTS/os-packages.tsv"
-          docker save -o "$REPORTS/runtime.tar" "$image"
-          trap 'rm -f "$REPORTS/runtime.tar"' EXIT
-          (cd "$REPORTS" && sha256sum runtime.tar > archive.sha256)
-          scanner=(docker run --rm -v "$REPORTS:/scan" -v "$RUNNER_TEMP/trivy-cache:/cache" aquasec/trivy:0.74.0 --cache-dir /cache)
-          "${scanner[@]}" image --input /scan/runtime.tar --list-all-pkgs --scanners vuln --timeout 10m \
+          archive_dir=$(mktemp -d "$RUNNER_TEMP/ml-archive.XXXXXX")
+          trap 'rm -f "$archive_dir/runtime.tar"; rmdir "$archive_dir"' EXIT
+          docker save -o "$archive_dir/runtime.tar" "$image"
+          (cd "$archive_dir" && sha256sum runtime.tar) > "$REPORTS/archive.sha256"
+          scanner=(docker run --rm -v "$REPORTS:/scan" -v "$archive_dir:/archive:ro" \
+            -v "$RUNNER_TEMP/trivy-cache:/cache" aquasec/trivy:0.74.0 --cache-dir /cache)
+          "${scanner[@]}" image --input /archive/runtime.tar --list-all-pkgs --scanners vuln --timeout 10m \
             --format json --output /scan/trivy.json 2>&1 | tee "$REPORTS/trivy.log"
-          "${scanner[@]}" image --input /scan/runtime.tar --format cyclonedx --timeout 10m \
+          "${scanner[@]}" image --input /archive/runtime.tar --format cyclonedx --timeout 10m \
             --output /scan/sbom.cdx.json
           "${scanner[@]}" version --format json > "$REPORTS/trivy-version.json"
           python ml/experiments/forky-trial/compare.py "$REPORTS" | tee "$REPORTS/security-summary.json"
