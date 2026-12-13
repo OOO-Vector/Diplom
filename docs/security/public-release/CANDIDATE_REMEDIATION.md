@@ -4,7 +4,39 @@
 
 The baseline source revision is `4ec83beebd4378d50f20498fd2373c028d0152ef`. Trivy reported 2 High frontend and 43 High ML package records. Backend and Alpine PostgreSQL had zero Critical or High records. The before/after comparison uses the unfiltered Trivy inventories. [Baseline scan](https://github.com/OOO-Vector/Diplom/actions/runs/49051388820/artifacts/16650360283).
 
-## Caddy update
+## Stable Caddy dependency update
+
+The follow-up builds the native Caddy CLI from stable release `v2.11.9`, commit [`0d98caea58f794f88e709b1bef2880996a471bca`](https://github.com/caddyserver/caddy/commit/0d98caea58f794f88e709b1bef2880996a471bca). It checks the tag's source archive and `go.mod` sums against the pinned values and the Go checksum database. The stable module supplies the Caddy source and all standard modules. The build uses a separate Go module for normal version selection and compiles with `-mod=readonly`. The final image build validates the existing Caddyfile with its own Caddy binary and networking disabled.
+
+| Module | Selected version | Reason |
+| --- | --- | --- |
+| `github.com/caddyserver/caddy/v2` | `v2.11.9` | Stable Caddy code and standard modules. |
+| `github.com/smallstep/certificates` | `v0.30.3-0.20261105213751-6d5a251fbe01` | Exact dependency revision from Caddy PR #8368 that migrates the Smallstep code to go-jose/v4. |
+| `go.step.sm/crypto` | `v0.92.0` | Selected through the updated Smallstep dependency. |
+| `github.com/go-jose/go-jose/v4` | `v4.1.9` | Verified in the binary. The binary check rejects go-jose/v3. |
+| `github.com/klauspost/compress` | `v1.20.3` | Upstream security update for `CVE-2026-116591`. |
+| `golang.org/x/net` | `v0.62.0` | Retains the existing security floor from the previous candidate. |
+
+The only explicit dependency changes are Smallstep, compress and the existing x/net security pin. `smallstep/certificates v0.30.2` directly used go-jose/v3. The selected Smallstep revision updates both those imports and the crypto dependency. Go selects the required transitive dependencies from verified versioned manifests. The Dockerfile checks the generated `go.mod` and `go.sum` SHA-256 digests after the build to detect graph drift. The stable Caddy manifest still lists go-jose/v3, which appears in `go list -m all`. The complete binary build info omits it. The build guard checks all six linked versions above and rejects module replacements. The Caddyfile, frontend build and assets, proxy configuration and headers retain their previous definitions. [Upstream Caddy dependency change](https://github.com/caddyserver/caddy/pull/8368), [Smallstep migration](https://github.com/smallstep/certificates/pull/2848).
+
+### Stable Caddy candidate verification
+
+Source revision `a69fc6f8c865f263567407f8731aea6e40564407` passed the Go checksum checks, `go mod verify`, reproducible manifest checks, linux/amd64 binary build, CLI version assertion and `caddy validate` with the production Caddyfile. The [complete Go evidence](evidence/caddy-stable-build-info.txt) preserves the 596 selected modules, 159 linked dependencies, and verified manifest hashes from the successful build. Local `npm ci`, `npm audit`, ESLint, TypeScript and the production frontend build passed. Vitest passed **60** tests at **72.59%** line coverage. Standalone Playwright passed **6** cases with **16** conditional skips. [Frontend quality](https://github.com/OOO-Vector/Diplom/actions/runs/49141084177).
+
+The isolated CI Compose verification passed with the updated Caddy binary. Its HTTPS smoke verified the local CA, frontend and GitHub callback routes, CSP, HSTS, registration and login, authenticated reverse-proxy calls and SSE, the signed webhook route, and the verification file after edge recreation. Local Docker became read-only after the host disk filled, so the final container and HTTPS tests ran in CI. [Production container verification](https://github.com/OOO-Vector/Diplom/actions/runs/49141084241).
+
+Trivy 0.74.0 used the vulnerability DB updated at `2026-12-13T13:00:50Z` on four verified archives. The frontend config digest was `sha256:e5259d2de5f72c132f727837a5f9f9fd40188c68afe94d5ce2e13ccec030c910`. Both original Caddy High findings, `CVE-2026-116587` and `CVE-2026-116591`, remain absent from the scanned image. The run used `publish=false`, and the publication steps were skipped. [Stable candidate workflow](https://github.com/OOO-Vector/Diplom/actions/runs/49141076485), [raw reports and archive metadata](https://github.com/OOO-Vector/Diplom/actions/runs/49141076485/artifacts/16687518938).
+
+| Candidate | Critical | High | Medium | Low | Unknown |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Backend | 0 | 0 | 152 | 12 | 6 |
+| Frontend | 0 | 0 | 2 | 0 | 8 |
+| PostgreSQL Alpine | 0 | 0 | 0 | 0 | 6 |
+| ML inference | 0 | 43 | 58 | 69 | 16 |
+
+The strict public gate validated the raw reports and returned **NO-GO** (`deployment_authorized=false`, exit code `1`) due to the 43 ML High package records. The existing OpenVEX document retains its scope and original image config digest.
+
+## Historical Caddy build
 
 The build resolves upstream [`31f9f0cb99491fdd1a27f82793b78d216c5b2a76`](https://github.com/caddyserver/caddy/commit/31f9f0cb99491fdd1a27f82793b78d216c5b2a76) to `v2.11.8-0.20261106223313-31f9f0cb9949`. Go verifies the module archive and `go.mod` against pinned sums and the public checksum database. The build verifies the downloaded dependency graph and compiles with `-mod=readonly`. A binary inspection checks the exact Caddy version, excludes `go-jose/v3`, and requires `go-jose/v4` `v4.1.9` and `klauspost/compress` `v1.20.3`. The upstream graph retains `golang.org/x/net` `v0.62.0`. The `caddy version` command reports the pinned pseudo-version through Caddy's upstream `CustomVersion` linker setting.
 
@@ -41,7 +73,7 @@ The runtime stage uses `dpkg-divert` to remove only `/usr/bin/infocmp` and `/usr
 
 The VEX conclusions apply to the exact final runtime filesystem under the declared container configuration. They do not cover the build stage, parent image layers, containers that add files at runtime, or a future candidate. The original, unfiltered scan remains the security policy input.
 
-## Local verification
+## Historical local verification of the initial candidate
 
 | Check | Result |
 | --- | --- |
@@ -54,7 +86,7 @@ The VEX conclusions apply to the exact final runtime filesystem under the declar
 
 Trivy 0.74.0 independently scanned the local final Caddy archive (`sha256:ad9fa7ff9db2a78d09b13b7dce94f146699984f191c1fda952ca3b697aab5a62`, config) and ML archive (`sha256:66a594a8157cfe4d12d54a6904263541fba6a41a70031b254704e50bb002597d`, config). Their severity counts matched the CI results below.
 
-## Exact CI candidate and disposition
+## Initial CI candidate and disposition
 
 The scan-only workflow completed on source revision `3b6a6ee4208753e47a528a063d9d4d978b66f05d` with `publish=false`. It ran backend quality and OpenAPI checks against the Alpine PostgreSQL candidate, built all four archives, and revalidated their identity and package inventory. Both publication steps were skipped. Trivy 0.74.0 used the vulnerability DB updated at `2026-12-13T13:00:50Z` and Java DB updated at `2026-12-13T00:59:35Z`. The per-image raw reports contain package versions, installed package identifiers, reported fixes and targets. [Scan run](https://github.com/OOO-Vector/Diplom/actions/runs/49135088334), [exact scan artifact](https://github.com/OOO-Vector/Diplom/actions/runs/49135088334/artifacts/16685716397).
 
