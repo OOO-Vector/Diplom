@@ -1,5 +1,7 @@
 # Final hardening status — 2026-12-10
 
+The December 13 follow-up records the Caddy dependency remediation, Debian ML runtime assessment, and unfiltered candidate scan. [Candidate remediation](public-release/CANDIDATE_REMEDIATION.md).
+
 ## Combined PR #99 verification
 
 The tested merge revision is [`f977ca49d0955eb79b68b5a52f549ea1f88783b7`](https://github.com/OOO-Vector/Diplom/commit/f977ca49d0955eb79b68b5a52f549ea1f88783b7). It combines the previous security head `ac7b01a` with `develop` at `27ad879`, which includes PRs #101 and #102. Git reported no unmerged paths. The merged frontend source and tests match `develop`, and the security branch's dependency lockfile, test configuration, Alpine recipe, release workflows, Liquibase changesets and frozen ML files retained their existing contents.

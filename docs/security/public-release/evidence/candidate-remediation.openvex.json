@@ -1,0 +1,152 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "urn:teamai:openvex:candidate-ml-inference:bbecd9599be12acdb87f7b36366601f9d5dc6244743273f8efe9490ea01722d9",
+  "author": "Team AI Orchestrator security review",
+  "timestamp": "2026-12-13T16:46:11+00:00",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "CVE-2025-69720",
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2025-69720"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:bbecd9599be12acdb87f7b36366601f9d5dc6244743273f8efe9490ea01722d9",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libncursesw6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libtinfo6@6.5%2B20250216-2?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/ncurses-base@6.5%2B20250216-2?arch=all&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/ncurses-bin@6.5%2B20250216-2?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The affected parser is compiled into infocmp. The runtime build diverts and removes /usr/bin/infocmp, and the final root filesystem contains neither that executable nor the diverted copy. The ncurses libraries, terminal data and dpkg records remain. The non-interactive Uvicorn service needs no terminal inspection utility.",
+      "status_notes": "Assessment of the identified final runtime filesystem only. Trivy raw package findings and the public-release gate are unchanged."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-16742",
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-16742"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:bbecd9599be12acdb87f7b36366601f9d5dc6244743273f8efe9490ea01722d9",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libsystemd0@257.13-1~deb13u1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libudev1@257.13-1~deb13u1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The local privilege escalation affects systemd-homed. Installed-package inventory and final filesystem inspection show that both systemd-homed and homectl are absent. libsystemd0 and libudev1 remain for their Debian dependents. Uvicorn runs as PID 1 with all Linux capabilities dropped.",
+      "status_notes": "Assessment of the identified final runtime filesystem only. Trivy raw package findings and the public-release gate are unchanged."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-78408",
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-78408"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:bbecd9599be12acdb87f7b36366601f9d5dc6244743273f8efe9490ea01722d9",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/bsdutils@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libblkid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/liblastlog2-2@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libmount1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libsmartcols1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libuuid1@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8&epoch=1"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/util-linux@2.41.5-0%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The affected --join-cgroup option is implemented by nsenter. The runtime build diverts and removes /usr/bin/nsenter, and the final root filesystem contains neither that executable nor the diverted copy. Debian util-linux package records remain. The inference service runs as UID 10001 without Linux capabilities.",
+      "status_notes": "Assessment of the identified final runtime filesystem only. Trivy raw package findings and the public-release gate are unchanged."
+    },
+    {
+      "vulnerability": {
+        "name": "CVE-2026-9538",
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-9538"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:bbecd9599be12acdb87f7b36366601f9d5dc6244743273f8efe9490ea01722d9",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/perl-base@5.40.1-6%2Bdeb13u1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_present",
+      "impact_statement": "The affected Archive::Tar module is absent from the final image. The Perl module load check failed because Archive/Tar.pm is absent, and a filesystem search found no copy. The minimal perl-base interpreter remains for Debian. The inference protocol accepts bounded JSON and does not ingest archives.",
+      "status_notes": "Assessment of the identified final runtime filesystem only. Trivy raw package findings and the public-release gate are unchanged."
+    }
+  ]
+}
