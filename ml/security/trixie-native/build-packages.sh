@@ -52,6 +52,17 @@ for package in util-linux sqlite3 acl; do
   dpkg-source -x "${source_package[0]}" "$work/$package/source"
 done
 
+# BuildKit may block personality() without the Docker marker the upstream
+# setarch test checks. Keep the rest of the upstream suite enabled.
+if ! result=$(LC_ALL=C runuser -u pkgbuild -- setarch "$(uname -m)" /bin/true 2>&1) &&
+   [[ "$result" == *'Operation not permitted'* ]]; then
+  test_options="$work/util-linux/source/tests/Makemodule.am"
+  grep -qx 'TESTS_OPTIONS = --nonroot --show-diff' "$test_options"
+  sed -i '/^TESTS_OPTIONS = /s|$| --exclude=setarch/setarch|' "$test_options"
+  printf '%s\n' 'util-linux: setarch/setarch excluded because the build sandbox denies personality()' \
+    | tee "$out/provenance/test-environment-limitations.txt"
+fi
+
 # The released SQLite core is built with its normal Tcl 8.6 build path.
 # Reuse that path for the unshipped Tcl binding instead of importing Tcl 9.1.
 sqlite_debian="$work/sqlite3/source/debian"
