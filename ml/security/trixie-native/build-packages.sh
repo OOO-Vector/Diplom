@@ -20,9 +20,11 @@ apt-get -t trixie-backports install -y --no-install-recommends \
 useradd --create-home pkgbuild
 
 # Verify the pinned sources against Debian's signed archive index. This entry
-# only exposes source metadata, so APT cannot install any sid binary packages.
+# only exposes source metadata. Expiry is disabled for this timestamped archive
+# alone; its signature and the locked SHA-256 values are still checked.
 source_list=/etc/apt/sources.list.d/native-source-verification.list
-printf '%s\n' 'deb-src [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian sid main' > "$source_list"
+printf '%s\n' 'deb-src [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://snapshot.debian.org/archive/debian/20261213T090000Z/ sid main' > "$source_list"
+cp "$source_list" "$out/provenance/source-archive.list"
 apt-get -o Acquire::Retries=2 update
 for package in util-linux sqlite3 acl; do
   apt-cache showsrc --only-source "$package" > "$out/provenance/$package.Sources"
