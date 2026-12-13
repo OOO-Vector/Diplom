@@ -25,9 +25,11 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
         github.com/smallstep/certificates@v0.30.3-0.20261105213751-6d5a251fbe01 \
         golang.org/x/net@v0.62.0; \
     go mod verify; \
+    mkdir /out; \
     go build -mod=readonly -trimpath -o /out/caddy "$module/cmd/caddy"; \
     /out/caddy version; \
     sha256sum go.mod go.sum; \
+    go list -m all; \
     go version -m /out/caddy > /tmp/caddy-buildinfo; \
     cat /tmp/caddy-buildinfo; \
     awk -v module="$module" -v version="$version" '\
@@ -46,3 +48,4 @@ RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libcrypto3 libssl3
 COPY --from=caddy-build /out/caddy /usr/bin/caddy
 COPY --from=build /app/dist /srv
 COPY Caddyfile /etc/caddy/Caddyfile
+RUN --network=none PUBLIC_HOST=https://teamai.example caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
