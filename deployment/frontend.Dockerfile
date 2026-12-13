@@ -20,7 +20,8 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     grep -Fq '"Sum": "h1:+aVMSyuY48860YZDogXrnW5wsuzSxqysERuxY6uoCl0="' /tmp/caddy-module.json; \
     grep -Fq '"GoModSum": "h1:3tQ3Zk4H8tYDVjrXCdE/JlOZBJv3P1bTAVdG2PbslYM="' /tmp/caddy-module.json; \
     (cd "$(go env GOMODCACHE)/$module@$version" && go mod download && go mod verify); \
-    go install -mod=readonly -trimpath "$module/cmd/caddy@$version"; \
+    go install -mod=readonly -trimpath -ldflags "-X $module.CustomVersion=$version" "$module/cmd/caddy@$version"; \
+    test "$(/out/caddy version)" = "$version"; \
     go version -m /out/caddy > /tmp/caddy-buildinfo; \
     cat /tmp/caddy-buildinfo; \
     awk -v version="$version" '\
