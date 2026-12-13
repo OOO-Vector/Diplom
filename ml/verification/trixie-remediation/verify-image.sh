@@ -58,6 +58,10 @@ container=$(docker run -d --network none --user 10001 --read-only --cap-drop ALL
 docker inspect --format 'network={{.HostConfig.NetworkMode}} rootfs_readonly={{.HostConfig.ReadonlyRootfs}} dropped={{.HostConfig.CapDrop}} options={{.HostConfig.SecurityOpt}}' \
   "$container" | tee "$reports/container-controls.txt"
 docker exec -i "$container" python - < ml/verification/trixie-remediation/probe.py | tee "$reports/runtime.json"
+docker exec -i "$container" python - < ml/verification/trixie-remediation/native_smoke.py | tee "$reports/native-smoke.json"
+if docker exec "$container" test -d /usr/share/teamai-native; then
+  docker cp "$container:/usr/share/teamai-native" "$reports/native-provenance"
+fi
 
 for library in libacl.so.1 libblkid.so.1 liblastlog2.so.2 libmount.so.1 libsmartcols.so.1 libsqlite3.so.0 libuuid.so.1; do
   docker cp -L "$container:/usr/lib/x86_64-linux-gnu/$library" "$tmp/$library"
@@ -68,3 +72,4 @@ done
 docker exec "$container" ldd /usr/bin/findmnt | tee "$reports/abi/findmnt.linkage"
 docker exec "$container" sh -ec 'ldd /usr/local/lib/python3.13/lib-dynload/_sqlite3*.so; ldd /usr/lib/x86_64-linux-gnu/liblastlog2.so.2' \
   | tee "$reports/abi/sqlite.linkage"
+if grep -R -F 'not found' "$reports/abi/"*.linkage; then exit 1; fi

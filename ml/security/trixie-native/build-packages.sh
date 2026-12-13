@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+config=$1
+out=/out
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+chmod 0755 "$work"
+mkdir -p "$out/packages" "$out/provenance"
+cp "$config/sources.lock" "$out/provenance/sources.lock"
+
+# Only build tools come from the official Trixie backports repository.
+printf '%s\n' 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://deb.debian.org/debian trixie-backports main' \
+  > /etc/apt/sources.list.d/native-build-backports.list
+apt-get -o Acquire::Retries=2 update
+apt-get install -y --no-install-recommends build-essential curl debian-keyring dpkg-dev fakeroot \
+  debhelper/trixie-backports dh-debputy/trixie-backports
+useradd --create-home pkgbuild
+
+while read -r sha url; do
+  filename=${url##*/}
+  package=${filename%%_*}
+  mkdir -p "$work/$package"
+  curl --fail --silent --show-error --location --retry 3 --max-time 120 "$url" -o "$work/$package/$filename"
+  printf '%s  %s\n' "$sha" "$work/$package/$filename" | sha256sum --check -
+done < "$config/sources.lock"
+
+for package in util-linux sqlite3 acl; do
+  source_package=("$work/$package/"*.dsc)
+  test "${#source_package[@]}" -eq 1
+  gpgv --keyring /usr/share/keyrings/debian-keyring.gpg \
+    --keyring /usr/share/keyrings/debian-maintainers.gpg "${source_package[0]}"
+  dpkg-source -x "${source_package[0]}" "$work/$package/source"
+done
+
+# The released SQLite core is built with its normal Tcl 8.6 build path.
+# Reuse that path for the unshipped Tcl binding instead of importing Tcl 9.1.
+sqlite_debian="$work/sqlite3/source/debian"
+grep -q 'tcl8.6-dev, tcl9.1-dev,' "$sqlite_debian/control"
+grep -qx 'TCLV_SECONDARY = 9.1' "$sqlite_debian/rules"
+sed -i 's/tcl8.6-dev, tcl9.1-dev,/tcl8.6-dev,/' "$sqlite_debian/control"
+sed -i 's/^TCLV_SECONDARY = 9.1$/TCLV_SECONDARY = $(TCLV_PRIMARY)/; s/for v in $(TCLV_PRIMARY) $(TCLV_SECONDARY)/for v in $(sort $(TCLV_PRIMARY) $(TCLV_SECONDARY))/' "$sqlite_debian/rules"
+
+apt-get build-dep -y --no-install-recommends "$work/util-linux/source" "$work/sqlite3/source" "$work/acl/source"
+dpkg-query -W -f='${binary:Package}\t${Version}\n' | sort > "$out/provenance/builder-packages.tsv"
+
+for package in util-linux sqlite3 acl; do
+  (
+    cd "$work/$package/source"
+    version=$(dpkg-parsechangelog --show-field Version)
+    {
+      printf '%s (%s~teamai13+1) trixie; urgency=medium\n\n' "$package" "$version"
+      printf '  * Rebuild the checksum-pinned Debian source for the Team AI Trixie runtime.\n\n'
+      printf ' -- Team AI Orchestrator <packages@teamai.invalid>  Sun, 13 Dec 2026 00:00:00 +0000\n\n'
+      cat debian/changelog
+    } > debian/changelog.native
+    mv debian/changelog.native debian/changelog
+    chown -R pkgbuild:pkgbuild "$work/$package"
+    runuser -u pkgbuild -- dpkg-buildpackage -B -us -uc -j2
+  )
+  cp "$work/$package/"*.buildinfo "$out/provenance/"
+done
+
+for deb in "$work"/*/*.deb; do
+  name=$(dpkg-deb --field "$deb" Package)
+  case "$name" in
+    bsdutils|libacl1|libblkid1|liblastlog2-2|libmount1|libsmartcols1|libsqlite3-0|libuuid1|login|util-linux)
+      cp "$deb" "$out/packages/"
+      dpkg-deb --show "$deb" >> "$out/provenance/runtime-packages.tsv"
+      ;;
+  esac
+done
+test "$(wc -l < "$out/provenance/runtime-packages.tsv")" -eq 10
+sort -o "$out/provenance/runtime-packages.tsv" "$out/provenance/runtime-packages.tsv"
+(cd "$out/packages" && sha256sum ./*.deb) > "$out/provenance/packages.sha256"

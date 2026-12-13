@@ -7,7 +7,26 @@ RUN apt-get update \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.5.10-1~deb13u1 \
     && rm -rf /var/lib/apt/lists/*
 
-FROM patched-os AS base
+FROM patched-os AS native-packages
+COPY security/trixie-native /native-build
+RUN bash /native-build/build-packages.sh /native-build
+
+FROM patched-os AS native-os
+RUN --mount=type=bind,from=native-packages,source=/out,target=/native,readonly \
+    set -eu; \
+    (cd /native/packages && sha256sum --check /native/provenance/packages.sha256); \
+    apt-get update; \
+    apt-get -s install --no-install-recommends /native/packages/*.deb > /tmp/native-install-plan; \
+    cat /tmp/native-install-plan; \
+    if grep -q '^Remv ' /tmp/native-install-plan; then exit 1; fi; \
+    apt-get install -y --no-install-recommends /native/packages/*.deb; \
+    apt-get check; \
+    mkdir -p /usr/share/teamai-native; \
+    cp /native/provenance/* /tmp/native-install-plan /usr/share/teamai-native/; \
+    rm /tmp/native-install-plan; \
+    rm -rf /var/lib/apt/lists/*
+
+FROM native-os AS base
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 COPY requirements.lock .
