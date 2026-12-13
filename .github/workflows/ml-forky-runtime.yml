@@ -44,10 +44,12 @@ jobs:
             -t "ml-experiment:$DISTRO" ml 2>&1 | tee "$REPORTS/runtime-build.log"
           docker build --platform linux/amd64 --progress plain --target test -f "$recipe" -t ml-experiment:test ml
           docker run --rm --network none --mount "type=bind,source=$PWD/docs/api/ml-inference.openapi.yaml,target=/contract.yaml,readonly" \
+            --mount "type=bind,source=$REPORTS,target=/evidence" \
             -e ML_OPENAPI_PATH=/contract.yaml ml-experiment:test python -m pytest --cov=app --cov=runtime \
             --cov=model_identity --cov=preprocessing --cov-report=term-missing --cov-fail-under=70 \
-            --junitxml=/tmp/pytest.xml | tee "$REPORTS/tests.txt"
+            --junitxml=/evidence/pytest.xml | tee "$REPORTS/tests.txt"
           docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 \
+            -e HF_HUB_OFFLINE=0 -e TRANSFORMERS_OFFLINE=0 \
             --mount "type=bind,source=$PWD/ml/local/nli-cache,target=/cache" \
             "ml-experiment:$DISTRO" python prefetch_nli.py
           chmod -R a+rX ml/local/nli-cache

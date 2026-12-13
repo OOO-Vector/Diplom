@@ -13,7 +13,7 @@ FROM forky-os AS base
 # the interpreter family from its last signed Forky snapshot. All other
 # packages come from current Forky. Signature verification stays enabled.
 RUN set -eu; \
-    printf '%s\n' 'deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://snapshot.debian.org/archive/debian/20261101T210000Z/ forky main' \
+    printf '%s\n' 'deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://snapshot.debian.org/archive/debian/20261030T120000Z/ forky main' \
         > /etc/apt/sources.list.d/forky-python-snapshot.list; \
     printf '%s\n' \
         'Package: python3.13 python3.13-minimal python3.13-venv libpython3.13-minimal libpython3.13-stdlib' \
