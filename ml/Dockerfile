@@ -36,6 +36,13 @@ RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-tor
     && chown -R 10001:10001 /cache \
     && python -m pip uninstall --yes pip \
     && rm -rf /usr/local/lib/python3.13/ensurepip/_bundled
+# Keep the essential Debian packages and their inventory. The service does not
+# inspect terminal descriptions or enter Linux namespaces.
+RUN set -eu; \
+    for tool in /usr/bin/infocmp /usr/bin/nsenter; do \
+        dpkg-divert --local --add --rename --divert "$tool.distrib" "$tool"; \
+        rm "$tool.distrib"; \
+    done
 ENV HF_HOME=/cache/huggingface HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
 USER 10001
 EXPOSE 8000

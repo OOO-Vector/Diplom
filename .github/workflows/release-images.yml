@@ -16,7 +16,8 @@ jobs:
     if: >-
       github.ref == 'refs/heads/develop' ||
       github.ref == 'refs/heads/main' ||
-      (github.ref == 'refs/heads/fix/security-hardening-final' && !inputs.publish)
+      ((github.ref == 'refs/heads/fix/security-hardening-final' ||
+        github.ref == 'refs/heads/fix/security-candidate-remediation') && !inputs.publish)
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:
@@ -71,6 +72,8 @@ jobs:
           for component in backend frontend postgres ml-inference; do
             archive="$reports/$component.tar"
             reference="$image/$component:$CANDIDATE_TAG"
+            bytes=$(docker image inspect --format '{{.Size}}' "$reference")
+            printf 'Image size (%s): %s bytes\n' "$component" "$bytes" | tee -a "$GITHUB_STEP_SUMMARY"
             docker save "$reference" -o "$archive"
             python3 deployment/check-release-scans.py "$reports" --record "$component" \
               --archive "$archive" --reference "$reference" --revision "$GITHUB_SHA"
