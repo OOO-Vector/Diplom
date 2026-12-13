@@ -54,7 +54,7 @@ done
 
 # BuildKit may block personality() without the Docker marker the upstream
 # setarch test checks. Keep the rest of the upstream suite enabled.
-if ! result=$(LC_ALL=C runuser -u pkgbuild -- setarch "$(uname -m)" /bin/true 2>&1) &&
+if ! result=$(LC_ALL=C runuser -u pkgbuild -- setarch "$(uname -m)" -R /bin/true 2>&1) &&
    [[ "$result" == *'Operation not permitted'* ]]; then
   test_options="$work/util-linux/source/tests/Makemodule.am"
   grep -qx 'TESTS_OPTIONS = --nonroot --show-diff' "$test_options"
