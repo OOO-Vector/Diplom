@@ -3,6 +3,7 @@
 from collections import Counter
 import json
 from pathlib import Path
+import struct
 import sys
 
 FOCUS = {
@@ -46,17 +47,38 @@ def scan_summary(directory):
     }
 
 
+def score_ulp_distance(before, after):
+    assert 0.0 <= before <= 1.0 and 0.0 <= after <= 1.0
+    before_bits = struct.unpack(">I", struct.pack(">f", before))[0]
+    after_bits = struct.unpack(">I", struct.pack(">f", after))[0]
+    return abs(before_bits - after_bits)
+
+
 def compare(baseline, candidate):
-    keys = ("readiness", "artifactHashes", "dependencies", "predictions", "health", "routeContract",
-            "predictionFields", "rejectedInputs")
+    keys = ("readiness", "artifactHashes", "dependencies", "health", "routeContract",
+            "predictionFields", "rejectedInputs", "process", "mounts", "servingProcessMaps", "python")
     equality = {key: baseline[key] == candidate[key] for key in keys}
-    report = {"exactEquality": equality, "python": {"baseline": baseline["python"], "candidate": candidate["python"]},
-              "predictions": {name: {"baseline": prediction["score"], "candidate": candidate["predictions"][name]["score"],
-                                     "baselineClass": prediction["predictedClass"],
-                                     "candidateClass": candidate["predictions"][name]["predictedClass"]}
-                              for name, prediction in baseline["predictions"].items()}}
+    before_predictions, after_predictions = baseline["predictions"], candidate["predictions"]
+    equality["predictionCases"] = before_predictions.keys() == after_predictions.keys()
+    predictions = {}
+    for name in sorted(before_predictions.keys() & after_predictions.keys()):
+        before, after = dict(before_predictions[name]), dict(after_predictions[name])
+        before_score, after_score = before.pop("score"), after.pop("score")
+        predictions[name] = {
+            "baselineScore": before_score, "candidateScore": after_score,
+            "absoluteScoreDelta": abs(before_score - after_score),
+            "scoreULPDistance": score_ulp_distance(before_score, after_score),
+            "exactNonScoreFields": before == after,
+        }
+    extra_privileged = sorted(name for name, mode in candidate["suidOrSgid"].items()
+                              if baseline["suidOrSgid"].get(name) != mode)
+    report = {"exactEquality": equality, "maxScoreULP": 1,
+              "newOrChangedPrivilegedExecutables": extra_privileged, "predictions": predictions}
     print(json.dumps(report, indent=2, sort_keys=True))
-    return 0 if all(equality.values()) else 1
+    passed = all(equality.values()) and not extra_privileged and all(
+        result["exactNonScoreFields"] and result["scoreULPDistance"] <= 1 for result in predictions.values()
+    )
+    return 0 if passed else 1
 
 
 if __name__ == "__main__":
