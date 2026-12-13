@@ -14,15 +14,32 @@ cp "$config/sources.lock" "$out/provenance/sources.lock"
 printf '%s\n' 'deb [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] http://deb.debian.org/debian trixie-backports main' \
   > /etc/apt/sources.list.d/native-build-backports.list
 apt-get -o Acquire::Retries=2 update
-apt-get install -y --no-install-recommends build-essential curl debian-keyring dpkg-dev fakeroot gpgv
+apt-get install -y --no-install-recommends build-essential curl dpkg-dev fakeroot
 apt-get -t trixie-backports install -y --no-install-recommends \
   debhelper=14.5~bpo13+1 dh-debputy=0.1.93~bpo13+1
 useradd --create-home pkgbuild
+
+# Verify the pinned sources against Debian's signed archive index. This entry
+# only exposes source metadata, so APT cannot install any sid binary packages.
+source_list=/etc/apt/sources.list.d/native-source-verification.list
+printf '%s\n' 'deb-src [signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://deb.debian.org/debian sid main' > "$source_list"
+apt-get -o Acquire::Retries=2 update
+for package in util-linux sqlite3 acl; do
+  apt-cache showsrc --only-source "$package" > "$out/provenance/$package.Sources"
+done
+rm "$source_list"
 
 while read -r sha url; do
   filename=${url##*/}
   package=${filename%%_*}
   mkdir -p "$work/$package"
+  awk -v sha="$sha" -v filename="$filename" '
+    $1 == sha && $3 == filename { found = 1 }
+    END { exit !found }
+  ' "$out/provenance/$package.Sources" || {
+    printf 'Pinned source is missing from the signed Debian archive index: %s\n' "$filename" >&2
+    exit 1
+  }
   curl --fail --silent --show-error --location --retry 3 --max-time 120 "$url" -o "$work/$package/$filename"
   printf '%s  %s\n' "$sha" "$work/$package/$filename" | sha256sum --check -
 done < "$config/sources.lock"
@@ -30,8 +47,6 @@ done < "$config/sources.lock"
 for package in util-linux sqlite3 acl; do
   source_package=("$work/$package/"*.dsc)
   test "${#source_package[@]}" -eq 1
-  gpgv --keyring /usr/share/keyrings/debian-keyring.gpg \
-    --keyring /usr/share/keyrings/debian-maintainers.gpg "${source_package[0]}"
   dpkg-source -x "${source_package[0]}" "$work/$package/source"
 done
 
