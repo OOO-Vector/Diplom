@@ -57,7 +57,7 @@ done
 if ! result=$(LC_ALL=C runuser -u pkgbuild -- setarch "$(uname -m)" -R /bin/true 2>&1) &&
    [[ "$result" == *'Operation not permitted'* ]]; then
   test_options="$work/util-linux/source/tests/Makemodule.am"
-  grep -qx 'TESTS_OPTIONS = --nonroot --show-diff' "$test_options"
+  grep -qx 'TESTS_OPTIONS = --nonroot --show-diff --verbose --parallel=1' "$test_options"
   sed -i '/^TESTS_OPTIONS = /s|$| --exclude=setarch/setarch|' "$test_options"
   printf '%s\n' 'util-linux: setarch/setarch excluded because the build sandbox denies personality()' \
     | tee "$out/provenance/test-environment-limitations.txt"
