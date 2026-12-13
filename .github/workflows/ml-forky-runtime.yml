@@ -1,0 +1,122 @@
+name: ML Forky runtime experiment
+
+on:
+  push:
+    branches: [experiment/ml-forky-runtime]
+    paths: ['ml/Dockerfile.forky-trial', 'ml/experiments/forky-trial/**', '.github/workflows/ml-forky-runtime.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [trixie, forky]
+    env:
+      DISTRO: ${{ matrix.distro }}
+      REPORTS: ${{ runner.temp }}/ml-experiment
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ml/local/nli-cache
+          key: nli-fa2804872c3b4bd748f38c0185cc85775361e735-linux-amd64
+      - name: Build and verify the full runtime
+        id: build
+        run: |
+          set -euo pipefail
+          mkdir -p "$REPORTS" ml/local/nli-cache
+          recipe=ml/Dockerfile
+          if [[ "$DISTRO" == forky ]]; then
+            recipe=ml/Dockerfile.forky-trial
+            docker build --platform linux/amd64 --progress plain --target forky-os -f "$recipe" \
+              -t ml-experiment:forky-os ml 2>&1 | tee "$REPORTS/forky-os-build.log"
+            docker run --rm --network none ml-experiment:forky-os dpkg-query -W \
+              -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\t${db:Status-Status}\n' \
+              > "$REPORTS/forky-os-packages.tsv"
+          fi
+          docker build --platform linux/amd64 --progress plain --target runtime -f "$recipe" \
+            -t "ml-experiment:$DISTRO" ml 2>&1 | tee "$REPORTS/runtime-build.log"
+          docker build --platform linux/amd64 --progress plain --target test -f "$recipe" -t ml-experiment:test ml
+          docker run --rm --network none --mount "type=bind,source=$PWD/docs/api/ml-inference.openapi.yaml,target=/contract.yaml,readonly" \
+            -e ML_OPENAPI_PATH=/contract.yaml ml-experiment:test python -m pytest --cov=app --cov=runtime \
+            --cov=model_identity --cov=preprocessing --cov-report=term-missing --cov-fail-under=70 \
+            --junitxml=/tmp/pytest.xml | tee "$REPORTS/tests.txt"
+          docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 \
+            --mount "type=bind,source=$PWD/ml/local/nli-cache,target=/cache" \
+            "ml-experiment:$DISTRO" python prefetch_nli.py
+          chmod -R a+rX ml/local/nli-cache
+          cid=$(docker run -d --network none --user 10001 --read-only --cap-drop ALL \
+            --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+            --mount "type=bind,source=$PWD/ml/model,target=/app/model,readonly" \
+            --mount "type=bind,source=$PWD/ml/local/nli-cache,target=/cache/huggingface,readonly" \
+            "ml-experiment:$DISTRO")
+          trap 'docker logs "$cid" > "$REPORTS/runtime.log" 2>&1; docker rm -f "$cid" > /dev/null' EXIT
+          docker inspect --format 'network={{.HostConfig.NetworkMode}} rootfs_readonly={{.HostConfig.ReadonlyRootfs}} dropped={{.HostConfig.CapDrop}} options={{.HostConfig.SecurityOpt}}' \
+            "$cid" | tee "$REPORTS/container-controls.txt"
+          docker exec -i "$cid" python - < ml/experiments/forky-trial/probe.py | tee "$REPORTS/runtime.json"
+      - name: Scan the complete built runtime and record its inventory
+        if: always()
+        run: |
+          set -euo pipefail
+          image="ml-experiment:$DISTRO"
+          if ! docker image inspect "$image" >/dev/null 2>&1; then
+            echo 'The full runtime was unavailable. No runtime scan was performed.'
+            exit 0
+          fi
+          mkdir -p "$REPORTS" "$RUNNER_TEMP/trivy-cache"
+          docker image inspect --format '{"configDigest":{{json .Id}},"sizeBytes":{{.Size}},"rootFSDiffIds":{{json .RootFS.Layers}}}' \
+            "$image" | tee "$REPORTS/image.json"
+          docker run --rm --network none --entrypoint dpkg-query "$image" -W \
+            -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Version}\t${db:Status-Status}\n' \
+            > "$REPORTS/os-packages.tsv"
+          docker save -o "$REPORTS/runtime.tar" "$image"
+          trap 'rm -f "$REPORTS/runtime.tar"' EXIT
+          (cd "$REPORTS" && sha256sum runtime.tar > archive.sha256)
+          scanner=(docker run --rm -v "$REPORTS:/scan" -v "$RUNNER_TEMP/trivy-cache:/cache" aquasec/trivy:0.74.0 --cache-dir /cache)
+          "${scanner[@]}" image --input /scan/runtime.tar --list-all-pkgs --scanners vuln --timeout 10m \
+            --format json --output /scan/trivy.json 2>&1 | tee "$REPORTS/trivy.log"
+          "${scanner[@]}" image --input /scan/runtime.tar --format cyclonedx --timeout 10m \
+            --output /scan/sbom.cdx.json
+          "${scanner[@]}" version --format json > "$REPORTS/trivy-version.json"
+          python ml/experiments/forky-trial/compare.py "$REPORTS" | tee "$REPORTS/security-summary.json"
+      - name: Retain experimental evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-${{ matrix.distro }}-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: ${{ env.REPORTS }}/
+          if-no-files-found: error
+          retention-days: 45
+
+  parity:
+    needs: [measure]
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ml-*-${{ github.sha }}-attempt-*
+          path: evidence
+      - name: Compare exact model and prediction responses
+        run: |
+          set -euo pipefail
+          trixie=$(find evidence -name runtime.json -path 'evidence/ml-trixie-*' | sort -V | tail -1)
+          forky=$(find evidence -name runtime.json -path 'evidence/ml-forky-*' | sort -V | tail -1)
+          if [[ -z "$trixie" || -z "$forky" ]]; then
+            echo 'Parity unavailable. One or both runtimes did not complete the offline HTTP probe.'
+            exit 1
+          fi
+          python ml/experiments/forky-trial/compare.py --parity "$trixie" "$forky" | tee parity.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ml-parity-${{ github.sha }}-attempt-${{ github.run_attempt }}
+          path: parity.json
+          if-no-files-found: ignore
+          retention-days: 45

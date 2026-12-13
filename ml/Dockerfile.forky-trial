@@ -1,0 +1,66 @@
+# Experimental Linux amd64 image. Keep the release Dockerfile independent.
+FROM debian:forky-slim@sha256:532db59ad86eca09993d85f10a77e61c835597f45abaa9167d31ae2be0b83079 AS forky-os
+RUN set -eu; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends ca-certificates libgomp1 libstdc++6 util-linux libsqlite3-0 libacl1; \
+    dpkg --compare-versions "$(dpkg-query -W -f='${Version}' util-linux)" ge 2.42.4; \
+    dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libsqlite3-0)" ge 3.54.1; \
+    dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libacl1)" ge 2.4.0; \
+    rm -rf /var/lib/apt/lists/*
+
+FROM forky-os AS base
+# Forky removed Python 3.13 before the SQLite update migrated. Select only
+# the interpreter family from its last signed Forky snapshot. All other
+# packages come from current Forky. Signature verification stays enabled.
+RUN set -eu; \
+    printf '%s\n' 'deb [check-valid-until=no signed-by=/usr/share/keyrings/debian-archive-keyring.gpg] https://snapshot.debian.org/archive/debian/20261101T210000Z/ forky main' \
+        > /etc/apt/sources.list.d/forky-python-snapshot.list; \
+    printf '%s\n' \
+        'Package: python3.13 python3.13-minimal python3.13-venv libpython3.13-minimal libpython3.13-stdlib' \
+        'Pin: version 3.13.15-1' 'Pin-Priority: 501' '' \
+        'Package: *' 'Pin: origin snapshot.debian.org' 'Pin-Priority: -1' \
+        > /etc/apt/preferences.d/forky-python-snapshot; \
+    apt-get -o Acquire::https::Timeout=60 -o Acquire::Retries=2 update; \
+    apt-get -s install --no-install-recommends python3.13=3.13.15-1 python3.13-venv=3.13.15-1; \
+    apt-get -o Acquire::https::Timeout=60 -o Acquire::Retries=2 install -y --no-install-recommends \
+        python3.13=3.13.15-1 python3.13-venv=3.13.15-1; \
+    rm /etc/apt/sources.list.d/forky-python-snapshot.list /etc/apt/preferences.d/forky-python-snapshot; \
+    rm -rf /var/lib/apt/lists/*; \
+    python3.13 -m venv /opt/venv
+WORKDIR /app
+ENV PATH=/opt/venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
+COPY requirements.lock .
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements.lock && python -m pip check
+COPY model/model.onnx model/model_config.json ./model/
+COPY preprocessing ./preprocessing/
+COPY artifact-manifest.json app.py runtime.py model_identity.py prefetch_nli.py import_frozen.py ./
+COPY contracts ./contracts/
+
+FROM base AS test
+COPY requirements-test.lock .
+RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-test.lock && python -m pip check
+COPY tests ./tests/
+CMD ["python", "-m", "pytest", "--cov=app", "--cov=runtime", "--cov=model_identity", "--cov=preprocessing", "--cov-report=term-missing", "--cov-fail-under=70"]
+
+FROM base AS runtime
+COPY requirements-torch.lock .
+RUN set -eu; \
+    python -m pip install --no-cache-dir --only-binary=:all: -r requirements-torch.lock; \
+    python -m pip install --no-cache-dir --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.14.1+cpu; \
+    python -m pip check; \
+    useradd --uid 10001 --create-home mluser; \
+    mkdir -p /cache/huggingface; \
+    chown 10001:10001 /cache /cache/huggingface; \
+    python -m pip uninstall --yes pip; \
+    dpkg --purge python3.13-venv; \
+    if dpkg --no-act --purge mount; then dpkg --purge mount; fi; \
+    for tool in /usr/bin/infocmp /usr/bin/nsenter; do \
+        if [ -e "$tool" ]; then \
+            dpkg-divert --local --add --rename --divert "$tool.distrib" "$tool"; \
+            rm "$tool.distrib"; \
+        fi; \
+    done
+ENV HF_HOME=/cache/huggingface HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+USER 10001
+EXPOSE 8000
+CMD ["python", "-m", "uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--limit-concurrency", "16"]
