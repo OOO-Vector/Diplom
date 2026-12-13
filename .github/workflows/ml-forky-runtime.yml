@@ -18,9 +18,10 @@ jobs:
         distro: [trixie, forky]
     env:
       DISTRO: ${{ matrix.distro }}
-      REPORTS: ${{ runner.temp }}/ml-experiment
     steps:
       - uses: actions/checkout@v4
+      - name: Set evidence directory
+        run: echo "REPORTS=$RUNNER_TEMP/ml-experiment" >> "$GITHUB_ENV"
       - uses: actions/cache@v4
         with:
           path: ml/local/nli-cache
