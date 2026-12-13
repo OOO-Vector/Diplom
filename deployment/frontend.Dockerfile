@@ -26,14 +26,17 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
         golang.org/x/net@v0.62.0; \
     go mod verify; \
     mkdir /out; \
-    go build -mod=readonly -trimpath -o /out/caddy "$module/cmd/caddy"; \
-    /out/caddy version; \
-    sha256sum go.mod go.sum; \
+    go build -mod=readonly -trimpath -ldflags "-X $module.CustomVersion=$version" -o /out/caddy "$module/cmd/caddy"; \
+    test "$(/out/caddy version)" = "$version"; \
+    printf '%s\n' \
+        '1dff29a640957304d9cbcd90eaf2d67d5af4718b3b65eba53147333c21864431  go.mod' \
+        '2caeb5986e3df264ac33ea20a85bfcee2cdf76d5959b2663f0b3b3827d0ac7c3  go.sum' \
+        | sha256sum -c -; \
     go list -m all; \
     go version -m /out/caddy > /tmp/caddy-buildinfo; \
     cat /tmp/caddy-buildinfo; \
     awk -v module="$module" -v version="$version" '\
-        $1 == "dep" && $2 == module && $3 == version { caddy = 1 } \
+        $1 == "mod" && $2 == module && $3 == version { caddy = 1 } \
         $1 == "dep" && $2 == "github.com/go-jose/go-jose/v3" { jose3 = 1 } \
         $1 == "dep" && $2 == "github.com/go-jose/go-jose/v4" && $3 == "v4.1.9" { jose4 = 1 } \
         $1 == "dep" && $2 == "github.com/klauspost/compress" && $3 == "v1.20.3" { compress = 1 } \
@@ -41,7 +44,11 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
         $1 == "dep" && $2 == "go.step.sm/crypto" && $3 == "v0.92.0" { crypto = 1 } \
         $1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.62.0" { xnet = 1 } \
         $1 == "=>" { replaced = 1 } \
-        END { exit !(caddy && !jose3 && jose4 && compress && certificates && crypto && xnet && !replaced) }' /tmp/caddy-buildinfo
+        END { \
+            if (caddy && !jose3 && jose4 && compress && certificates && crypto && xnet && !replaced) exit 0; \
+            print "Caddy binary dependency check failed" > "/dev/stderr"; \
+            exit 1; \
+        }' /tmp/caddy-buildinfo
 
 FROM caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
 RUN apk upgrade --no-cache busybox busybox-binsh ssl_client libcrypto3 libssl3
