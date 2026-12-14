@@ -46,6 +46,8 @@ def runtime_artifacts(root):
     for prefix in ("usr", "etc", "run/systemd", "var/lib/systemd", "app", "opt", "bin", "sbin", "lib"):
         for directory, subdirs, files in os.walk(root / prefix, followlinks=False):
             subdirs[:] = [name for name in subdirs if name not in {"doc", "man", "info", "locale", "__pycache__"}]
+            if Path(directory) == root / "usr/share":
+                subdirs[:] = [name for name in subdirs if name != "bash-completion"]
             for name in (*subdirs, *files):
                 path = Path(directory) / name
                 if forbidden_name(path):

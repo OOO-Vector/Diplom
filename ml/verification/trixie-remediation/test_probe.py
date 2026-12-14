@@ -35,7 +35,8 @@ class RuntimeArtifactTests(unittest.TestCase):
         with TemporaryDirectory() as work:
             root = Path(work)
             for name in ("usr/share/doc/ncurses/infocmp", "usr/share/man/man1/infocmp.1.gz",
-                         "usr/bin/infocmp-helper", "usr/share/perl/Other/Tar.pm"):
+                         "usr/share/bash-completion/completions/nsenter", "usr/bin/infocmp-helper",
+                         "usr/share/perl/Other/Tar.pm"):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
