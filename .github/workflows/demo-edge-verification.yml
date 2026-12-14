@@ -1,0 +1,153 @@
+name: Demo edge compatibility and scan
+
+on:
+  push:
+    branches: [verify/demo-edge-update]
+    paths: ['.github/workflows/demo-edge-verification.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  edge:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      APP_SHA: 3c8d5af7754767e0e587d88c5e19efd17500f5d4
+      BACKEND_FIXTURE: ghcr.io/ooo-vector/diplom/backend@sha256:af253b04ca22b5198e51c23f741136f23103c2a3409340a50674297c9f8b8618
+      POSTGRES_RELEASE_IMAGE: ghcr.io/ooo-vector/diplom/postgres@sha256:c841fd87cbebe4065e8eebb849eecfab5aa8dd702c312c672c18b1a4e0543281
+      ML_FIXTURE: ghcr.io/ooo-vector/diplom/ml-inference@sha256:bcd359ef6d6e9f6df2f0bfdd7c8e7b62438d1ecdc13dbc0a8fba95ff8bea879a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3c8d5af7754767e0e587d88c5e19efd17500f5d4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: docker/setup-buildx-action@v3
+      - name: Verify the selected frontend revision
+        working-directory: frontend
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$APP_SHA"
+          npm ci
+          npm run lint
+          npm run test:coverage
+          VITE_AUTH_MODE=production npm run build
+          npx playwright install --with-deps chromium
+      - name: Build only the frontend and Caddy image
+        run: |
+          set -euo pipefail
+          git archive "$APP_SHA" frontend | tar -xf - -C "$RUNNER_TEMP"
+          cp deployment/Caddyfile "$RUNNER_TEMP/frontend/"
+          edge="ghcr.io/ooo-vector/diplom/candidates/frontend:candidate-$APP_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker buildx build --load --provenance=false --platform linux/amd64 \
+            --label "org.opencontainers.image.revision=$APP_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label 'io.teamai.release.status=candidate' \
+            --label 'io.teamai.release.scope=demo-edge-only' \
+            --tag "$edge" -f deployment/frontend.Dockerfile "$RUNNER_TEMP/frontend"
+          docker tag "$edge" teamai/edge:verify
+          echo "EDGE_IMAGE=$edge" >> "$GITHUB_ENV"
+      - name: Scan the exact edge archive with a fresh Trivy database
+        run: |
+          set -euo pipefail
+          reports="$RUNNER_TEMP/demo-edge"
+          mkdir -p "$reports" "$RUNNER_TEMP/demo-edge-trivy"
+          docker save "$EDGE_IMAGE" -o "$RUNNER_TEMP/edge.tar"
+          python deployment/check-release-scans.py "$reports" --record frontend \
+            --archive "$RUNNER_TEMP/edge.tar" --reference "$EDGE_IMAGE" --revision "$APP_SHA"
+          trivy=(docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$reports:/scan" -v "$RUNNER_TEMP/edge.tar:/archive/edge.tar:ro" \
+            -v "$RUNNER_TEMP/demo-edge-trivy:/cache" aquasec/trivy:0.74.0 --cache-dir /cache)
+          "${trivy[@]}" image --input /archive/edge.tar --scanners vuln --list-all-pkgs \
+            --timeout 10m --format json --output /scan/frontend.json
+          "${trivy[@]}" version --format json > "$reports/trivy-version.json"
+          python - "$reports" <<'PY' | tee "$GITHUB_STEP_SUMMARY"
+          import json, sys
+          from datetime import datetime
+          from pathlib import Path
+          root = Path(sys.argv[1])
+          report = json.loads((root / 'frontend.json').read_text())
+          image = json.loads((root / 'frontend.image.json').read_text())
+          scanner = json.loads((root / 'trivy-version.json').read_text())
+          meta = report['Metadata']
+          assert scanner['Version'] == '0.74.0'
+          assert report['SchemaVersion'] == 2 and report['ArtifactType'] == 'container_image'
+          assert meta['ImageID'] == image['config_digest'] and meta['DiffIDs'] == image['diff_ids']
+          assert meta['OS']['Family'] and not meta['OS'].get('EOSL')
+          db = scanner['VulnerabilityDB']
+          assert datetime.fromisoformat(db['UpdatedAt']) <= datetime.fromisoformat(report['CreatedAt']) <= datetime.fromisoformat(db['NextUpdate'])
+          targets = report['Results']
+          assert any(target.get('Class') == 'os-pkgs' for target in targets)
+          assert all(target['Packages'] for target in targets)
+          counts = dict.fromkeys(('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN'), 0)
+          for target in targets:
+              for finding in target.get('Vulnerabilities') or []:
+                  counts[finding['Severity']] += 1
+          evidence = {'counts': counts, 'configDigest': image['config_digest'], 'database': db,
+                      'deployment_authorized': False, 'scope': 'frontend-and-caddy-only'}
+          (root / 'edge-scan-summary.json').write_text(json.dumps(evidence, indent=2) + '\n')
+          print(json.dumps(evidence, indent=2))
+          raise SystemExit(1 if counts['CRITICAL'] or counts['HIGH'] else 0)
+          PY
+      - name: Verify an isolated stack using historical immutable dependencies
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$BACKEND_FIXTURE"
+          docker pull "$POSTGRES_RELEASE_IMAGE"
+          docker pull "$ML_FIXTURE"
+          docker logout ghcr.io
+          docker tag "$BACKEND_FIXTURE" teamai/backend:verify
+          docker tag "$ML_FIXTURE" team-ai-ml:exp15
+          mkdir -p ml/local/nli-cache
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e HF_HOME=/cache -e HF_HUB_OFFLINE=0 -e TRANSFORMERS_OFFLINE=0 -e HF_HUB_DISABLE_XET=1 \
+            -v "$PWD/ml/local/nli-cache:/cache" "$ML_FIXTURE" python prefetch_nli.py
+          chmod -R a+rX ml/local/nli-cache
+          printf '%s\n' "$BACKEND_FIXTURE" "$POSTGRES_RELEASE_IMAGE" "$ML_FIXTURE" > "$RUNNER_TEMP/demo-edge/fixtures.txt"
+          TEAMAI_BROWSER_SMOKE=true bash deployment/verify.sh "$RUNNER_TEMP/demo-edge/compose"
+      - name: Retain scan and compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-edge-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/demo-edge
+            frontend/coverage/coverage-summary.json
+            frontend/test-results/playwright/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish only the verified edge as a staging candidate
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          staging="${EDGE_IMAGE%:*}:demo-edge-$APP_SHA-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          docker tag "$EDGE_IMAGE" "$staging"
+          docker push "$staging"
+          digest=$(docker buildx imagetools inspect "$staging" --format '{{.Manifest.Digest}}')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          immutable="${staging%:*}@$digest"
+          remote_config=$(docker buildx imagetools inspect --raw "$immutable" | jq -er '.config.digest')
+          scanned_config=$(jq -er '.config_digest' "$RUNNER_TEMP/demo-edge/frontend.image.json")
+          test "$remote_config" = "$scanned_config"
+          jq -n --arg ref "$immutable" --arg config "$scanned_config" --arg source "$APP_SHA" \
+            '{ref:$ref,configDigest:$config,sourceRevision:$source,scope:"frontend-and-caddy-only",deployment_authorized:false}' \
+            | tee "$RUNNER_TEMP/demo-edge-publication.json" "$GITHUB_STEP_SUMMARY"
+      - name: Retain verified registry identity
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-edge-publication-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/demo-edge-publication.json
+          if-no-files-found: error
+          retention-days: 30
