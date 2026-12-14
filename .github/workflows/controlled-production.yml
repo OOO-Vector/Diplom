@@ -221,15 +221,18 @@ jobs:
         env:
           MANIFEST_HASH: ${{ needs.seal.outputs.hash }}
           GCP_PROJECT: ${{ vars.TEAMAI_CD_GCP_PROJECT }}
+          GCP_ZONE: ${{ vars.TEAMAI_CD_GCP_ZONE }}
           GCP_SSH_HOST_KEYS: ${{ vars.TEAMAI_CD_SSH_HOST_KEYS }}
         run: |
           set -euo pipefail
           [[ "$MANIFEST_HASH" =~ ^sha256:[0-9a-f]{64}$ && "$GCP_PROJECT" =~ ^[a-z][a-z0-9-]+$ ]]
+          [[ "$GCP_ZONE" =~ ^[a-z]+-[a-z]+[0-9]+-[a-z]$ ]]
           [[ "$GCP_SSH_HOST_KEYS" =~ ^compute\.[0-9]+[[:blank:]]+ssh-ed25519[[:blank:]]+[A-Za-z0-9+/=]+$ ]]
           printf '%s\n' "$GCP_SSH_HOST_KEYS" > "$RUNNER_TEMP/teamai-known-hosts"
-          gcloud compute ssh teamai-production --project="$GCP_PROJECT" --zone=europe-west3-a \
-            --tunnel-through-iap --strict-host-key-checking=yes --quiet \
+          gcloud compute ssh teamai-production --project="$GCP_PROJECT" --zone="$GCP_ZONE" \
+            --tunnel-through-iap --ssh-key-expire-after=15m --strict-host-key-checking=yes --quiet \
             --ssh-flag="-oUserKnownHostsFile=$RUNNER_TEMP/teamai-known-hosts" --ssh-flag=-oUpdateHostKeys=no \
+            --ssh-flag=-oGlobalKnownHostsFile=/dev/null --ssh-flag=-oForwardAgent=no \
             --command="sudo -n /usr/local/sbin/teamai-controlled-rollout --apply $MANIFEST_HASH" \
             < sealed/release-manifest.json > deployed.json
           jq -e --slurpfile plan sealed/release-manifest.json \
