@@ -1,0 +1,68 @@
+name: Demo edge compatibility with adae4fd images
+
+on:
+  push:
+    branches: [verify/demo-edge-update]
+    paths: ['.github/workflows/demo-edge-adae-compatibility.yml']
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  isolated-compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      EDGE_FIXTURE: ghcr.io/ooo-vector/diplom/candidates/frontend@sha256:2f86586dfda52c74d26418668ca2696b6470ba1d4cfd6f58fa3a26199b5204b7
+      BACKEND_FIXTURE: ghcr.io/ooo-vector/diplom/candidates/backend@sha256:7eaa65c828ee7cb4fe30663d96eefbf7a31b898ae1fdd5580bad78b7e9da78a8
+      POSTGRES_RELEASE_IMAGE: ghcr.io/ooo-vector/diplom/candidates/postgres@sha256:c41dda2f42b51ee0d2749982454871b1ebf6ee578d59a23812fe4a1c09538df1
+      ML_FIXTURE: ghcr.io/ooo-vector/diplom/candidates/ml-inference@sha256:c48fb14ae59a046f650d8efcbe5e2c0e58c1902d113c508917461657e9ce7c5d
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3c8d5af7754767e0e587d88c5e19efd17500f5d4
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Chromium and browser test dependencies
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Pull and check the exact staged edge and published adae4fd images
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          mkdir -p "$RUNNER_TEMP/adae-compatibility"
+          for image in "$EDGE_FIXTURE" "$BACKEND_FIXTURE" "$POSTGRES_RELEASE_IMAGE" "$ML_FIXTURE"; do
+            docker pull "$image"
+            docker image inspect --format '{{.Id}} {{index .Config.Labels "org.opencontainers.image.revision"}} {{json .RepoDigests}}' "$image"
+          done | tee "$RUNNER_TEMP/adae-compatibility/image-identities.txt"
+          test "$(docker image inspect --format '{{.Id}}' "$EDGE_FIXTURE")" = sha256:79fbbd51e0c26d7b6146ba8e5a69a611a1771bf76bf829a7d090a293e93b64ee
+          docker tag "$EDGE_FIXTURE" teamai/edge:verify
+          docker tag "$BACKEND_FIXTURE" teamai/backend:verify
+          docker tag "$ML_FIXTURE" team-ai-ml:exp15
+      - name: Verify the isolated production Compose configuration
+        run: |
+          set -euo pipefail
+          mkdir -p ml/local/nli-cache
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -e HF_HOME=/cache -e HF_HUB_OFFLINE=0 -e TRANSFORMERS_OFFLINE=0 -e HF_HUB_DISABLE_XET=1 \
+            -v "$PWD/ml/local/nli-cache:/cache" "$ML_FIXTURE" python prefetch_nli.py
+          chmod -R a+rX ml/local/nli-cache
+          TEAMAI_BROWSER_SMOKE=true bash deployment/verify.sh "$RUNNER_TEMP/adae-compatibility"
+      - name: Retain isolated compatibility evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: adae-edge-compatibility-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/adae-compatibility
+            frontend/test-results/playwright/
+          if-no-files-found: error
+          retention-days: 30
