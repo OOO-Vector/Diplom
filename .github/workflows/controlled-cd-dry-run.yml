@@ -1,0 +1,74 @@
+name: Controlled CD approval dry run
+
+on:
+  push:
+    branches: [feat/controlled-cd]
+    paths: ['deployment/**', '.github/workflows/**']
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      sha256: ${{ steps.fixture.outputs.sha256 }}
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s deployment -p 'test_*.py' -v
+      - id: fixture
+        env:
+          PYTHONPATH: deployment
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          import controlled_release
+          from test_controlled_release import fixture_plan
+          with TemporaryDirectory() as work:
+              fixture = fixture_plan(Path(work), dry_run=True)
+          controlled_release.write('release-manifest.json', fixture)
+          Path('RELEASE_REPORT.md').write_text(controlled_release.release_report(fixture), encoding='utf-8')
+          PY
+          hash="sha256:$(sha256sum release-manifest.json | cut -d' ' -f1)"
+          printf 'sha256=%s\n' "$hash" >> "$GITHUB_OUTPUT"
+          printf 'Approval rehearsal fixture `%s`. It cannot deploy.\n' "$hash" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: controlled-cd-rehearsal-${{ github.run_attempt }}
+          path: |
+            release-manifest.json
+            RELEASE_REPORT.md
+          if-no-files-found: error
+  review-fixture:
+    name: Confirm reviewed fixture ${{ needs.fixture.outputs.sha256 }}
+    needs: fixture
+    environment: cd-approval-rehearsal
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - name: Record actual owner approval without a deployment credential or command
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FIXTURE_HASH: ${{ needs.fixture.outputs.sha256 }}
+          ARTIFACT_ID: ${{ needs.fixture.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > rehearsal.zip
+          unzip -p rehearsal.zip release-manifest.json > release-manifest.json
+          test "sha256:$(sha256sum release-manifest.json | cut -d' ' -f1)" = "$FIXTURE_HASH"
+          jq -e '.dry_run == true and .deployment_authorized == false' release-manifest.json >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" |
+            jq -e '[.[] | select(any(.environments[]; .name == "cd-approval-rehearsal"))] |
+              length > 0 and all(.[]; .state != "rejected") and
+              .[-1].state == "approved" and .[-1].user.login == "cherrySunset"' >/dev/null
+          printf 'Owner approval verified for fixture %s. No deployment command ran.\n' "$FIXTURE_HASH"

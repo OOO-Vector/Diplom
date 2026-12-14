@@ -1,0 +1,245 @@
+name: Controlled production rollout
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        description: Successful controlled candidate workflow run ID
+        required: true
+        type: string
+      baseline_run:
+        description: Previous successful controlled rollout or verified candidate baseline run ID
+        required: true
+        type: string
+      components:
+        description: Comma-separated component names (e.g. frontend)
+        required: true
+        type: string
+        default: frontend
+      mode:
+        description: Dry run or request protected production approval
+        type: choice
+        options: [dry-run, deploy]
+        default: dry-run
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controlled-production
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    if: github.ref == 'refs/heads/main' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+      attestations: read
+    outputs:
+      images: ${{ steps.plan.outputs.images }}
+      source: ${{ steps.plan.outputs.source }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          BASELINE_RUN: ${{ inputs.baseline_run }}
+          COMPONENTS: ${{ inputs.components }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          fetch_manifest() {
+            local id=$1 destination=$2 kind=$3 metadata path attempt name document signer_ref source artifact
+            [[ "$id" =~ ^[1-9][0-9]{0,15}$ ]]
+            metadata=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id")
+            jq -e --arg repo "$GITHUB_REPOSITORY" '.conclusion == "success" and .head_repository.full_name == $repo' <<< "$metadata" >/dev/null
+            path=$(jq -er '.path | split("@")[0]' <<< "$metadata")
+            attempt=$(jq -er '.run_attempt' <<< "$metadata")
+            source=$(jq -er '.head_sha' <<< "$metadata")
+            case "$path:$kind" in
+              .github/workflows/controlled-candidates.yml:*)
+                jq -e '.head_branch == "develop" and (.event == "push" or .event == "workflow_dispatch")' <<< "$metadata" >/dev/null
+                name="controlled-candidate-$id-$attempt"
+                document=release-candidate.json
+                signer_ref=refs/heads/develop
+                ;;
+              .github/workflows/controlled-production.yml:baseline)
+                jq -e '.head_branch == "main" and .event == "workflow_dispatch" and .run_attempt == 1' <<< "$metadata" >/dev/null
+                name="controlled-deployed-$id-$attempt"
+                document=deployed.json
+                signer_ref=refs/heads/main
+                ;;
+              *) printf 'Untrusted release origin\n' >&2; return 1 ;;
+            esac
+            artifact=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?per_page=100" \
+              --jq ".artifacts | map(select(.name == \"$name\" and .expired == false)) | if length == 1 then .[0].id else error(\"missing exact artifact\") end")
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > manifest.zip
+            unzip -p manifest.zip "$document" > "$destination"
+            gh attestation verify "$destination" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/$path" --source-ref "$signer_ref" --source-digest "$source"
+            if [[ "$document" == release-candidate.json ]]; then
+              jq -e --arg sha "$source" --argjson run "$id" --argjson attempt "$attempt" \
+                '.source_commit == $sha and .run_id == $run and .attempt == $attempt' "$destination" >/dev/null
+            else
+              jq -e --arg id "release-$id" '.release_id == $id and .status == "succeeded"' "$destination" >/dev/null
+            fi
+          }
+          fetch_manifest "$CANDIDATE_RUN" candidate.json candidate
+          fetch_manifest "$BASELINE_RUN" baseline.json baseline
+          python deployment/controlled_release.py plan --candidate candidate.json --baseline baseline.json \
+            --components "$COMPONENTS" --run "$GITHUB_RUN_ID" --mode "$MODE" --output plan.json
+          echo "images=$(jq -c '.components | map_values(.image)' plan.json)" >> "$GITHUB_OUTPUT"
+          echo "source=$(jq -er '.source_commit' plan.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: controlled-plan-input-${{ github.run_id }}-${{ github.run_attempt }}
+          path: plan.json
+          if-no-files-found: error
+  compatibility:
+    needs: plan
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/containerization.yml
+    with:
+      images: ${{ needs.plan.outputs.images }}
+      source_revision: ${{ needs.plan.outputs.source }}
+  seal:
+    needs: [plan, compatibility]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+      attestations: write
+      id-token: write
+    outputs:
+      artifact: ${{ steps.upload.outputs.artifact-id }}
+      hash: ${{ steps.seal.outputs.hash }}
+      eligible: ${{ steps.seal.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: controlled-plan-input-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-container-evidence
+          path: compatibility
+      - name: Scan the exact effective image set including retained components
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          bash deployment/scan-effective-release.sh plan.json "$RUNNER_TEMP/controlled-scans"
+      - name: Seal manifest and report before the approval job
+        id: seal
+        run: |
+          set -euo pipefail
+          core=$(find compatibility -path '*/core/https.txt' -print -quit)
+          test -n "$core"
+          python deployment/controlled_release.py seal --plan plan.json --scans "$RUNNER_TEMP/controlled-scans" \
+            --compatibility "$(dirname "$(dirname "$core")")" --output release-manifest.json --report RELEASE_REPORT.md
+          cat RELEASE_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+          hash="sha256:$(sha256sum release-manifest.json | cut -d' ' -f1)"
+          echo "hash=$hash" >> "$GITHUB_OUTPUT"
+          printf '\nSealed manifest `%s`.\n' "$hash" >> "$GITHUB_STEP_SUMMARY"
+          echo "eligible=$(jq -r '.public_deployment == "REQUIRES_APPROVAL" and (.dry_run | not)' release-manifest.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/attest@v4
+        with:
+          subject-path: release-manifest.json
+      - uses: actions/upload-artifact@v4
+        id: upload
+        with:
+          name: sealed-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-manifest.json
+          if-no-files-found: error
+          retention-days: 45
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            RELEASE_REPORT.md
+            ${{ runner.temp }}/controlled-scans
+          if-no-files-found: error
+          retention-days: 45
+  deployment:
+    name: Apply exact approved release ${{ needs.seal.outputs.hash }}
+    needs: seal
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && github.run_attempt == 1 &&
+      inputs.mode == 'deploy' && needs.seal.outputs.eligible == 'true' && vars.TEAMAI_CD_ENABLED == 'true'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify the exact sealed manifest and API-recorded owner approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MANIFEST_HASH: ${{ needs.seal.outputs.hash }}
+          ARTIFACT_ID: ${{ needs.seal.outputs.artifact }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[1-9][0-9]*$ ]]
+          mkdir sealed
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > sealed.zip
+          unzip -p sealed.zip release-manifest.json > sealed/release-manifest.json
+          gh api "repos/$GITHUB_REPOSITORY/environments/production" > environment.json
+          gh api "repos/$GITHUB_REPOSITORY/environments/production/deployment-branch-policies" > branch-policy.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/approvals" > approvals.json
+          gh attestation verify sealed/release-manifest.json --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/controlled-production.yml" \
+            --source-ref refs/heads/main --source-digest "$GITHUB_SHA"
+          test "$(jq -er .run_id sealed/release-manifest.json)" = "$GITHUB_RUN_ID"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/develop" --jq .object.sha)" = "$(jq -er .source_commit sealed/release-manifest.json)"
+          python deployment/controlled_release.py review --manifest sealed/release-manifest.json --sha256 "$MANIFEST_HASH" \
+            --environment environment.json --policy branch-policy.json --approvals approvals.json
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.TEAMAI_CD_WIF_PROVIDER }}
+          service_account: ${{ vars.TEAMAI_CD_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Transfer the approved manifest to the restricted production executor
+        env:
+          MANIFEST_HASH: ${{ needs.seal.outputs.hash }}
+          GCP_PROJECT: ${{ vars.TEAMAI_CD_GCP_PROJECT }}
+          GCP_SSH_HOST_KEYS: ${{ vars.TEAMAI_CD_SSH_HOST_KEYS }}
+        run: |
+          set -euo pipefail
+          [[ "$MANIFEST_HASH" =~ ^sha256:[0-9a-f]{64}$ && "$GCP_PROJECT" =~ ^[a-z][a-z0-9-]+$ ]]
+          [[ "$GCP_SSH_HOST_KEYS" =~ ^compute\.[0-9]+[[:blank:]]+ssh-ed25519[[:blank:]]+[A-Za-z0-9+/=]+$ ]]
+          printf '%s\n' "$GCP_SSH_HOST_KEYS" > "$RUNNER_TEMP/teamai-known-hosts"
+          gcloud compute ssh teamai-production --project="$GCP_PROJECT" --zone=europe-west3-a \
+            --tunnel-through-iap --strict-host-key-checking=yes --quiet \
+            --ssh-flag="-oUserKnownHostsFile=$RUNNER_TEMP/teamai-known-hosts" --ssh-flag=-oUpdateHostKeys=no \
+            --command="sudo -n /usr/local/sbin/teamai-controlled-rollout --apply $MANIFEST_HASH" \
+            < sealed/release-manifest.json > deployed.json
+          jq -e --slurpfile plan sealed/release-manifest.json \
+            '.status == "succeeded" and .release_id == $plan[0].release_id and .components == $plan[0].components' deployed.json >/dev/null
+      - uses: actions/attest@v4
+        with:
+          subject-path: deployed.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: controlled-deployed-${{ github.run_id }}-${{ github.run_attempt }}
+          path: deployed.json
+          if-no-files-found: error
+          retention-days: 90

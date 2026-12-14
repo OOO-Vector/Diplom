@@ -118,6 +118,8 @@ printf 'https_startup_seconds=%s\n' "$https_seconds" | tee "$output/summary.txt"
 docker image inspect --format '{{.Id}} {{.Size}} {{json .RepoTags}}' "$BACKEND_RELEASE_IMAGE" "$FRONTEND_RELEASE_IMAGE" "$POSTGRES_RELEASE_IMAGE" "$ML_RELEASE_IMAGE" > "$output/images.txt"
 docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}} {{.BlockIO}}' $("${compose[@]}" ps -q) > "$output/resources.txt"
 psql_db() { "${compose[@]}" exec -T postgres psql -X -v ON_ERROR_STOP=1 -At -U team_ai_admin "$@"; }
+psql_db -d team_ai_db -c 'COPY (SELECT id, author, filename, md5sum FROM databasechangelog ORDER BY id, author, filename) TO STDOUT WITH (FORMAT csv)' \
+  > "$output/liquibase.csv"
 psql_db -d team_ai_db -c "CREATE SCHEMA deployment_verify; CREATE TABLE deployment_verify.probe (id integer primary key); INSERT INTO deployment_verify.probe VALUES (42);"
 "${compose[@]}" exec -T postgres pg_dump -U team_ai_admin -Fc team_ai_db > "$work/db.dump"
 psql_db -d postgres -c 'CREATE DATABASE deployment_restore'
