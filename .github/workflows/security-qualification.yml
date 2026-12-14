@@ -1,0 +1,98 @@
+name: Security remediation qualification (scan-only)
+on:
+  push:
+    branches: [verify/security-qualification-3c8d5af]
+    paths: [.github/workflows/security-qualification.yml]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  parity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3c8d5af7754767e0e587d88c5e19efd17500f5d4
+          persist-credentials: false
+      - name: Verify offline EXP-15 parity against the deployed digest
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/parity"
+          mkdir -p "$out" ml/local/nli-cache
+          git fetch origin a99c39cf3b88eef0f32ffea1fd31aea761b516bc
+          for helper in probe.py compare.py; do
+            git show "FETCH_HEAD:ml/verification/trixie-remediation/$helper" > "$out/$helper"
+          done
+          baseline=ghcr.io/ooo-vector/diplom/candidates/ml-inference@sha256:c48fb14ae59a046f650d8efcbe5e2c0e58c1902d113c508917461657e9ce7c5d
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull "$baseline"
+          docker logout ghcr.io
+          docker build --target runtime -t qualification-ml:3c8d5af ml
+          docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_OFFLINE=0 \
+            -e TRANSFORMERS_OFFLINE=0 -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" \
+            qualification-ml:3c8d5af python prefetch_nli.py
+          chmod -R a+rX ml/local/nli-cache
+          for name in baseline candidate; do
+            image=qualification-ml:3c8d5af
+            if [[ "$name" == baseline ]]; then image=$baseline; fi
+            docker image inspect --format '{{.Id}} {{.Size}} {{json .RepoDigests}}' "$image" > "$out/$name-image.txt"
+            container=$(docker run --rm -d --network none --user 10001 --read-only --cap-drop ALL \
+              --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+              -v "$PWD/ml/model:/app/model:ro" -v "$PWD/ml/local/nli-cache:/cache/huggingface:ro" "$image")
+            trap 'docker stop "$container" >/dev/null' EXIT
+            docker exec -i "$container" python - < "$out/probe.py" > "$out/$name.json"
+            docker stop "$container" >/dev/null
+            trap - EXIT
+          done
+          python "$out/compare.py" --parity "$out/baseline.json" "$out/candidate.json" | tee "$out/parity.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exp15-parity
+          path: ${{ runner.temp }}/parity/
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3c8d5af7754767e0e587d88c5e19efd17500f5d4
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Verify Debian to Alpine and reverse logical restore
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/restore-evidence"
+          mkdir -p "$out" ml/local/nli-cache
+          registry=ghcr.io/ooo-vector/diplom/candidates
+          export POSTGRES_RELEASE_IMAGE="$registry/postgres@sha256:c41dda2f42b51ee0d2749982454871b1ebf6ee578d59a23812fe4a1c09538df1"
+          edge="$registry/frontend@sha256:2f86586dfda52c74d26418668ca2696b6470ba1d4cfd6f58fa3a26199b5204b7"
+          ml="$registry/ml-inference@sha256:c48fb14ae59a046f650d8efcbe5e2c0e58c1902d113c508917461657e9ce7c5d"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for ref in "$POSTGRES_RELEASE_IMAGE" "$edge" "$ml"; do docker pull "$ref"; done
+          docker logout ghcr.io
+          docker tag "$edge" teamai/edge:verify
+          docker tag "$ml" team-ai-ml:exp15
+          (cd backend && bash ./gradlew bootJar --console=plain)
+          docker build -t teamai/backend:verify backend
+          docker build -f database/Dockerfile.alpine-candidate -t teamai/postgres:verify database
+          docker image inspect --format '{{.Id}} {{.Size}}' teamai/postgres:verify > "$out/alpine-image.txt"
+          docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_OFFLINE=0 \
+            -e TRANSFORMERS_OFFLINE=0 -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" \
+            "$ml" python prefetch_nli.py
+          chmod -R a+rX ml/local/nli-cache
+          TEAMAI_POSTGRES_RESTORE_IMAGE=teamai/postgres:verify bash deployment/verify.sh "$out/core"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: postgres-restore-evidence
+          path: ${{ runner.temp }}/restore-evidence/
