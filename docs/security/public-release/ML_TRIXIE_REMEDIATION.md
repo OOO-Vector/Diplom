@@ -122,6 +122,20 @@ The verification workflow scans the archive saved from the immutable local image
 
 Treat the matrix as runtime evidence for its exact image only. A passing absence assertion does not patch a source package or close a CVE. The workflow retains raw findings and applies no VEX exclusions. The strict public release disposition remains **NO-GO** while the effective image set has blocking findings.
 
+### Verification-only run 49388287467
+
+All three jobs passed at `30040011c33d66a9927680a439111a27b92ef7b1`. The baseline config digest is `sha256:1c11cc8170b4c427a1dda1c70d1f9f1935970cc93b395288355ffbe0c5033262`. The native candidate config digest is `sha256:97668c3e803acc6027f3c7b696ecac607026e044d756c70dcac6405ac2e0325a` and its saved archive SHA-256 is `b232b86d217fa37c79425801e17b6d1a3a2ccae94858ebc97d259beaa79bcbf4`. Both images had **24 passing ML tests**, **81.54% line coverage**, successful `pip check`, and offline HTTP 200 on `/health`, `/ready`, and all three `/predict` calls. Baseline and candidate returned identical classification, model identity and threshold in those calls. The candidate passed the seven-library ABI comparison and linkage probes.
+
+| Fixture | Classification on both images | Score on both images | Float32 ULP distance |
+| --- | --- | ---: | ---: |
+| Contradiction | `conflict` | `0.9922280311584473` | 0 |
+| Matching | `conflict` | `0.49494731426239014` | 0 |
+| Unicode | `conflict` | `0.9925885200500488` | 0 |
+
+The threshold was `0.36858537793159485`. The matching fixture documents existing model behavior. Embedded and mounted hashes matched the frozen ONNX file, model configuration and bundle manifest. The filesystem probes found no forbidden artifacts. `dpkg` ownership and registered diversions for `infocmp` and `nsenter` remained visible while originals and diverted copies were absent. The first verification run caught a Bash completion file with the same basename. The final run includes a regression test covering that distinction.
+
+Trivy 0.74.0 reported **0 Critical / 43 High / 60 Medium / 69 Low / 14 Unknown** for both images. The 43-row evidence matrix and full raw scan are in the candidate artifact. An independent download check verified 47 files against the candidate evidence manifest. No new VEX was issued. Public Release Gate remains **NO-GO**. [Workflow result](https://github.com/OOO-Vector/Diplom/actions/runs/49388287467) · [Baseline evidence](https://github.com/OOO-Vector/Diplom/actions/runs/49388287467/artifacts/16808720341) · [Candidate evidence and 43-row matrix](https://github.com/OOO-Vector/Diplom/actions/runs/49388287467/artifacts/16810025466) · [ABI and parity](https://github.com/OOO-Vector/Diplom/actions/runs/49388287467/artifacts/16810015584)
+
 Treat the local Debian packages as maintained overrides. Review new advisories against their actual source versions and refresh the locked sources when necessary. A future Trixie fix on a lower upstream version will require an explicit switch back to Debian's binary packages. APT will keep the numerically newer local package during an ordinary upgrade.
 
 The verification workflow produces runtime and security evidence for the ML image only. The raw High findings keep the public release disposition at **NO-GO** under the existing gate. A source assessment or VEX document has no effect on that gate. No images were published and no deployment was performed. [Release policy](RELEASE_PROCESS.md).
