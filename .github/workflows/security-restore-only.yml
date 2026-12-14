@@ -1,0 +1,47 @@
+name: PostgreSQL restore on immutable fixtures
+on:
+  push:
+    branches: [verify/security-qualification-3c8d5af]
+    paths: [.github/workflows/security-restore-only.yml]
+permissions:
+  contents: read
+  packages: read
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 3c8d5af7754767e0e587d88c5e19efd17500f5d4
+          persist-credentials: false
+      - name: Verify Debian to Alpine and reverse logical restore
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/restore-evidence"
+          mkdir -p "$out" ml/local/nli-cache
+          registry=ghcr.io/ooo-vector/diplom/candidates
+          export POSTGRES_RELEASE_IMAGE="$registry/postgres@sha256:c41dda2f42b51ee0d2749982454871b1ebf6ee578d59a23812fe4a1c09538df1"
+          edge="$registry/frontend@sha256:2f86586dfda52c74d26418668ca2696b6470ba1d4cfd6f58fa3a26199b5204b7"
+          ml="$registry/ml-inference@sha256:c48fb14ae59a046f650d8efcbe5e2c0e58c1902d113c508917461657e9ce7c5d"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          backend="$registry/backend@sha256:7eaa65c828ee7cb4fe30663d96eefbf7a31b898ae1fdd5580bad78b7e9da78a8"
+          for ref in "$POSTGRES_RELEASE_IMAGE" "$edge" "$ml" "$backend"; do docker pull "$ref"; done
+          docker logout ghcr.io
+          docker tag "$edge" teamai/edge:verify
+          docker tag "$ml" team-ai-ml:exp15
+          docker tag "$backend" teamai/backend:verify
+          docker build -f database/Dockerfile.alpine-candidate -t teamai/postgres:verify database
+          docker image inspect --format '{{.Id}} {{.Size}}' teamai/postgres:verify > "$out/alpine-image.txt"
+          docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_OFFLINE=0 \
+            -e TRANSFORMERS_OFFLINE=0 -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" \
+            "$ml" python prefetch_nli.py
+          chmod -R a+rX ml/local/nli-cache
+          TEAMAI_POSTGRES_RESTORE_IMAGE=teamai/postgres:verify bash deployment/verify.sh "$out/core"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: postgres-restore-evidence
+          path: ${{ runner.temp }}/restore-evidence/
