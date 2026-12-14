@@ -54,10 +54,15 @@ def score_ulp_distance(before, after):
     return abs(before_bits - after_bits)
 
 
-def compare(baseline, candidate):
+def compare(baseline, candidate, cross_os=False):
     keys = ("readiness", "artifactHashes", "dependencies", "health", "routeContract",
-            "predictionFields", "rejectedInputs", "process", "mounts", "servingProcessMaps", "python")
+            "predictionFields", "rejectedInputs", "process", "mounts")
+    if not cross_os:
+        keys += ("servingProcessMaps", "python")
     equality = {key: baseline[key] == candidate[key] for key in keys}
+    if cross_os:
+        equality["python313"] = all(runtime["python"].split(".")[:2] == ["3", "13"]
+                                   for runtime in (baseline, candidate))
     before_predictions, after_predictions = baseline["predictions"], candidate["predictions"]
     equality["predictionCases"] = before_predictions.keys() == after_predictions.keys() == {
         "contradiction", "matching", "unicode",
@@ -77,6 +82,11 @@ def compare(baseline, candidate):
     report = {"baselineConfigDigest": baseline.get("configDigest"),
               "candidateConfigDigest": candidate.get("configDigest"), "exactEquality": equality, "maxScoreULP": 1,
               "newOrChangedPrivilegedExecutables": extra_privileged, "predictions": predictions}
+    if cross_os:
+        report["crossOsEvidence"] = {
+            name: {key: runtime[key] for key in ("python", "servingProcessMaps")}
+            for name, runtime in (("baseline", baseline), ("candidate", candidate))
+        }
     print(json.dumps(report, indent=2, sort_keys=True))
     passed = all(equality.values()) and not extra_privileged and all(
         result["exactNonScoreFields"] and result["scoreULPDistance"] <= 1 for result in predictions.values()
@@ -85,6 +95,7 @@ def compare(baseline, candidate):
 
 
 if __name__ == "__main__":
-    if sys.argv[1] == "--parity":
-        raise SystemExit(compare(load(Path(sys.argv[2])), load(Path(sys.argv[3]))))
+    if sys.argv[1] in ("--parity", "--cross-os-parity"):
+        raise SystemExit(compare(load(Path(sys.argv[2])), load(Path(sys.argv[3])),
+                                 cross_os=sys.argv[1] == "--cross-os-parity"))
     print(json.dumps(scan_summary(Path(sys.argv[1])), indent=2, sort_keys=True))

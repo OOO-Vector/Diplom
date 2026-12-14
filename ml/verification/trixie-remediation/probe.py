@@ -139,14 +139,25 @@ def artifact_hashes(identity):
     return hashes
 
 
-def main():
+def main(observe_wolfi_artifacts=False):
     sys.path.insert(0, "/app")
     from app import Pair, app
     from model_identity import MODEL, THRESHOLD
 
     process = process_status()
     mounted = mounts()
-    runtime_artifact_evidence = verify_runtime_artifacts(Path("/"))
+    if observe_wolfi_artifacts:
+        os_release = Path("/etc/os-release").read_text().splitlines()
+        if "ID=wolfi" not in os_release:
+            raise ValueError("Wolfi artifact inventory requires a Wolfi runtime")
+        runtime_artifact_evidence = runtime_artifacts(Path("/"))
+        runtime_artifact_evidence["packageOwnershipRecords"] = {
+            path: subprocess.run(["apk", "info", "--who-owns", path],
+                                 capture_output=True, text=True, check=True).stdout.splitlines()
+            for path in runtime_artifact_evidence["present"]
+        }
+    else:
+        runtime_artifact_evidence = verify_runtime_artifacts(Path("/"))
     dependencies = installed_dependencies()
     deadline = time.monotonic() + 210
     while True:
@@ -227,5 +238,9 @@ if __name__ == "__main__":
 
         print(json.dumps({"configDigest": sys.argv[2], "embeddedArtifactHashes": artifact_hashes(MODEL),
                           **verify_runtime_artifacts(Path("/"))}, indent=2))
-    else:
+    elif sys.argv[2:] == ["--wolfi-inventory"]:
+        main(observe_wolfi_artifacts=True)
+    elif len(sys.argv) <= 2:
         main()
+    else:
+        raise SystemExit("Expected a config digest and optionally --wolfi-inventory")
