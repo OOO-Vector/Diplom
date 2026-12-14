@@ -1,5 +1,7 @@
 # Controlled continuous delivery
 
+Production commissioning is **NO-GO**. See the [independent review and commissioning checklist](CONTROLLED_CD_FINAL_REVIEW.md) for the controls and evidence still required.
+
 ## Architecture for review
 
 ```mermaid
