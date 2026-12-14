@@ -4,19 +4,71 @@ import hashlib
 import json
 import os
 from importlib.metadata import version
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import sqlite3
 import stat
+import subprocess
 import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-sys.path.insert(0, "/app")
-from app import Pair, app  # noqa: E402
-from model_identity import MODEL, THRESHOLD  # noqa: E402
-
 URL = "http://127.0.0.1:8000"
+
+TOOLS = {"infocmp", "nsenter", "systemd-homed", "homectl", "systemd-homework"}
+HOME_FILES = {"systemd-homed.service", "systemd-homed-activate.service", "systemd-homed-firstboot.service",
+              "org.freedesktop.home1.service", "org.freedesktop.home1.conf"}
+CONVENTIONAL_PATHS = {f"{directory}/{name}" for directory in ("/usr/bin", "/usr/sbin", "/usr/lib/systemd")
+                      for name in TOOLS}
+CONVENTIONAL_PATHS.update({"/var/lib/systemd/home", "/run/systemd/home", "/run/systemd/userdb/io.systemd.Home"})
+
+
+def forbidden_name(path):
+    name = path.name.removesuffix(".distrib")
+    return (name in TOOLS or name in HOME_FILES
+            or (path.parent.name == "Archive" and name == "Tar.pm"))
+
+
+def runtime_artifacts(root):
+    database = root / "var/lib/dpkg/diversions"
+    entries = database.read_text().splitlines() if database.is_file() else []
+    if len(entries) % 3:
+        raise ValueError("Invalid dpkg diversions database")
+    diversions = []
+    paths = CONVENTIONAL_PATHS | {f"{path}.distrib" for path in CONVENTIONAL_PATHS}
+    for original, diverted, owner in zip(entries[::3], entries[1::3], entries[2::3]):
+        if forbidden_name(Path(original)) or forbidden_name(Path(diverted)):
+            if not all(PurePosixPath(p).is_absolute() and ".." not in PurePosixPath(p).parts
+                       for p in (original, diverted)):
+                raise ValueError("Invalid relevant dpkg diversion path")
+            diversions.append({"original": original, "diverted": diverted, "registeredBy": owner})
+            paths.update((original, diverted))
+    for prefix in ("usr", "etc", "run/systemd", "var/lib/systemd", "app", "opt", "bin", "sbin", "lib"):
+        for directory, subdirs, files in os.walk(root / prefix, followlinks=False):
+            subdirs[:] = [name for name in subdirs if name not in {"doc", "man", "info", "locale", "__pycache__"}]
+            for name in (*subdirs, *files):
+                path = Path(directory) / name
+                if forbidden_name(path):
+                    paths.add("/" + path.relative_to(root).as_posix())
+    present = sorted(path for path in paths if os.path.lexists(root / path.lstrip("/")))
+    return {"diversions": diversions, "present": present}
+
+
+def verify_runtime_artifacts(root):
+    result = runtime_artifacts(root)
+    if result["present"]:
+        raise ValueError("Forbidden runtime artifact present: " + ", ".join(result["present"]))
+    if root == Path("/"):
+        paths = {"/usr/bin/infocmp", "/usr/bin/nsenter", "/usr/lib/systemd/systemd-homed", "/usr/bin/homectl"}
+        paths.update(entry[key] for entry in result["diversions"] for key in ("original", "diverted"))
+        owners = {}
+        for path in sorted(paths):
+            query = subprocess.run(["dpkg-query", "-S", path], capture_output=True, text=True, check=False)
+            if query.returncode not in (0, 1):
+                raise ValueError(f"dpkg ownership lookup failed for {path}")
+            owners[path] = query.stdout.splitlines()
+        result["packageOwnershipRecords"] = owners
+    return result
 
 
 def request(path, payload=None, content_type="application/json"):
@@ -74,79 +126,104 @@ def installed_dependencies():
     return dict(sorted(dependencies.items()))
 
 
-process = process_status()
-mounted = mounts()
-dependencies = installed_dependencies()
-deadline = time.monotonic() + 210
-while True:
-    try:
-        health_status, health_body = request("/health")
-        ready_status, identity = request("/ready")
-        if ready_status == 200:
-            break
-    except URLError:
-        pass
-    if time.monotonic() >= deadline:
-        raise TimeoutError("Pinned NLI and ONNX runtime did not become ready")
-    time.sleep(2)
+def artifact_hashes(identity):
+    manifest = Path("artifact-manifest.json")
+    paths = ("model/model.onnx", "model/model_config.json", str(manifest))
+    hashes = {path: hashlib.sha256(Path(path).read_bytes()).hexdigest() for path in paths}
+    expected = json.loads(manifest.read_bytes())["files"]
+    assert hashes[str(manifest)] == identity["bundleSha256"]
+    assert hashes["model/model.onnx"] == identity["artifactSha256"]
+    assert all(hashes[path] == expected[path] for path in paths[:2])
+    return hashes
 
-assert health_status == 200 and health_body == {"status": "live"}
-assert identity == MODEL
-artifacts = {
-    path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
-    for path in ("model/model.onnx", "model/model_config.json", "artifact-manifest.json")
-}
-assert artifacts["model/model.onnx"] == identity["artifactSha256"]
 
-dimensions = identity["embeddingDimensions"]
-first = [1.0, 0.1] + [0.0] * (dimensions - 2)
-second = [0.1, 1.0] + [0.0] * (dimensions - 2)
-decision = "Room reservations require approval from university facility administrators."
-contradiction = "Room reservations are confirmed automatically without administrator approval."
-pairs = {
-    "contradiction": (decision, contradiction, first, second),
-    "matching": (decision, decision, first, first),
-    "unicode": ("Подтверждение бронирования требуется.", "Подтверждение бронирования не требуется.", first, second),
-}
-predictions = {}
-for name, (a, b, va, vb) in pairs.items():
-    payload = {"model": identity, "decisionA": a, "decisionB": b,
-               "projectContext": "University campus room booking.", "vectorA": va, "vectorB": vb}
-    status, prediction = request("/predict", payload)
-    assert status == 200 and prediction["model"] == identity and prediction["threshold"] == THRESHOLD
-    assert 0 <= prediction["score"] <= 1
-    expected = "conflict" if prediction["score"] >= THRESHOLD else "no_conflict"
-    assert prediction["predictedClass"] == expected
-    predictions[name] = prediction
+def main():
+    sys.path.insert(0, "/app")
+    from app import Pair, app
+    from model_identity import MODEL, THRESHOLD
 
-# Benign shape and type probes verify the HTTP boundary without invoking OS utilities.
-rejections = {}
-for field in ("database", "sql", "changeset", "path", "mountOptions", "acl"):
-    code, body = request("/predict", {**payload, field: "probe"})
-    assert code == 400 and body["code"] == "ML_INVALID_INPUT"
-    rejections[field] = code
-for content_type in ("application/vnd.sqlite3", "application/octet-stream", "application/x-tar"):
-    code, body = request("/predict", payload, content_type)
-    assert code == 415 and body["code"] == "ML_UNSUPPORTED_MEDIA_TYPE"
-    rejections[content_type] = code
+    process = process_status()
+    mounted = mounts()
+    runtime_artifact_evidence = verify_runtime_artifacts(Path("/"))
+    dependencies = installed_dependencies()
+    deadline = time.monotonic() + 210
+    while True:
+        try:
+            health_status, health_body = request("/health")
+            ready_status, identity = request("/ready")
+            if ready_status == 200:
+                break
+        except URLError:
+            pass
+        if time.monotonic() >= deadline:
+            raise TimeoutError("Pinned NLI and ONNX runtime did not become ready")
+        time.sleep(2)
 
-maps = Path("/proc/1/maps").read_text().splitlines()
-libraries = ("libacl.so", "libmount.so", "libsqlite3.so", "libsystemd.so", "libudev.so")
-paths = [Path("/usr/bin") / name for name in ("mount", "umount", "findmnt", "nsenter", "setfacl", "getfacl", "sqlite3")]
-paths.extend(Path("/usr/lib/x86_64-linux-gnu") / name for name in ("libacl.so.1", "libmount.so.1", "libsqlite3.so.0"))
-suid = {}
-for directory in (Path("/usr/bin"), Path("/usr/sbin")):
-    for path in directory.iterdir():
-        if not path.is_symlink() and path.is_file() and path.stat().st_mode & (stat.S_ISUID | stat.S_ISGID):
-            suid[str(path)] = file_metadata(path)
+    assert health_status == 200 and health_body == {"status": "live"}
+    assert identity == MODEL
+    artifacts = artifact_hashes(identity)
 
-print(json.dumps({
-    "python": sys.version.split()[0], "dependencies": dependencies, "health": health_body,
-    "readiness": identity, "artifactHashes": artifacts, "predictions": predictions,
-    "routeContract": sorted([sorted(route.methods), route.path] for route in app.routes),
-    "predictionFields": sorted(Pair.model_fields), "rejectedInputs": rejections,
-    "process": process, "mounts": mounted, "executablesAndLibraries": {str(path): file_metadata(path) for path in paths},
-    "suidOrSgid": suid, "servingProcessMaps": {lib: sorted({line.split()[-1] for line in maps if lib in line}) for lib in libraries},
-    "sqliteVersionInProbeProcess": sqlite3.sqlite_version,
-    "sqliteOptionsInProbeProcess": [row[0] for row in sqlite3.connect(":memory:").execute("PRAGMA compile_options")],
-}, indent=2, sort_keys=True))
+    dimensions = identity["embeddingDimensions"]
+    first = [1.0, 0.1] + [0.0] * (dimensions - 2)
+    second = [0.1, 1.0] + [0.0] * (dimensions - 2)
+    decision = "Room reservations require approval from university facility administrators."
+    contradiction = "Room reservations are confirmed automatically without administrator approval."
+    pairs = {
+        "contradiction": (decision, contradiction, first, second),
+        "matching": (decision, decision, first, first),
+        "unicode": ("Подтверждение бронирования требуется.", "Подтверждение бронирования не требуется.", first, second),
+    }
+    predictions = {}
+    for name, (a, b, va, vb) in pairs.items():
+        payload = {"model": identity, "decisionA": a, "decisionB": b,
+                   "projectContext": "University campus room booking.", "vectorA": va, "vectorB": vb}
+        status, prediction = request("/predict", payload)
+        assert status == 200 and prediction["model"] == identity and prediction["threshold"] == THRESHOLD
+        assert 0 <= prediction["score"] <= 1
+        expected = "conflict" if prediction["score"] >= THRESHOLD else "no_conflict"
+        assert prediction["predictedClass"] == expected
+        predictions[name] = prediction
+
+    # Benign shape and type probes verify the HTTP boundary without invoking OS utilities.
+    rejections = {}
+    for field in ("database", "sql", "changeset", "path", "mountOptions", "acl"):
+        code, body = request("/predict", {**payload, field: "probe"})
+        assert code == 400 and body["code"] == "ML_INVALID_INPUT"
+        rejections[field] = code
+    for content_type in ("application/vnd.sqlite3", "application/octet-stream", "application/x-tar"):
+        code, body = request("/predict", payload, content_type)
+        assert code == 415 and body["code"] == "ML_UNSUPPORTED_MEDIA_TYPE"
+        rejections[content_type] = code
+
+    maps = Path("/proc/1/maps").read_text().splitlines()
+    libraries = ("libacl.so", "libmount.so", "libsqlite3.so", "libsystemd.so", "libudev.so")
+    paths = [Path("/usr/bin") / name for name in ("mount", "umount", "findmnt", "nsenter", "setfacl", "getfacl", "sqlite3")]
+    paths.extend(Path("/usr/lib/x86_64-linux-gnu") / name for name in ("libacl.so.1", "libmount.so.1", "libsqlite3.so.0"))
+    suid = {}
+    for directory in (Path("/usr/bin"), Path("/usr/sbin")):
+        for path in directory.iterdir():
+            if not path.is_symlink() and path.is_file() and path.stat().st_mode & (stat.S_ISUID | stat.S_ISGID):
+                suid[str(path)] = file_metadata(path)
+
+    print(json.dumps({
+        "python": sys.version.split()[0], "dependencies": dependencies, "health": health_body,
+        "readiness": identity, "artifactHashes": artifacts, "predictions": predictions,
+        "routeContract": sorted([sorted(route.methods), route.path] for route in app.routes),
+        "predictionFields": sorted(Pair.model_fields), "rejectedInputs": rejections,
+        "process": process, "mounts": mounted, "runtimeArtifacts": runtime_artifact_evidence,
+        "configDigest": sys.argv[1] if len(sys.argv) > 1 else None, "executablesAndLibraries": {str(path): file_metadata(path) for path in paths},
+        "suidOrSgid": suid, "servingProcessMaps": {lib: sorted({line.split()[-1] for line in maps if lib in line}) for lib in libraries},
+        "sqliteVersionInProbeProcess": sqlite3.sqlite_version,
+        "sqliteOptionsInProbeProcess": [row[0] for row in sqlite3.connect(":memory:").execute("PRAGMA compile_options")],
+    }, indent=2, sort_keys=True))
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--filesystem-only"]:
+        sys.path.insert(0, "/app")
+        from model_identity import MODEL
+
+        print(json.dumps({"configDigest": sys.argv[2], "embeddedArtifactHashes": artifact_hashes(MODEL),
+                          **verify_runtime_artifacts(Path("/"))}, indent=2))
+    else:
+        main()

@@ -100,6 +100,28 @@ python ml/verification/trixie-remediation/compare.py --parity "$evidence/baselin
 
 ## Maintenance and release disposition
 
+### Runtime evidence and complete High matrix
+
+The verification workflow scans the archive saved from the immutable local image ID. It hashes its config directly and checks that Trivy's config ID and layer diff IDs match. The same image ID runs the file ownership, diversion, ABI and inference checks. `filesystem.json` checks the embedded EXP-15 bundle before any model mount. `runtime.json` checks that the mounted model has the same hashes. `evidence-manifest.json` binds those reports, the raw scan and SBOM, and the per-package data to the config digest.
+
+`cve-package-evidence.csv` emits all 43 tracked CVE × package combinations for each image, including entries that disappear from the raw scan. It records the installed package version, upstream fix, Debian advisory status as returned by Trivy, and the runtime assertion and residual risk. Consult raw `trivy.json` for any additional findings. The 43 combinations cover:
+
+| CVE | Package records | Verification and residual risk |
+| --- | ---: | --- |
+| `CVE-2025-69720` | 4 | Verify `infocmp` and diverted copies are absent. Terminal data and libraries remain. |
+| `CVE-2026-16742` | 2 | Verify homed executable, client, services and runtime artifacts are absent. Existing systemd libraries remain. |
+| `CVE-2026-9538` | 1 | Verify `Archive/Tar.pm` and diverted copies are absent. `perl-base` remains essential. |
+| `CVE-2026-78408` | 8 | Verify `nsenter` and diverted copies are absent. Native util-linux also contains the upstream fix. |
+| `CVE-2026-76642` | 8 | Verify native libmount package and ABI. Keep provenance and raw findings for review. |
+| `CVE-2026-78409` | 8 | Verify native libmount package and ABI. Keep provenance and raw findings for review. |
+| `CVE-2026-78410` | 8 | Verify native libmount package and ABI. Keep provenance and raw findings for review. |
+| `CVE-2026-119373` | 1 | Verify native SQLite, FTS5 and loaded library. Keep consumer linkage under test. |
+| `CVE-2026-119374` | 1 | Verify native SQLite, FTS5 and loaded library. Keep consumer linkage under test. |
+| `CVE-2026-119379` | 1 | Verify native SQLite, Session and loaded library. Keep consumer linkage under test. |
+| `CVE-2026-54369` | 1 | Verify native ACL exports and archive round trip. Legacy callers still have pathname semantics. |
+
+Treat the matrix as runtime evidence for its exact image only. A passing absence assertion does not patch a source package or close a CVE. The workflow retains raw findings and applies no VEX exclusions. The strict public release disposition remains **NO-GO** while the effective image set has blocking findings.
+
 Treat the local Debian packages as maintained overrides. Review new advisories against their actual source versions and refresh the locked sources when necessary. A future Trixie fix on a lower upstream version will require an explicit switch back to Debian's binary packages. APT will keep the numerically newer local package during an ordinary upgrade.
 
 The verification workflow produces runtime and security evidence for the ML image only. The raw High findings keep the public release disposition at **NO-GO** under the existing gate. A source assessment or VEX document has no effect on that gate. No images were published and no deployment was performed. [Release policy](RELEASE_PROCESS.md).

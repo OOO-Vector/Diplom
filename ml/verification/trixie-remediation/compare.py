@@ -59,7 +59,9 @@ def compare(baseline, candidate):
             "predictionFields", "rejectedInputs", "process", "mounts", "servingProcessMaps", "python")
     equality = {key: baseline[key] == candidate[key] for key in keys}
     before_predictions, after_predictions = baseline["predictions"], candidate["predictions"]
-    equality["predictionCases"] = before_predictions.keys() == after_predictions.keys()
+    equality["predictionCases"] = before_predictions.keys() == after_predictions.keys() == {
+        "contradiction", "matching", "unicode",
+    }
     predictions = {}
     for name in sorted(before_predictions.keys() & after_predictions.keys()):
         before, after = dict(before_predictions[name]), dict(after_predictions[name])
@@ -72,7 +74,8 @@ def compare(baseline, candidate):
         }
     extra_privileged = sorted(name for name, mode in candidate["suidOrSgid"].items()
                               if baseline["suidOrSgid"].get(name) != mode)
-    report = {"exactEquality": equality, "maxScoreULP": 1,
+    report = {"baselineConfigDigest": baseline.get("configDigest"),
+              "candidateConfigDigest": candidate.get("configDigest"), "exactEquality": equality, "maxScoreULP": 1,
               "newOrChangedPrivilegedExecutables": extra_privileged, "predictions": predictions}
     print(json.dumps(report, indent=2, sort_keys=True))
     passed = all(equality.values()) and not extra_privileged and all(

@@ -9,7 +9,8 @@ for release in /var/lib/apt/lists/*InRelease; do
 done
 apt-cache policy debhelper debputy dh-sequence-zz-debputy-rrr tcl9.1-dev tcl8.6-dev libsystemd-dev
 
-for package in bsdutils libblkid1 liblastlog2-2 libmount1 libsmartcols1 libuuid1 login util-linux mount libsqlite3-0 libacl1; do
+for package in bsdutils libblkid1 liblastlog2-2 libmount1 libsmartcols1 libuuid1 login util-linux mount libsqlite3-0 libacl1 \
+               libncursesw6 libtinfo6 ncurses-base ncurses-bin systemd systemd-homed libsystemd0 libudev1 perl perl-base perl-modules-5.40; do
     printf '\n### %s\n' "$package"
     apt-cache policy "$package"
     apt-cache rdepends --installed "$package"
@@ -28,5 +29,18 @@ for path in /usr/bin/mount /usr/bin/umount /usr/bin/findmnt /usr/bin/nsenter /us
     else
         printf 'absent %s\n' "$path"
     fi
+done
+printf '\n### Security-relevant ownership and diversions\n'
+for path in /usr/bin/infocmp /usr/bin/nsenter /usr/bin/homectl /usr/lib/systemd/systemd-homed \
+            /usr/lib/systemd/system/systemd-homed.service '/usr/share/perl/*/Archive/Tar.pm'; do
+    dpkg-query -S "$path" || test "$?" -eq 1
+done
+dpkg-divert --list
+printf '\n### Retained OS library linkage\n'
+for library in libncursesw.so.6 libtinfo.so.6 libsystemd.so.0 libudev.so.1; do
+    path="/usr/lib/x86_64-linux-gnu/$library"
+    test -f "$path"
+    stat -Lc '%a %u:%g %n' "$path"
+    ldd "$path"
 done
 find /usr/bin /usr/sbin -xdev -type f -perm /6000 -printf '%m %u:%g %p\n' | sort
