@@ -80,14 +80,24 @@ def apk_ownership(path):
     # (for example, /usr/bin/nsenter -> /usr/bin/busybox), not just its parent.
     installed = observed.resolve(strict=True)
     result = subprocess.run(["apk", "info", "--who-owns", str(installed)],
-                            capture_output=True, text=True, check=True)
+                            capture_output=True, text=True, check=False)
     ownership = [line for line in result.stdout.splitlines() if line.strip()]
-    if not ownership:
-        raise ValueError(f"No APK ownership for observed path {path} (resolved to {installed})")
+    if result.returncode not in (0, 1):
+        raise ValueError(
+            f"APK ownership lookup failed for observed path {path} "
+            f"(resolved to {installed}, exit={result.returncode}): {result.stderr.strip()}"
+        )
+    # apk returns exit 1 when a filesystem entry is not in its package file
+    # index (for example, an image-created alias). Preserve that as explicit
+    # evidence instead of aborting the entire runtime inventory. This is not
+    # treated as proof that the artifact is safe or absent.
     return {
         "observedPath": str(observed),
         "resolvedPath": str(installed),
+        "ownershipLookup": "PACKAGE_OWNED" if result.returncode == 0 and ownership else "NOT_REPORTED_BY_APK",
         "ownership": ownership,
+        "lookupExitCode": result.returncode,
+        "lookupStderr": result.stderr.strip(),
     }
 
 
