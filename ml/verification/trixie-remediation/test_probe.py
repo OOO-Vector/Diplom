@@ -27,7 +27,7 @@ class RuntimeArtifactTests(unittest.TestCase):
     def test_apk_ownership_preserves_missing_owner_as_explicit_evidence(self):
         with patch.object(Path, "resolve", return_value=Path("/usr/bin/unowned")), \
                 patch("probe.subprocess.run", return_value=subprocess.CompletedProcess(
-                    [], 1, stdout="\\n", stderr="")):
+                    [], 1, stdout="", stderr="")):
             result = apk_ownership("/bin/tool")
         self.assertEqual(result["resolvedPath"], "/usr/bin/unowned")
         self.assertEqual(result["ownership"], [])
