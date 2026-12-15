@@ -27,9 +27,12 @@ class RuntimeArtifactTests(unittest.TestCase):
     def test_apk_ownership_preserves_missing_owner_as_explicit_evidence(self):
         with patch.object(Path, "resolve", return_value=Path("/usr/bin/unowned")), \
                 patch("probe.subprocess.run", return_value=subprocess.CompletedProcess(
-                    [], 0, stdout="\n")):
-            with self.assertRaisesRegex(ValueError, "resolved to /usr/bin/unowned"):
-                apk_ownership("/bin/tool")
+                    [], 1, stdout="\\n", stderr="")):
+            result = apk_ownership("/bin/tool")
+        self.assertEqual(result["resolvedPath"], "/usr/bin/unowned")
+        self.assertEqual(result["ownership"], [])
+        self.assertEqual(result["ownershipLookup"], "NOT_REPORTED_BY_APK")
+        self.assertEqual(result["lookupExitCode"], 1)
 
     def test_forbidden_files_and_services(self):
         for name in ("usr/bin/infocmp", "usr/bin/nsenter.distrib", "usr/lib/systemd/systemd-homed",
