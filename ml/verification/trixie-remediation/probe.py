@@ -81,7 +81,7 @@ def apk_ownership(path):
     installed = observed.resolve(strict=True)
     result = subprocess.run(["apk", "info", "--who-owns", str(installed)],
                             capture_output=True, text=True, check=True)
-    ownership = result.stdout.splitlines()
+    ownership = [line for line in result.stdout.splitlines() if line.strip()]
     if not ownership:
         raise ValueError(f"No APK ownership for observed path {path} (resolved to {installed})")
     return {
