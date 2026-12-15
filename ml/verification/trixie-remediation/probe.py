@@ -1,5 +1,6 @@
 """Exercise the normal inference contract and record runtime reachability evidence."""
 
+import errno
 import hashlib
 import json
 import os
@@ -101,15 +102,29 @@ def process_status():
     return result
 
 
-def mounts():
+def mounts(embedded_cache=False):
     wanted = {"/", "/app/model", "/cache/huggingface"}
+    if embedded_cache:
+        wanted.add("/tmp")
     selected = {}
     for line in Path("/proc/1/mountinfo").read_text().splitlines():
         fields = line.split()
         if fields[4] in wanted:
             selected[fields[4]] = fields[5].split(",")
-    assert set(selected) == wanted
-    assert all("ro" in flags for flags in selected.values())
+    if embedded_cache:
+        assert set(selected) == {"/", "/tmp"} and "ro" in selected["/"] and "rw" in selected["/tmp"]
+        tmp = Path("/tmp/teamai-wolfi-probe")
+        tmp.touch(exist_ok=False)
+        tmp.unlink()
+        try:
+            Path("/app/teamai-wolfi-probe").touch(exist_ok=False)
+        except OSError as error:
+            assert error.errno == errno.EROFS
+        else:
+            raise AssertionError("Container root filesystem accepted a write")
+    else:
+        assert set(selected) == wanted
+        assert all("ro" in flags for flags in selected.values())
     return selected
 
 
@@ -145,10 +160,12 @@ def main(observe_wolfi_artifacts=False):
     from model_identity import MODEL, THRESHOLD
 
     process = process_status()
-    mounted = mounts()
+    mounted = mounts(embedded_cache=observe_wolfi_artifacts)
+    nli_verified = None
     if observe_wolfi_artifacts:
-        os_release = Path("/etc/os-release").read_text().splitlines()
-        if "ID=wolfi" not in os_release:
+        os_release = dict(line.split("=", 1) for line in Path("/etc/os-release").read_text().splitlines()
+                          if "=" in line and not line.startswith("#"))
+        if os_release.get("ID", "").strip('"') != "wolfi":
             raise ValueError("Wolfi artifact inventory requires a Wolfi runtime")
         runtime_artifact_evidence = runtime_artifacts(Path("/"))
         runtime_artifact_evidence["packageOwnershipRecords"] = {
@@ -156,6 +173,17 @@ def main(observe_wolfi_artifacts=False):
                                  capture_output=True, text=True, check=True).stdout.splitlines()
             for path in runtime_artifact_evidence["present"]
         }
+        from huggingface_hub import snapshot_download
+        from model_identity import NLI_CHECKSUMS, NLI_REPO, NLI_REVISION
+        from runtime import verify_nli_snapshot
+
+        assert os.getegid() == 10001
+        assert set(os.listdir("/sys/class/net")) == {"lo"}
+        snapshot = Path(snapshot_download(NLI_REPO, revision=NLI_REVISION,
+                                          allow_patterns=list(NLI_CHECKSUMS), local_files_only=True))
+        assert snapshot.resolve().is_relative_to("/cache/huggingface")
+        verify_nli_snapshot(snapshot)
+        nli_verified = {"revision": NLI_REVISION, "files": len(NLI_CHECKSUMS)}
     else:
         runtime_artifact_evidence = verify_runtime_artifacts(Path("/"))
     dependencies = installed_dependencies()
@@ -210,6 +238,11 @@ def main(observe_wolfi_artifacts=False):
 
     maps = Path("/proc/1/maps").read_text().splitlines()
     libraries = ("libacl.so", "libmount.so", "libsqlite3.so", "libsystemd.so", "libudev.so")
+    if observe_wolfi_artifacts:
+        libraries += ("libc.so", "libstdc++.so", "libgomp", "libuuid.so", "libncursesw.so")
+        probe_maps = Path("/proc/self/maps").read_text().splitlines()
+        nli_verified["probeSqliteLinkage"] = sorted({line.split()[-1] for line in probe_maps if "libsqlite3.so" in line})
+        assert nli_verified["probeSqliteLinkage"]
     paths = [Path("/usr/bin") / name for name in ("mount", "umount", "findmnt", "nsenter", "setfacl", "getfacl", "sqlite3")]
     paths.extend(Path("/usr/lib/x86_64-linux-gnu") / name for name in ("libacl.so.1", "libmount.so.1", "libsqlite3.so.0"))
     suid = {}
@@ -224,6 +257,7 @@ def main(observe_wolfi_artifacts=False):
         "routeContract": sorted([sorted(route.methods), route.path] for route in app.routes),
         "predictionFields": sorted(Pair.model_fields), "rejectedInputs": rejections,
         "process": process, "mounts": mounted, "runtimeArtifacts": runtime_artifact_evidence,
+        **({"embeddedNli": nli_verified} if observe_wolfi_artifacts else {}),
         "configDigest": sys.argv[1] if len(sys.argv) > 1 else None, "executablesAndLibraries": {str(path): file_metadata(path) for path in paths},
         "suidOrSgid": suid, "servingProcessMaps": {lib: sorted({line.split()[-1] for line in maps if lib in line}) for lib in libraries},
         "sqliteVersionInProbeProcess": sqlite3.sqlite_version,

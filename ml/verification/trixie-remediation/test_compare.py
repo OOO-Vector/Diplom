@@ -35,6 +35,13 @@ class CrossOsParityTests(unittest.TestCase):
         self.candidate["python"] = "3.14.0"
         self.assertEqual(self.result(), 1)
 
+    def test_embedded_cache_cannot_be_shadowed_by_a_bind_mount(self):
+        self.candidate["embeddedNli"] = {"files": 7}
+        self.candidate["mounts"] = {"/": ["ro"], "/tmp": ["rw"]}
+        self.assertEqual(self.result(), 0)
+        self.candidate["mounts"]["/cache/huggingface"] = ["ro"]
+        self.assertEqual(self.result(), 1)
+
     def test_checks_exact_identity_class_threshold_and_one_ulp_tolerance(self):
         for field, value in (("model", {"id": "other"}), ("predictedClass", "no_conflict"),
                              ("threshold", 0.4), ("score", 0.5000001192092896)):

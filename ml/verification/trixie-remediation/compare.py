@@ -59,7 +59,13 @@ def compare(baseline, candidate, cross_os=False):
             "predictionFields", "rejectedInputs", "process", "mounts")
     if not cross_os:
         keys += ("servingProcessMaps", "python")
+    embedded_nli = cross_os and candidate.get("embeddedNli")
+    if embedded_nli:
+        keys = tuple(key for key in keys if key != "mounts")
     equality = {key: baseline[key] == candidate[key] for key in keys}
+    if embedded_nli:
+        mounts = candidate["mounts"]
+        equality["embeddedNli"] = set(mounts) == {"/", "/tmp"} and "ro" in mounts["/"] and "rw" in mounts["/tmp"]
     if cross_os:
         equality["python313"] = all(runtime["python"].split(".")[:2] == ["3", "13"]
                                    for runtime in (baseline, candidate))

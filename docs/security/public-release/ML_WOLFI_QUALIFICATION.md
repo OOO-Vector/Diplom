@@ -1,41 +1,37 @@
 # Wolfi ML image qualification
 
-**Decision: BLOCKED.** The local Linux Docker API and Buildx did not respond. The Wolfi candidate has no qualification result. Public Release Gate remains **NO-GO**.
+**Decision: NOT QUALIFIED for production.** The project owner reported a successful isolated Linux amd64 run with 0 Critical and 0 High. Independent inspection of the original host artifacts, CI qualification and source-level CVE review are still required. The Public Release Gate remains **NO-GO**.
 
-## Environment and inputs
+## Linux host results, as supplied by the project owner
 
-| Item | Observed value |
+| Check | Reported result |
 | --- | --- |
-| Date and branch | 2026-12-14, `fix/ml-cve-remediation` |
-| Git base | `239e02564cb112932111a62efe3f87ce3099d01b`, with local candidate and verification files |
-| Environment | Windows PowerShell, Docker Desktop, WSL2. `uname -m` in the running Docker Desktop distribution returned `x86_64`. |
-| Default Docker API | `docker version` timed out after 20 seconds. An explicit `docker_engine` named-pipe probe timed out after 12 seconds. |
-| Linux Engine Buildx | `docker --host npipe:////./pipe/dockerDesktopLinuxEngine buildx inspect` timed out after 20 seconds. |
-| Candidate Dockerfile | [Dockerfile.wolfi-candidate](../../../ml/Dockerfile.wolfi-candidate), SHA-256 `b72420baa8e83306789d3887c191170ca0e2534b4a552e9efa7bb140e51a0870` for the working copy |
-| Pinned Wolfi base | linux/amd64 manifest `sha256:82b9256bd68ff9fe705d55c60f4775679cf25b3f901c11f4429d5d26bad301e4`, base config `sha256:c756c57129a060c6b78fbc31b1a2b1e5a019e7db817c2aefe0e48772534610e4` from the previous registry check |
-| Intended interpreter and native stack | Wolfi Python `3.13.18_git20261208-r0`, unchanged `requirements.lock`, `requirements-test.lock` and `requirements-torch.lock`, plus PyTorch `2.14.1+cpu`. Installed versions await a build. |
+| Source revision | `c47a98d485ba9d448fcc80d919eb2010167d51a6` |
+| Runtime image | `teamai-ml-wolfi:runtime-nli-final`, config digest `sha256:5376134ef747167792e5934ffa5f2c23beca8fd133c26dcacdf9abab71888e4d` |
+| Base and architecture | Pinned Wolfi amd64 manifest `sha256:82b9256bd68ff9fe705d55c60f4775679cf25b3f901c11f4429d5d26bad301e4` |
+| Image size | 990,370,944 bytes, 39.6% smaller than the 1,639,345,652-byte Trixie reference |
+| Offline runtime | Reported PASS for `/health`, `/ready`, hardened `/predict` and all seven NLI files. No OOM was reported. |
+| Controls | Reported PASS for read-only root filesystem, isolated network and writable `/tmp`. UID/GID `10001:10001`, network `none`, all capabilities dropped and no-new-privileges enabled. |
+| Parity | Reported PASS, class `conflict` in all three fixtures. Float32 ULP differences were 1 for contradiction, 0 for matching text and 0 for Unicode. |
+| Model identity | `2cf3734af56d1ce76156`, ONNX SHA-256 `ccb67bb7ed841df77e7021059a349fbb8fe373fca2f1c70b3ae403eaee7be59d`, bundle SHA-256 `94b0c1ae6b4d3105c496b8911156b5193ba39b367f3e20d85cd84059ce68a16a`, `text-embedding-3-small`, 1536 dimensions. |
+| Trivy 0.74.0 | Reported 0 Critical, 0 High, 0 Medium, 0 Low and 0 Unknown across 36 OS and 67 Python packages. Owner reports the Trivy image ID matched the inspected image ID. |
+| SBOM | Reported CycloneDX 1.7 with 104 components and a passing structure check. Checksum unavailable in the workspace. |
 
-The Dockerfile and locks were inspected against the [ML Quality workflow](../../../.github/workflows/ml-quality.yml). The recipe pins the base manifest and selected APK versions. Record the resolved transitive APKs and their source provenance at build time. The base manifest and Dockerfile hash do not identify a final image.
+The Linux originals are reported under `~/wolfi-evidence/final/` and `~/wolfi-evidence/hardening/`. The Windows worktree could not access `trivy.json`, `wolfi-sbom.cdx.json`, `image-inspect.json`, `container-inspect.json`, `container.log`, the hardening artifacts or their `SHA256SUMS`. The table records the supplied measurement summary. The full Wolfi ML suite and coverage, graceful shutdown, actual native linkage and original build provenance were not established by that summary.
 
-## Qualification phases
+## CI and release integration
 
-| Phase | Result |
-| --- | --- |
-| Build | Blocked at engine preflight. There is no final image ID, observed image architecture, package inventory, size, or build log. |
-| Runtime and ABI | Pending. Python imports, shared-library dependencies, ONNX and tokenizer loading, embedding inputs, liveness, readiness and graceful shutdown require a running Wolfi container. |
-| Existing ML suite | Pending. Wolfi passed, failed and skipped counts and coverage are unmeasured. |
-| EXP-15 working-tree integrity | Verified SHA-256 of all 12 manifest-listed files and the bundle manifest. The ONNX, model config and manifest hashes also matched the archived Trixie evidence. |
-| Wolfi inference parity | Pending. The historical measurements below remain the comparison reference. |
-| Security | Pending. There is no Wolfi raw Trivy report, severity count, SBOM, SBOM checksum or build provenance. |
-| Size | Wolfi size unmeasured. The qualified Trixie image reports 1,639,345,652 bytes, about 1.64 GB. |
+The [Wolfi qualification workflow](../../../.github/workflows/ml-wolfi-qualification.yml) builds test and runtime targets on Linux amd64, compares the hardened runtime with the checksum-pinned [historical Trixie probe](evidence/wolfi/trixie-reference-runtime.json), and retains the exact-image scan, SBOM, package inventory, build metadata and checksums. Run statuses are available in [PR #105](https://github.com/OOO-Vector/Diplom/pull/105/checks).
 
-Seven existing local verification-tool tests passed, including filesystem probes and cross-OS parity acceptance and rejection checks. They use local fixtures and do not run the inference container.
+The historical probe is copied byte-for-byte from the Trixie candidate artifact and has SHA-256 `84b71e9802bf921f2dd2e447c8c2bd5ec36bacc41a413022185f0cd876b3e1f6`. The current worktree passed eight verifier unit tests, Bash syntax and actionlint. Compose rendered with test values and confirmed the expected image selection and inherited mount. The latest full ML Quality success before this change belongs to the original Trixie workflow on `c47a98d`. [ML Quality run](https://github.com/OOO-Vector/Diplom/actions/runs/49452276167).
+
+Base Compose selects `ml/Dockerfile` and mounts `ML_NLI_CACHE` at `/cache/huggingface`. The production overlay uses the reviewed `ML_RELEASE_IMAGE` and retains that inherited mount. The bind mount would hide Wolfi's embedded snapshot even with an empty host directory. The dedicated workflow uses the embedded cache without a bind mount. Any separately approved Wolfi Compose rollout needs an explicit overlay that resets `ml-inference.volumes` with `!reset []` and a check of the rendered service and offline readiness. The current Compose files remain unchanged.
 
 ## Historical baseline and open CVE evidence
 
 The qualified Trixie config digest is `sha256:97668c3e803acc6027f3c7b696ecac607026e044d756c70dcac6405ac2e0325a`. Archived results record 24 ML cases passed at 81.54% coverage and Trivy 0.74.0 counts of **0 Critical, 43 High, 60 Medium, 69 Low and 14 Unknown**. The baseline and native Trixie images agreed at **0 float32 ULP** on all three fixtures with exact identity `2cf3734af56d1ce76156`, threshold `0.36858537793159485` and class `conflict`. Scores were `0.9922280311584473` for contradiction, `0.49494731426239014` for matching text and `0.9925885200500488` for Unicode contradiction. [Trixie raw scan, SBOM and inventory](https://github.com/OOO-Vector/Diplom/actions/runs/49388287467/artifacts/16810025466) · [Archived prediction and ABI results](https://github.com/OOO-Vector/Diplom/actions/runs/49388287467/artifacts/16810015584).
 
-The [43-row CVE/package matrix](evidence/ml-cve-elimination-matrix.csv) links vendor statuses and upstream patches. Prior Wolfi APK inspection established that the ncurses package contains `infocmp` and that the sqlite-libs and libuuid payloads contain the corresponding shared libraries. A complete image inventory and authenticated source verification are still required. Wolfi secdb did not list these CVEs in the previous comparison. The following items all remain open for the final Wolfi image.
+The [43-row CVE/package matrix](evidence/ml-cve-elimination-matrix.csv) links vendor statuses and upstream patches. Prior Wolfi APK inspection established that the ncurses package contains `infocmp` and that the sqlite-libs and libuuid payloads contain the corresponding shared libraries. A complete image inventory and authenticated source verification are still required. Wolfi secdb did not list these CVEs in the previous comparison. An empty raw scanner result is insufficient to close these items. All eleven require final-image package or source evidence.
 
 | CVE | Upstream fixed version or patch evidence | Verification still required |
 | --- | --- | --- |
@@ -51,37 +47,6 @@ The [43-row CVE/package matrix](evidence/ml-cve-elimination-matrix.csv) links ve
 | CVE-2026-119379 | SQLite 3.54.1, Session patch in the matrix | Verify Wolfi sqlite-libs source and inspect SQLite Session extension support. |
 | CVE-2026-54369 | ACL 2.4.0, patches in the matrix | Check ACL package and ABI presence, and verify any installed library against the source fixes. |
 
-## Resume on a working linux/amd64 Docker host
+## Reproduction
 
-From the local worktree, capture the full output of each build. Use `--load` for local tests and archive both the exact image and BuildKit metadata. If generating max-mode BuildKit attestations, export a local OCI archive and check that its image config digest matches the tested local image.
-
-```bash
-set -euo pipefail
-evidence=$(mktemp -d)
-for stage in runtime test; do
-  docker buildx build --platform linux/amd64 --target "$stage" --load --progress plain \
-    --metadata-file "$evidence/$stage-build.json" -t "teamai-ml-wolfi:$stage" \
-    -f ml/Dockerfile.wolfi-candidate ml 2>&1 | tee "$evidence/$stage-build.log"
-done
-runtime_id=$(docker image inspect --format '{{.Id}}' teamai-ml-wolfi:runtime)
-test_id=$(docker image inspect --format '{{.Id}}' teamai-ml-wolfi:test)
-docker image inspect "$runtime_id" > "$evidence/image.json"
-docker run --rm --network none --read-only --entrypoint cat "$runtime_id" /lib/apk/db/installed \
-  > "$evidence/apk-installed"
-docker run --rm --network none \
-  -e ML_OPENAPI_PATH=/contract/ml-inference.openapi.yaml \
-  -v "$PWD/docs/api/ml-inference.openapi.yaml:/contract/ml-inference.openapi.yaml:ro" \
-  -v "$evidence:/reports" "$test_id" python -m pytest \
-  --cov=app --cov=runtime --cov=model_identity --cov=preprocessing \
-  --cov-report=term-missing --cov-report=xml:/reports/coverage.xml --cov-fail-under=70 \
-  --junitxml=/reports/pytest.xml 2>&1 | tee "$evidence/test.log"
-docker image save -o "$evidence/runtime.tar" "$runtime_id"
-trivy --cache-dir "$evidence/trivy-cache" image --input "$evidence/runtime.tar" \
-  --scanners vuln --list-all-pkgs --timeout 10m --format json --output "$evidence/trivy.json"
-trivy --cache-dir "$evidence/trivy-cache" image --input "$evidence/runtime.tar" \
-  --timeout 10m --format cyclonedx --output "$evidence/sbom.cdx.json"
-trivy --cache-dir "$evidence/trivy-cache" version --format json > "$evidence/trivy-version.json"
-(cd "$evidence" && sha256sum runtime.tar trivy.json sbom.cdx.json > SHA256SUMS)
-```
-
-Use the [offline runtime and cross-OS parity procedure](ML_CVE_ELIMINATION.md#remaining-qualification) with the same `runtime_id`. Capture imports, linkage, runtime startup and an explicit SIGTERM shutdown check. Correlate all results to that config digest. Review provenance and the original CVEs individually even if the raw severity counts are zero.
+Run `bash ml/verification/wolfi/qualify.sh /absolute/path/to/wolfi-evidence` from the repository root on a working Linux amd64 Docker host. Preserve the resulting evidence and keep the locally built images private. The workflow retains an independent run log and artefacts for the reviewed revision.

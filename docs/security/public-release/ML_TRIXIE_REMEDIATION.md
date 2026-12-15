@@ -139,3 +139,5 @@ Trivy 0.74.0 reported **0 Critical / 43 High / 60 Medium / 69 Low / 14 Unknown**
 Treat the local Debian packages as maintained overrides. Review new advisories against their actual source versions and refresh the locked sources when necessary. A future Trixie fix on a lower upstream version will require an explicit switch back to Debian's binary packages. APT will keep the numerically newer local package during an ordinary upgrade.
 
 The verification workflow produces runtime and security evidence for the ML image only. The raw High findings keep the public release disposition at **NO-GO** under the existing gate. A source assessment or VEX document has no effect on that gate. No images were published and no deployment was performed. [Release policy](RELEASE_PROCESS.md).
+
+The later [Wolfi qualification](ML_WOLFI_QUALIFICATION.md) concerns a separate image and preserves these Trixie findings and image-scoped evidence.
