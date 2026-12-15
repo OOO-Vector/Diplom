@@ -97,7 +97,7 @@ def apk_ownership(path):
         "ownershipLookup": "PACKAGE_OWNED" if result.returncode == 0 and ownership else "NOT_REPORTED_BY_APK",
         "ownership": ownership,
         "lookupExitCode": result.returncode,
-        "lookupStderr": result.stderr.strip(),
+        "lookupStderr": (result.stderr or "").strip(),
     }
 
 
