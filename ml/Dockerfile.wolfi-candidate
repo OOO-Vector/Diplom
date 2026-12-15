@@ -5,7 +5,7 @@ FROM cgr.dev/chainguard/wolfi-base@sha256:82b9256bd68ff9fe705d55c60f4775679cf25b
 COPY verification/wolfi/keys/wolfi-signing.rsa.pub /etc/apk/keys/wolfi-signing.rsa.pub
 
 RUN echo "f0031424cf46f7db780ce63a45f0fd6aa6f85f601e6bb3b7a91fe3d4d5b7d2cc  /etc/apk/keys/wolfi-signing.rsa.pub" | sha256sum -c - \
-    && printf '%s\\n' 'https://packages.wolfi.dev/os' > /etc/apk/repositories \
+    && printf '%s\n' 'https://packages.wolfi.dev/os' > /etc/apk/repositories \
     && apk update \
     && mkdir -p /tmp/apk-provenance/packages \
     && cp /var/cache/apk/APKINDEX*.tar.gz /tmp/apk-provenance/ \
