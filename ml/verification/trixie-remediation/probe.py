@@ -76,13 +76,19 @@ def verify_runtime_artifacts(root):
 
 def apk_ownership(path):
     observed = Path(path)
-    # APK records the installed path even when a merged /bin aliases /usr/bin.
-    installed = observed.parent.resolve(strict=True) / observed.name
+    # Resolve the complete path: the executable itself may be a symlink
+    # (for example, /usr/bin/nsenter -> /usr/bin/busybox), not just its parent.
+    installed = observed.resolve(strict=True)
     result = subprocess.run(["apk", "info", "--who-owns", str(installed)],
                             capture_output=True, text=True, check=True)
-    if not result.stdout.strip():
-        raise ValueError(f"No APK ownership for {path}")
-    return {"installedPath": str(installed), "ownership": result.stdout.splitlines()}
+    ownership = result.stdout.splitlines()
+    if not ownership:
+        raise ValueError(f"No APK ownership for observed path {path} (resolved to {installed})")
+    return {
+        "observedPath": str(observed),
+        "resolvedPath": str(installed),
+        "ownership": ownership,
+    }
 
 
 def request(path, payload=None, content_type="application/json"):
