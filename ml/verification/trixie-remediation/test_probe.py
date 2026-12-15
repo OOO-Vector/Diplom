@@ -17,12 +17,14 @@ class RuntimeArtifactTests(unittest.TestCase):
             result = apk_ownership(str(observed))
         resolve.assert_called_once_with(strict=True)
         apk.assert_called_once_with(["apk", "info", "--who-owns", installed],
-                                    capture_output=True, text=True, check=True)
+                                    capture_output=True, text=True, check=False)
         self.assertEqual(result["observedPath"], str(observed))
         self.assertEqual(result["resolvedPath"], installed)
         self.assertEqual(result["ownership"], [f"{installed} is owned by busybox"])
+        self.assertEqual(result["ownershipLookup"], "PACKAGE_OWNED")
+        self.assertEqual(result["lookupExitCode"], 0)
 
-    def test_apk_ownership_rejects_missing_owner_for_resolved_target(self):
+    def test_apk_ownership_preserves_missing_owner_as_explicit_evidence(self):
         with patch.object(Path, "resolve", return_value=Path("/usr/bin/unowned")), \
                 patch("probe.subprocess.run", return_value=subprocess.CompletedProcess(
                     [], 0, stdout="\n")):
