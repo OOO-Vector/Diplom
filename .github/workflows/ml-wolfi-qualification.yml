@@ -25,6 +25,23 @@ jobs:
           persist-credentials: false
       - name: Verify the experimental runtime and retain exact-image evidence
         run: bash ml/verification/wolfi/qualify.sh "$RUNNER_TEMP/wolfi-evidence"
+      - name: Verify signed Wolfi APK provenance for ncurses and SQLite
+        run: |
+          set -euo pipefail
+          reports="$RUNNER_TEMP/wolfi-evidence"
+          mkdir -p "$reports/packages"
+          docker run --rm --mount "type=bind,source=$reports,target=/evidence" \
+            --entrypoint sh teamai-ml-wolfi:runtime -ec '
+              apk update
+              cp /lib/apk/db/installed /evidence/apk-installed.db
+              cp /var/cache/apk/APKINDEX*.tar.gz /evidence/
+              apk fetch --no-cache --output /evidence/packages \
+                ncurses=6.6.20261212-r0 sqlite-libs=3.55.0-r0
+              apk verify /evidence/packages/*.apk > /evidence/apk-verify.txt
+            '
+          python ml/verification/wolfi/source-provenance.py \
+            "$reports/apk-installed.db" "$reports" \
+            "$reports/apk-verify.txt" "$reports/source-provenance.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
