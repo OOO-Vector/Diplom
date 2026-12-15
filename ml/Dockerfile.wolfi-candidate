@@ -1,9 +1,14 @@
 FROM cgr.dev/chainguard/wolfi-base@sha256:82b9256bd68ff9fe705d55c60f4775679cf25b3f901c11f4429d5d26bad301e4 AS base
 
-RUN apk add --no-cache \
+RUN apk add \
       python-3.13=3.13.18_git20261208-r0 \
       libgomp=16.2.0-r5 libstdc++=16.2.0-r5 \
       ncurses=6.6.20261212-r0 sqlite-libs=3.55.0-r0 libuuid=2.42.4-r4 \
+    && mkdir -p /tmp/apk-provenance/packages \
+    && apk fetch --output /tmp/apk-provenance/packages \
+      ncurses=6.6.20261212-r0 sqlite-libs=3.55.0-r0 \
+    && cp /var/cache/apk/APKINDEX*.tar.gz /tmp/apk-provenance/ \
+    && cp /lib/apk/db/installed /tmp/apk-provenance/apk-installed.db \
     && python3.13 -m venv /opt/venv
 
 ENV PATH=/opt/venv/bin:$PATH \
@@ -36,6 +41,9 @@ RUN mkdir -p /cache/huggingface \
     && python prefetch_nli.py \
     && chmod -R a+rX /cache/huggingface
 
+FROM scratch AS apk-evidence
+COPY --from=base /tmp/apk-provenance/ /
+
 FROM base AS test
 
 COPY requirements-test.lock .
@@ -48,6 +56,8 @@ COPY tests ./tests/
 CMD ["python", "-m", "pytest", "--cov=app", "--cov=runtime", "--cov=model_identity", "--cov=preprocessing", "--cov-report=term-missing", "--cov-fail-under=70"]
 
 FROM base AS runtime
+
+RUN rm -rf /tmp/apk-provenance
 
 COPY requirements-torch.lock .
 
