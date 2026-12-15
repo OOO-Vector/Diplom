@@ -8,18 +8,26 @@ from probe import apk_ownership, verify_runtime_artifacts
 
 
 class RuntimeArtifactTests(unittest.TestCase):
-    def test_apk_ownership_queries_canonical_parent_without_losing_observed_alias(self):
-        canonical = Path("/usr/bin")
-        installed = str(canonical / "infocmp")
-        with patch.object(Path, "resolve", return_value=canonical) as resolve, \
+    def test_apk_ownership_resolves_the_complete_executable_symlink(self):
+        observed = Path("/usr/bin/nsenter")
+        installed = "/usr/bin/busybox"
+        with patch.object(Path, "resolve", return_value=Path(installed)) as resolve, \
                 patch("probe.subprocess.run", return_value=subprocess.CompletedProcess(
-                    [], 0, stdout=f"{installed} is owned by ncurses\n")) as apk:
-            result = apk_ownership("/bin/infocmp")
+                    [], 0, stdout=f"{installed} is owned by busybox\n")) as apk:
+            result = apk_ownership(str(observed))
         resolve.assert_called_once_with(strict=True)
         apk.assert_called_once_with(["apk", "info", "--who-owns", installed],
                                     capture_output=True, text=True, check=True)
-        self.assertEqual(result["installedPath"], installed)
-        self.assertEqual(result["ownership"], [f"{installed} is owned by ncurses"])
+        self.assertEqual(result["observedPath"], str(observed))
+        self.assertEqual(result["resolvedPath"], installed)
+        self.assertEqual(result["ownership"], [f"{installed} is owned by busybox"])
+
+    def test_apk_ownership_rejects_missing_owner_for_resolved_target(self):
+        with patch.object(Path, "resolve", return_value=Path("/usr/bin/unowned")), \
+                patch("probe.subprocess.run", return_value=subprocess.CompletedProcess(
+                    [], 0, stdout="\n")):
+            with self.assertRaisesRegex(ValueError, "resolved to /usr/bin/unowned"):
+                apk_ownership("/bin/tool")
 
     def test_forbidden_files_and_services(self):
         for name in ("usr/bin/infocmp", "usr/bin/nsenter.distrib", "usr/lib/systemd/systemd-homed",
