@@ -30,7 +30,9 @@ jobs:
           set -euo pipefail
           reports="$RUNNER_TEMP/wolfi-evidence"
           mkdir -p "$reports/packages"
-          docker run --rm --mount "type=bind,source=$reports,target=/evidence" \
+          # APK repository maintenance needs root in this disposable evidence container.
+          # The actual ML runtime qualification above remains non-root.
+          docker run --rm --user 0:0 --mount "type=bind,source=$reports,target=/evidence" \
             --entrypoint sh teamai-ml-wolfi:runtime -ec '
               apk update
               cp /lib/apk/db/installed /evidence/apk-installed.db
