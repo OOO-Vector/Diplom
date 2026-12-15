@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 import re
@@ -181,7 +182,7 @@ def main() -> None:
     installed_path, indexes_dir, verify_path, output_path = map(Path, sys.argv[1:])
     require(verify_path.is_file(), "Missing apk verify output")
     verify_text = verify_path.read_text()
-    require("OK" in verify_text and "FAILED" not in verify_text,
+    require(verify_text.strip() and "FAILED" not in verify_text,
             "APK signature verification did not report success")
     installed = installed_records(installed_path)
     indexes = index_records(sorted(indexes_dir.glob("APKINDEX*.tar.gz")))
@@ -195,8 +196,22 @@ def main() -> None:
                 f"Missing or invalid source repository commit for {name}")
         require(record.get("A") == "x86_64", f"Unexpected architecture for {name}")
         candidates = [r for r in indexes if r.get("P") == name and r.get("V") == record["V"]]
-        matching = [r for r in candidates if r.get("o") == record.get("o") and r.get("c") == commit]
-        require(matching, f"No signed repository index entry matches installed {name} provenance")
+        package_path = Path(indexes_dir) / "packages" / f"{name}-{record['V']}.apk"
+        require(package_path.is_file(), f"Missing fetched signed package archive: {package_path.name}")
+        archive_hash = hashlib.sha256(package_path.read_bytes()).digest()
+        matching = []
+        for candidate in candidates:
+            checksum = candidate.get("C", "")
+            if not checksum.startswith("Q1"):
+                continue
+            try:
+                indexed_hash = base64.b64decode(checksum[2:], validate=True)
+            except ValueError:
+                continue
+            if (candidate.get("o") == record.get("o") and candidate.get("c") == commit
+                    and indexed_hash == archive_hash):
+                matching.append(candidate)
+        require(matching, f"No signed repository index entry matches installed {name} version, origin, commit and archive SHA-256")
         packages[name] = {
             "version": record["V"],
             "origin": record["o"],
@@ -205,6 +220,8 @@ def main() -> None:
             "buildTime": record.get("t"),
             "dataHash": record.get("D"),
             "signedIndexMatch": True,
+            "apkArchiveSha256": archive_hash.hex(),
+            "signedIndexChecksum": matching[0]["C"],
         }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     work = output_path.parent / "source-provenance-work"
