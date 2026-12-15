@@ -1,0 +1,7 @@
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+[0;93m2026-12-15 01:40:47.043628720 [W:onnxruntime:Default, telemetry_1ds.cc:613 operator()] Failed to persist telemetry device ID; using an in-memory identifier[m
+Loading weights:   0%|          | 0/106 [00:00<?, ?it/s]Loading weights: 100%|██████████| 106/106 [00:00<00:00, 2367.42it/s]
+INFO:     {"event": "ml_prediction", "correlationId": "ba88cd01-a0f0-43a1-af40-831dd0b69846", "modelVersion": "2cf3734af56d1ce76156", "featureSchemaVersion": "semantic-interaction-301-v1", "durationMs": 318.228, "runtimeStatus": "completed", "decisionALength": 75, "decisionBLength": 77, "projectContextLength": 31, "vectorADimensions": 1536, "vectorBDimensions": 1536, "httpStatus": 200, "predictionClass": "conflict", "score": 0.992228090763092}

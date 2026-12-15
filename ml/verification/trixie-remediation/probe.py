@@ -74,6 +74,17 @@ def verify_runtime_artifacts(root):
     return result
 
 
+def apk_ownership(path):
+    observed = Path(path)
+    # APK records the installed path even when a merged /bin aliases /usr/bin.
+    installed = observed.parent.resolve(strict=True) / observed.name
+    result = subprocess.run(["apk", "info", "--who-owns", str(installed)],
+                            capture_output=True, text=True, check=True)
+    if not result.stdout.strip():
+        raise ValueError(f"No APK ownership for {path}")
+    return {"installedPath": str(installed), "ownership": result.stdout.splitlines()}
+
+
 def request(path, payload=None, content_type="application/json"):
     raw = json.dumps(payload).encode() if payload is not None else None
     call = Request(URL + path, data=raw, headers={"Content-Type": content_type})
@@ -169,8 +180,7 @@ def main(observe_wolfi_artifacts=False):
             raise ValueError("Wolfi artifact inventory requires a Wolfi runtime")
         runtime_artifact_evidence = runtime_artifacts(Path("/"))
         runtime_artifact_evidence["packageOwnershipRecords"] = {
-            path: subprocess.run(["apk", "info", "--who-owns", path],
-                                 capture_output=True, text=True, check=True).stdout.splitlines()
+            path: apk_ownership(path)
             for path in runtime_artifact_evidence["present"]
         }
         from huggingface_hub import snapshot_download

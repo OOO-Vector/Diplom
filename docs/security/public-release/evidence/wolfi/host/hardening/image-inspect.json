@@ -1,0 +1,97 @@
+[
+    {
+        "Id": "sha256:68e65beffd4be6d74e2e727ae84e3f30d241c708c9cfa9094a357216911887df",
+        "RepoTags": [
+            "teamai-ml-wolfi:runtime-nli-qualified"
+        ],
+        "RepoDigests": [
+            "teamai-ml-wolfi@sha256:68e65beffd4be6d74e2e727ae84e3f30d241c708c9cfa9094a357216911887df"
+        ],
+        "Comment": "buildkit.dockerfile.v0",
+        "Created": "2026-12-14T22:31:22.998588624Z",
+        "Author": "github.com/chainguard-dev/apko",
+        "Config": {
+            "User": "10001:10001",
+            "ExposedPorts": {
+                "8000/tcp": {}
+            },
+            "Env": [
+                "PATH=/opt/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/bin:/usr/sbin:/sbin:/bin",
+                "SSL_CERT_FILE=/etc/ssl/certs/ca-certificates.crt",
+                "PYTHONDONTWRITEBYTECODE=1",
+                "PYTHONUNBUFFERED=1",
+                "OMP_NUM_THREADS=1",
+                "MKL_NUM_THREADS=1",
+                "OPENBLAS_NUM_THREADS=1",
+                "HOME=/home/mluser",
+                "HF_HOME=/cache/huggingface",
+                "HF_HUB_OFFLINE=1",
+                "TRANSFORMERS_OFFLINE=1"
+            ],
+            "Cmd": [
+                "python",
+                "-m",
+                "uvicorn",
+                "app:app",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "8000",
+                "--no-access-log",
+                "--limit-concurrency",
+                "16"
+            ],
+            "WorkingDir": "/app",
+            "Labels": {
+                "dev.chainguard.image.title": "wolfi-base",
+                "dev.chainguard.package.main": "",
+                "org.opencontainers.image.authors": "Chainguard Team https://www.chainguard.dev/",
+                "org.opencontainers.image.created": "2026-12-14T13:31:24Z",
+                "org.opencontainers.image.source": "https://github.com/chainguard-images/images/tree/main/images/wolfi-base",
+                "org.opencontainers.image.title": "wolfi-base",
+                "org.opencontainers.image.url": "https://images.chainguard.dev/directory/image/wolfi-base/overview",
+                "org.opencontainers.image.vendor": "Chainguard"
+            },
+            "ArgsEscaped": true
+        },
+        "Architecture": "amd64",
+        "Os": "linux",
+        "Size": 990370944,
+        "RootFS": {
+            "Type": "layers",
+            "Layers": [
+                "sha256:8458344f5c9c1d7975a39ac6a8540088fffdad62c49c11751b0e1fd3a7864004",
+                "sha256:e2860e86093750656d9d30eebce2a12afc9a01da0e1f89adef45f56a259e5b42",
+                "sha256:966b3c97a0506258779b9d0f271429eea02de730c5ce948ab59a157df572cf2b",
+                "sha256:d033b7ba59a083cbba4bb597f77cb6201d67b4212df1e572249248065637ebc8",
+                "sha256:3994149e60e03259157af3fdaa68a3cf0283cf562bf47872e263a5e62b638b58",
+                "sha256:9a5af3c2653f7d6d3a12beb2f639b46246b03c9def6fbf03653bcdc2fbf769be",
+                "sha256:c77049249d91fe78f3e8aebf20efb151aa6ff5a0d3dd938af712a4aa6e8eee6c",
+                "sha256:9d1c9722a32dfefe8d5f2da19145bffb5ef101766874b306036cfcd2b2c5a162",
+                "sha256:807d63ccc741d9da0cef87e1e94286aaf6b38c604dc59114e4c26321035f05e4",
+                "sha256:b0e693cec409da802ed3586b03c15d82668bd111abd6a2afcf35b1fa359d9169",
+                "sha256:5667ef070bfee4619b0eaf9fed317d56c067b30c73b242be73205b75e11958e9",
+                "sha256:20ef14c196e3e306d0f7fb720d0ffa9a4fefb3ddf856522cc4c866343e59ed59",
+                "sha256:db025808c5d51239bc20897ff3efa451d2b0bc0f23c9c506d7983d6b4db0b4e2",
+                "sha256:45471d4563ab3e6efbdbbdcc38d341508798516ed32fb711cb0cec861b081771",
+                "sha256:e57ca1dfb60f845a4893104730818bd43467b2e4b4cdbb89b0fadd7c14bd9175",
+                "sha256:8f84e7c8ac2128a5a981d43690b2ff73294b083c41884510297796eaee9c22d0",
+                "sha256:822f242c2849a52fd2bba902a338abf276bdef2122af148d20ac65af6f2aea1b",
+                "sha256:1fce8c857daf5cf0cfb736d23b603dd09f6b4069642d64dbbef621c24ccad52b",
+                "sha256:2a1fabea183f1cacd6941de9306a3b35c4771aa943743215f5eb232ca24fefb5",
+                "sha256:084a42b9b14d6a6637c3b36cabc6d35e5957372aa90bd6352dae4b34a6a2f458",
+                "sha256:fce4148bcf29f61664873f989426a1f279408345052d01ca793bbb3e3f8635c1",
+                "sha256:bd6e3fc697de20da711cf61c273f567af36bdd6b1565676973a750b501855b05",
+                "sha256:830f5a8673377ba81b2e064d297c119e52dd404d23445429ecdac77597cc86c0"
+            ]
+        },
+        "Metadata": {
+            "LastTagTime": "2026-12-15T00:58:34.976247758Z"
+        },
+        "Descriptor": {
+            "mediaType": "application/vnd.oci.image.index.v1+json",
+            "digest": "sha256:68e65beffd4be6d74e2e727ae84e3f30d241c708c9cfa9094a357216911887df",
+            "size": 856
+        }
+    }
+]

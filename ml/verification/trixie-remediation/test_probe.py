@@ -1,11 +1,26 @@
 from pathlib import Path
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
-from probe import verify_runtime_artifacts
+from probe import apk_ownership, verify_runtime_artifacts
 
 
 class RuntimeArtifactTests(unittest.TestCase):
+    def test_apk_ownership_queries_canonical_parent_without_losing_observed_alias(self):
+        canonical = Path("/usr/bin")
+        installed = str(canonical / "infocmp")
+        with patch.object(Path, "resolve", return_value=canonical) as resolve, \
+                patch("probe.subprocess.run", return_value=subprocess.CompletedProcess(
+                    [], 0, stdout=f"{installed} is owned by ncurses\n")) as apk:
+            result = apk_ownership("/bin/infocmp")
+        resolve.assert_called_once_with(strict=True)
+        apk.assert_called_once_with(["apk", "info", "--who-owns", installed],
+                                    capture_output=True, text=True, check=True)
+        self.assertEqual(result["installedPath"], installed)
+        self.assertEqual(result["ownership"], [f"{installed} is owned by ncurses"])
+
     def test_forbidden_files_and_services(self):
         for name in ("usr/bin/infocmp", "usr/bin/nsenter.distrib", "usr/lib/systemd/systemd-homed",
                      "usr/bin/homectl", "usr/share/perl/5.40/Archive/Tar.pm",
