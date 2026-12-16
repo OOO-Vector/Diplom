@@ -32,7 +32,7 @@ env POSTGRES_RELEASE_IMAGE=postgres:16 \
   FRONTEND_RELEASE_IMAGE=example.invalid/frontend:qualification \
   APP_KEY_DIRECTORY=/tmp/teamai-qualification-keys \
   PUBLIC_HOST=teamai.example.invalid POSTGRES_PASSWORD=qualification DB_APP_PASSWORD=qualification \
-  docker compose -f compose.yaml -f compose.production.yaml -f compose.wolfi.yaml \
+  docker compose --profile ml -f compose.yaml -f compose.production.yaml -f compose.wolfi.yaml \
   config --format json > "$reports/compose-wolfi.json"
 python ml/verification/wolfi/validate-compose.py "$reports/compose-wolfi.json" \
   | tee "$reports/compose-validation.txt"
@@ -53,6 +53,7 @@ done
 image=$(docker image inspect --format '{{.Id}}' teamai-ml-wolfi:runtime)
 test_image=$(docker image inspect --format '{{.Id}}' teamai-ml-wolfi:test)
 docker image inspect "$image" > "$reports/image-inspect.json"
+docker image history --no-trunc --format '{{.Size}}\t{{.CreatedBy}}' "$image" > "$reports/image-history.txt"
 docker run --rm --network none --read-only --entrypoint cat "$image" /lib/apk/db/installed \
   > "$reports/apk-installed"
 python ml/verification/wolfi/apk_snapshot.py "$snapshot" --installed "$reports/apk-installed" \
