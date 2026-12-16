@@ -14,7 +14,7 @@ import zlib
 
 HERE = Path(__file__).resolve().parent
 KEY = HERE / 'keys/wolfi-signing.rsa.pub'
-WOLFI_TRUST_ROOT_FINGERPRINT = 'dfcbba33367073f28aa66977daf60dd92d70432a76635437a5f23dcbe04927f9'
+WOLFI_TRUST_ROOT_FINGERPRINT = 'f0031424cf46f7db780ce63a45f0fd6aa6f85f601e6bb3b7a91fe3d4d5b7d2cc'
 REPOSITORY = 'https://packages.wolfi.dev/os/x86_64'
 LOCK = json.loads((HERE / 'apk-lock.json').read_bytes())
 
