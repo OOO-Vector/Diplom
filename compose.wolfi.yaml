@@ -1,0 +1,7 @@
+# Use with compose.yaml and compose.production.yaml for the Wolfi ML runtime.
+# The NLI cache is embedded in the immutable image; never bind-mount over it.
+services:
+  ml-inference:
+    image: ${ML_WOLFI_RELEASE_IMAGE:?set reviewed Wolfi image}
+    build: !reset null
+    volumes: !reset []
