@@ -120,6 +120,27 @@ def file_metadata(path):
             "owner": metadata.st_uid, "group": metadata.st_gid}
 
 
+def tree_usage(root):
+    root = Path(root)
+    if not root.exists():
+        return {"bytes": 0, "files": 0, "largestFiles": []}
+    total = 0
+    files = []
+    for directory, _, names in os.walk(root, followlinks=False):
+        for name in names:
+            path = Path(directory) / name
+            try:
+                if path.is_symlink() or not path.is_file():
+                    continue
+                size = path.stat().st_size
+            except OSError:
+                continue
+            total += size
+            files.append({"path": str(path), "bytes": size})
+    files.sort(key=lambda item: item["bytes"], reverse=True)
+    return {"bytes": total, "files": len(files), "largestFiles": files[:10]}
+
+
 def process_status():
     status = dict(line.split(":", 1) for line in Path("/proc/1/status").read_text().splitlines())
     result = {key: status[key].strip() for key in ("Uid", "CapEff", "CapPrm", "CapBnd", "NoNewPrivs", "Seccomp")}
@@ -286,6 +307,9 @@ def main(observe_wolfi_artifacts=False):
         **({"embeddedNli": nli_verified} if observe_wolfi_artifacts else {}),
         "configDigest": sys.argv[1] if len(sys.argv) > 1 else None, "executablesAndLibraries": {str(path): file_metadata(path) for path in paths},
         "suidOrSgid": suid, "servingProcessMaps": {lib: sorted({line.split()[-1] for line in maps if lib in line}) for lib in libraries},
+        **({"diskUsage": {str(path): tree_usage(path) for path in
+             (Path("/opt/venv"), Path("/cache/huggingface"), Path("/app/model"), Path("/usr/lib"))}
+            } if observe_wolfi_artifacts else {}),
         "sqliteVersionInProbeProcess": sqlite3.sqlite_version,
         "sqliteOptionsInProbeProcess": [row[0] for row in sqlite3.connect(":memory:").execute("PRAGMA compile_options")],
     }, indent=2, sort_keys=True))
