@@ -4,7 +4,7 @@ FROM cgr.dev/chainguard/wolfi-base@sha256:82b9256bd68ff9fe705d55c60f4775679cf25b
 COPY verification/wolfi/keys/wolfi-signing.rsa.pub /usr/local/share/wolfi-keys/wolfi-signing.rsa.pub
 RUN --network=none --mount=type=bind,from=wolfi_apks,target=/wolfi-apks,readonly \
     printf '%s  %s\n' f0031424cf46f7db780ce63a45f0fd6aa6f85f601e6bb3b7a91fe3d4d5b7d2cc /usr/local/share/wolfi-keys/wolfi-signing.rsa.pub \
-      | sha256sum --check - \
+      | sha256sum -c - \
     && apk --keys-dir /usr/local/share/wolfi-keys --repositories-file /dev/null \
       --repository /wolfi-apks --no-cache add $(cat /wolfi-apks/world) \
     && python3.13 -m venv /opt/venv
