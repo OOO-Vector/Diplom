@@ -1,4 +1,4 @@
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
@@ -11,7 +11,7 @@ class RuntimeArtifactTests(unittest.TestCase):
     def test_apk_ownership_resolves_the_complete_executable_symlink(self):
         observed = Path("/usr/bin/nsenter")
         installed = "/usr/bin/busybox"
-        with patch.object(Path, "resolve", return_value=Path(installed)) as resolve, \
+        with patch.object(Path, "resolve", return_value=PurePosixPath(installed)) as resolve, \
                 patch("probe.subprocess.run", return_value=subprocess.CompletedProcess(
                     [], 0, stdout=f"{installed} is owned by busybox\n")) as apk:
             result = apk_ownership(str(observed))
@@ -25,7 +25,7 @@ class RuntimeArtifactTests(unittest.TestCase):
         self.assertEqual(result["lookupExitCode"], 0)
 
     def test_apk_ownership_preserves_missing_owner_as_explicit_evidence(self):
-        with patch.object(Path, "resolve", return_value=Path("/usr/bin/unowned")), \
+        with patch.object(Path, "resolve", return_value=PurePosixPath("/usr/bin/unowned")), \
                 patch("probe.subprocess.run", return_value=subprocess.CompletedProcess(
                     [], 1, stdout="", stderr="")):
             result = apk_ownership("/bin/tool")

@@ -23,8 +23,16 @@ git rev-parse HEAD > "$reports/source-revision.txt"
 printf '%s  %s\n' 84b71e9802bf921f2dd2e447c8c2bd5ec36bacc41a413022185f0cd876b3e1f6 "$baseline" | sha256sum --check
 python -m unittest discover -s "$helpers" -p 'test_*.py' -v 2>&1 | tee "$reports/probe-tests.txt"
 
+snapshot="$reports/apk-snapshot"
+snapshot_args=()
+if [[ -n "${WOLFI_APK_SNAPSHOT:-}" ]]; then
+  snapshot_args=(--archived "$WOLFI_APK_SNAPSHOT")
+fi
+python ml/verification/wolfi/apk_snapshot.py "$snapshot" "${snapshot_args[@]}" | tee "$reports/apk-index-verification.txt"
+
 for stage in runtime test; do
   docker buildx build --platform linux/amd64 --load --progress plain --target "$stage" \
+    --build-context "wolfi_apks=$snapshot" \
     --metadata-file "$reports/$stage-build.json" -t "teamai-ml-wolfi:$stage" \
     -f ml/Dockerfile.wolfi-candidate ml 2>&1 | tee "$reports/$stage-build.log"
 done
@@ -33,6 +41,8 @@ test_image=$(docker image inspect --format '{{.Id}}' teamai-ml-wolfi:test)
 docker image inspect "$image" > "$reports/image-inspect.json"
 docker run --rm --network none --read-only --entrypoint cat "$image" /lib/apk/db/installed \
   > "$reports/apk-installed"
+python ml/verification/wolfi/apk_snapshot.py "$snapshot" --installed "$reports/apk-installed" \
+  | tee "$reports/apk-installed-verification.txt"
 docker run --rm --network none "$test_image" python -m pip check | tee "$reports/test-pip-check.txt"
 docker run --rm --network none -e ML_OPENAPI_PATH=/contract.yaml \
   --mount "type=bind,source=$PWD/docs/api/ml-inference.openapi.yaml,target=/contract.yaml,readonly" \
@@ -63,6 +73,7 @@ scan=(docker run --rm --user "$(id -u):$(id -g)" -v "$reports:/scan" \
 
 result=0
 python ml/verification/wolfi/validate-evidence.py "$reports" | tee "$reports/security-summary.json" || result=$?
-(cd "$reports" && find . -maxdepth 1 -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+python ml/verification/wolfi/source-provenance.py "$snapshot" "$reports/source-provenance.json" "$image" || result=$?
+(cd "$reports" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 (cd "$reports" && sha256sum --check SHA256SUMS)
 exit "$result"

@@ -1,0 +1,198 @@
+{
+  "apk-tools": {
+    "version": "2.14.13-r1",
+    "origin": "apk-tools",
+    "identity": "e1817829e971bb7460abdf89c53cbe37ad684bf2"
+  },
+  "busybox": {
+    "version": "1.38.0-r4",
+    "origin": "busybox",
+    "identity": "8e12110af709116037b08daba0089613821e5081"
+  },
+  "ca-certificates-bundle": {
+    "version": "20261118-r0",
+    "origin": "ca-certificates",
+    "identity": "3013d13e4f6f59c65c8b61c55a805fe701630a78"
+  },
+  "gdbm": {
+    "version": "1.26-r10",
+    "origin": "gdbm",
+    "identity": "1f3dd1430b0c178da863afd7751f9cbee3ef69a2",
+    "archiveSha256": "b645403fdfe82cfa6ba393f787c233ec490a650d1ee203146863ab75e0409a59"
+  },
+  "glibc-2.44": {
+    "version": "2.44-r35",
+    "origin": "glibc-2.44",
+    "identity": "06b56a71d8ead36c3e42ab8afd00196ce244e570"
+  },
+  "glibc-2.44-locale-posix": {
+    "version": "2.44-r35",
+    "origin": "glibc-2.44",
+    "identity": "004ae0e05928cdf96947efc9a4ad88ebeeb7da5f"
+  },
+  "ld-linux-2.44": {
+    "version": "2.44-r35",
+    "origin": "glibc-2.44",
+    "identity": "1e7ade129c3b6bdfd444ad883213640eae56d8d9"
+  },
+  "libbrotlicommon1": {
+    "version": "1.2.1-r4",
+    "origin": "brotli",
+    "identity": "08e652af1fc5bdf633ecff00e62f047e4f937b86"
+  },
+  "libbrotlidec1": {
+    "version": "1.2.1-r4",
+    "origin": "brotli",
+    "identity": "cada71049321066dcf4049eccdb25f1e09634038"
+  },
+  "libbrotlienc1": {
+    "version": "1.2.1-r4",
+    "origin": "brotli",
+    "identity": "5af323aa13f1b6ea48ce9b5f1798acc6187faacf"
+  },
+  "libbz2-1": {
+    "version": "1.0.8-r31",
+    "origin": "bzip2",
+    "identity": "c3794f34844ed87822705a99ad1d9dfdadb44a15",
+    "archiveSha256": "200ca1c772ea0e8fb5182a4cd2388576420829a7b10f40bda02f95d716066b3d"
+  },
+  "libcrypt1-2.44": {
+    "version": "2.44-r35",
+    "origin": "glibc-2.44",
+    "identity": "cc9766b9d86d1fc2e0e095c27d862700bc3356c6"
+  },
+  "libexpat1": {
+    "version": "2.11.0-r0",
+    "origin": "expat",
+    "identity": "611eb4030fecd440af0cd6588db1231a3a8a2b36",
+    "archiveSha256": "0a87d75ca3924135a664ab40f7ef20e190c79bb776e8d0cc92dd5a90790f9a94"
+  },
+  "libffi": {
+    "version": "3.8.3-r0",
+    "origin": "libffi",
+    "identity": "3a52f40dbc6efc130b170aa32bca7ae283c70930",
+    "archiveSha256": "4ad562ba5b9dbcd7b4305a0a38283004d4ab82d6c6b1d9691c13c835793b7b60"
+  },
+  "libgcc": {
+    "version": "16.2.0-r5",
+    "origin": "gcc",
+    "identity": "bbe3ccec4b4ead2f0141aac776c079edb80bfeaa"
+  },
+  "libgomp": {
+    "version": "16.2.0-r5",
+    "origin": "gcc",
+    "identity": "3c636878ed3d38cfef42ca7bd1d6dbb8c1760741",
+    "archiveSha256": "d1cf18494250b3abb6c3bc6b4e12c9b11a512ff7c3e32ed1a2cb2300cae77dd6"
+  },
+  "libstdc++": {
+    "version": "16.2.0-r5",
+    "origin": "gcc",
+    "identity": "c0dbe60e521c8bbc100bb22a400064db65897e64",
+    "archiveSha256": "31defc26ebea3368200bfbdcd782aa9bd1597812331213de6ef6bf55ebbebce7"
+  },
+  "libuuid": {
+    "version": "2.42.4-r4",
+    "origin": "util-linux",
+    "identity": "49849b1fa88a241f1abc48ec4e61cda709150081",
+    "archiveSha256": "56e5fcabcfcfc837a1abd3ab4ed4de6bf95c663244b91720640de2ac9933a06f"
+  },
+  "libxcrypt": {
+    "version": "4.5.2-r8",
+    "origin": "libxcrypt",
+    "identity": "fbc2ecc11a9fc780baa9bf0d9ce7f08632923567"
+  },
+  "mpdecimal": {
+    "version": "4.0.1-r7",
+    "origin": "mpdecimal",
+    "identity": "b03dce63c74a36eb4f81dd9cdf2aa484f8a883a0",
+    "archiveSha256": "e9a82189202b0501ec32887989b128d379804385e96e200fc792224216138a30"
+  },
+  "ncurses": {
+    "version": "6.6.20261212-r0",
+    "origin": "ncurses",
+    "identity": "5dc30009d8f342c546801dc84ba3b02b0f13f8d3",
+    "archiveSha256": "e1f0229946b32f3008fead2fc56caab307fb77ebe7ebcefc357735300fee6750"
+  },
+  "ncurses-terminfo-base": {
+    "version": "6.6.20261212-r0",
+    "origin": "ncurses",
+    "identity": "95be5e08e61090b93ff6b762dbf34ab2bc7755d9",
+    "archiveSha256": "d10d945b070b30680c5ac2aa6e03c77e8caf5f8ab87e761efa71e5f18a0f1af7"
+  },
+  "openssl-4.0-libcrypto": {
+    "version": "4.0.4-r4",
+    "origin": "openssl-4.0",
+    "identity": "591d98824eb3e522d03e09c9da17be499eef3e20"
+  },
+  "openssl-4.0-libssl": {
+    "version": "4.0.4-r4",
+    "origin": "openssl-4.0",
+    "identity": "f8dd070c0e59dbad8e191ead365e9be9e0ebf4f7"
+  },
+  "openssl-provider-legacy-allowed": {
+    "version": "4.1.1-r1",
+    "origin": "openssl-provider-legacy-allowed",
+    "identity": "ca639bcbe2bd46e3ea44469d1da65b9a2be34135"
+  },
+  "py3-pip-wheel": {
+    "version": "26.3.1-r0",
+    "origin": "py3-pip",
+    "identity": "edb6cdaff472631b67809117cec665a8db8b8ccd",
+    "archiveSha256": "378e36aea0bc9b87ac4f7ec2d06b4603eb75bc8f974fbc75ffd0dd9d0b1ed6af"
+  },
+  "python-3.13": {
+    "version": "3.13.18_git20261208-r0",
+    "origin": "python-3.13",
+    "identity": "17bb19423aa844e71157a6e6cb974ea1b3cab0ad",
+    "archiveSha256": "07b055d50da711bff45c0a3f90b17bd086ca1f69ae6a263021f7f3163be66bdd"
+  },
+  "python-3.13-base": {
+    "version": "3.13.18_git20261208-r0",
+    "origin": "python-3.13",
+    "identity": "6b411c24fa6a79c5e844b0c0f4cbe44b10f50966",
+    "archiveSha256": "3aee077ae2d247636f363597e3d40f5d6f3038fc8e544b7e25bfe13ba160fb7f"
+  },
+  "readline": {
+    "version": "8.3-r4",
+    "origin": "readline",
+    "identity": "6791160bee34bdb46c60275a4520a0bb374a75fa",
+    "archiveSha256": "f9b0ba9e3be266abd15ea0572d5ac4e7c1680d2611309ec29913b8c09fee8348"
+  },
+  "sqlite-libs": {
+    "version": "3.55.0-r0",
+    "origin": "sqlite",
+    "identity": "fba1ba395df255f7d580ccdf9d0ccd5c665ca4a5",
+    "archiveSha256": "85ca4d50b085b857b3aa7329624c728ce8b4d46d8c97c60486c1175b1d9713d5"
+  },
+  "wolfi-base": {
+    "version": "1-r8",
+    "origin": "wolfi-base",
+    "identity": "7a09d5b618882ca2677d9f065b19260da1c510a2"
+  },
+  "wolfi-baselayout": {
+    "version": "20230201-r31",
+    "origin": "wolfi-baselayout",
+    "identity": "5b87dfefc8736ed0e7e89f492514706e32a6291e"
+  },
+  "wolfi-keys": {
+    "version": "1-r15",
+    "origin": "wolfi-keys",
+    "identity": "773e26d752376f4b39d8ab06f07d0fbe7da89f1a"
+  },
+  "wolfi-openssl-cbom": {
+    "version": "1-r0",
+    "origin": "wolfi-openssl-cbom",
+    "identity": "138670d9a94fa4a66a1070e2c966fe403cce0420"
+  },
+  "xz": {
+    "version": "5.8.5-r0",
+    "origin": "xz",
+    "identity": "c3f2c30fb1c177b22e5b7504f5a0683153a6a076",
+    "archiveSha256": "7ae9672ae2caa32d598d34dfa637b0bb8ba90f0bb699ccf967c27ba396ba5e07"
+  },
+  "zlib": {
+    "version": "1.4-r1",
+    "origin": "zlib",
+    "identity": "0cbb6ac280f27d2a35e891197e0ddc73b599a1b9"
+  }
+}

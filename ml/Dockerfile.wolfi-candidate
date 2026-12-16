@@ -1,21 +1,12 @@
 FROM cgr.dev/chainguard/wolfi-base@sha256:82b9256bd68ff9fe705d55c60f4775679cf25b3f901c11f4429d5d26bad301e4 AS base
 
-# Use Wolfi's historical archive for reproducible access to the exact package
-# builds. The signing key is committed and fingerprint-pinned below.
-COPY verification/wolfi/keys/wolfi-signing.rsa.pub /etc/apk/keys/wolfi-signing.rsa.pub
-
-RUN mkdir -p /tmp/apk-provenance/packages \
-    && sha256sum /etc/apk/keys/wolfi-signing.rsa.pub > /tmp/apk-provenance/signing-key.sha256 \
-    && printf '%s\n' 'https://packages.wolfi.dev/os' > /etc/apk/repositories \
-    && apk update \
-    && cp /var/cache/apk/APKINDEX*.tar.gz /tmp/apk-provenance/ \
-    && apk fetch --output /tmp/apk-provenance/packages \
-      ncurses=6.6.20261212-r0 sqlite-libs=3.55.0-r0 \
-    && apk add \
-      python-3.13=3.13.18_git20261208-r0 \
-      libgomp=16.2.0-r5 libstdc++=16.2.0-r5 \
-      ncurses=6.6.20261212-r0 sqlite-libs=3.55.0-r0 libuuid=2.42.4-r4 \
-    && cp /lib/apk/db/installed /tmp/apk-provenance/apk-installed.db \
+# The named context contains only the reviewed APK closure and vendor-signed index.
+COPY verification/wolfi/keys/wolfi-signing.rsa.pub /usr/local/share/wolfi-keys/wolfi-signing.rsa.pub
+RUN --network=none --mount=type=bind,from=wolfi_apks,target=/wolfi-apks,readonly \
+    printf '%s  %s\n' dfcbba33367073f28aa66977daf60dd92d70432a76635437a5f23dcbe04927f9 /usr/local/share/wolfi-keys/wolfi-signing.rsa.pub \
+      | sha256sum --check - \
+    && apk --keys-dir /usr/local/share/wolfi-keys --repositories-file /dev/null \
+      --repository /wolfi-apks --no-cache add $(cat /wolfi-apks/world) \
     && python3.13 -m venv /opt/venv
 
 ENV PATH=/opt/venv/bin:$PATH \
@@ -48,9 +39,6 @@ RUN mkdir -p /cache/huggingface \
     && python prefetch_nli.py \
     && chmod -R a+rX /cache/huggingface
 
-FROM scratch AS apk-evidence
-COPY --from=base /tmp/apk-provenance/ /
-
 FROM base AS test
 
 COPY requirements-test.lock .
@@ -63,8 +51,6 @@ COPY tests ./tests/
 CMD ["python", "-m", "pytest", "--cov=app", "--cov=runtime", "--cov=model_identity", "--cov=preprocessing", "--cov-report=term-missing", "--cov-fail-under=70"]
 
 FROM base AS runtime
-
-RUN rm -rf /tmp/apk-provenance
 
 COPY requirements-torch.lock .
 
