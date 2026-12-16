@@ -39,6 +39,14 @@ def main(reports):
     require(not shutdown["Running"] and not shutdown["OOMKilled"] and not shutdown["Error"]
             and shutdown["ExitCode"] in (0, 143), "Runtime failed to shut down gracefully")
     require(runtime["embeddedNli"]["files"] == 7, "Missing verification of the full NLI cache")
+    usage = runtime["diskUsage"]
+    require(usage["/cache/huggingface"]["files"] == 7 and usage["/cache/huggingface"]["bytes"] > 0,
+            "Missing measured embedded NLI cache size")
+    require(usage["/opt/venv"]["bytes"] > 0 and usage["/app/model"]["bytes"] > 0,
+            "Missing measured Python environment or model size")
+    require((reports / "image-history.txt").is_file() and
+            (reports / "image-history.txt").stat().st_size > 0,
+            "Missing per-layer image history")
 
     require(raw["Metadata"]["OS"]["Family"] == "wolfi", "Trivy did not identify Wolfi")
     targets = raw["Results"]
