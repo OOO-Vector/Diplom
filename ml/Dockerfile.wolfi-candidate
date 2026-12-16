@@ -4,10 +4,10 @@ FROM cgr.dev/chainguard/wolfi-base@sha256:82b9256bd68ff9fe705d55c60f4775679cf25b
 # builds. The signing key is committed and fingerprint-pinned below.
 COPY verification/wolfi/keys/wolfi-signing.rsa.pub /etc/apk/keys/wolfi-signing.rsa.pub
 
-RUN sha256sum /etc/apk/keys/wolfi-signing.rsa.pub > /tmp/apk-provenance/signing-key.sha256 \
+RUN mkdir -p /tmp/apk-provenance/packages \
+    && sha256sum /etc/apk/keys/wolfi-signing.rsa.pub > /tmp/apk-provenance/signing-key.sha256 \
     && printf '%s\n' 'https://packages.wolfi.dev/os' > /etc/apk/repositories \
     && apk update \
-    && mkdir -p /tmp/apk-provenance/packages \
     && cp /var/cache/apk/APKINDEX*.tar.gz /tmp/apk-provenance/ \
     && apk fetch --output /tmp/apk-provenance/packages \
       ncurses=6.6.20261212-r0 sqlite-libs=3.55.0-r0 \
