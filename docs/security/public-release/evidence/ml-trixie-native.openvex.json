@@ -1,0 +1,254 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "urn:teamai:openvex:ml-trixie-native:sha256:87b30be605fe6341c282b65dd2e50886864a66bb5a84ec3f9314e350d2d0edd8",
+  "author": "Team AI Orchestrator security review",
+  "timestamp": "2026-12-13T22:42:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-76642",
+        "name": "CVE-2026-76642"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:87b30be605fe6341c282b65dd2e50886864a66bb5a84ec3f9314e350d2d0edd8",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/bsdutils@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8&epoch=1"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libblkid1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/liblastlog2-2@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libmount1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libsmartcols1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libuuid1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8&epoch=1"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/util-linux@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "util-linux 2.42.4 rebuilt against Trixie from the signed Debian snapshot with upstream changes 1d14676ea70003e9f5b2a6a76af0cadb1190411a. Verified installed package metadata and source provenance in GitHub Actions run 49172088546. Trivy 0.74.0 reports the Trixie source advisory without a fixed Trixie version. The unfiltered findings and release gate are retained."
+    },
+    {
+      "vulnerability": {
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-78409",
+        "name": "CVE-2026-78409"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:87b30be605fe6341c282b65dd2e50886864a66bb5a84ec3f9314e350d2d0edd8",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/bsdutils@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8&epoch=1"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libblkid1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/liblastlog2-2@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libmount1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libsmartcols1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libuuid1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8&epoch=1"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/util-linux@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "util-linux 2.42.4 rebuilt against Trixie from the signed Debian snapshot with upstream changes ce4e181aa967a06079851410d82ca4428341ba7b. Verified installed package metadata and source provenance in GitHub Actions run 49172088546. Trivy 0.74.0 reports the Trixie source advisory without a fixed Trixie version. The unfiltered findings and release gate are retained."
+    },
+    {
+      "vulnerability": {
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-78410",
+        "name": "CVE-2026-78410"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:87b30be605fe6341c282b65dd2e50886864a66bb5a84ec3f9314e350d2d0edd8",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/bsdutils@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8&epoch=1"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libblkid1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/liblastlog2-2@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libmount1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libsmartcols1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libuuid1@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/login@4.16.0-2%2Breally2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8&epoch=1"
+              }
+            },
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/util-linux@2.42.4-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "util-linux 2.42.4 rebuilt against Trixie from the signed Debian snapshot with upstream changes 6051830a27a852fed92ebd8493e57aa3d5d9cf18 and 9a8d0d60c55d3a55f89f6f75a17bae31bc5ee1c6. Verified installed package metadata and source provenance in GitHub Actions run 49172088546. Trivy 0.74.0 reports the Trixie source advisory without a fixed Trixie version. The unfiltered findings and release gate are retained."
+    },
+    {
+      "vulnerability": {
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-119373",
+        "name": "CVE-2026-119373"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:87b30be605fe6341c282b65dd2e50886864a66bb5a84ec3f9314e350d2d0edd8",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libsqlite3-0@3.55.0-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "SQLite 3.55.0 rebuilt against Trixie from the signed Debian snapshot with upstream changes e1c9934f9f11a499029abb020ea715a08970da80. Verified installed package metadata and source provenance in GitHub Actions run 49172088546. Trivy 0.74.0 reports the Trixie source advisory without a fixed Trixie version. The unfiltered findings and release gate are retained."
+    },
+    {
+      "vulnerability": {
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-119374",
+        "name": "CVE-2026-119374"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:87b30be605fe6341c282b65dd2e50886864a66bb5a84ec3f9314e350d2d0edd8",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libsqlite3-0@3.55.0-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "SQLite 3.55.0 rebuilt against Trixie from the signed Debian snapshot with upstream changes d9de6eedbe918c074c7556400fa21df5960704d9 and 68c0da6f66f6468aae09f7976ecf95cdeebca4e6. Verified installed package metadata and source provenance in GitHub Actions run 49172088546. Trivy 0.74.0 reports the Trixie source advisory without a fixed Trixie version. The unfiltered findings and release gate are retained."
+    },
+    {
+      "vulnerability": {
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-119379",
+        "name": "CVE-2026-119379"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:87b30be605fe6341c282b65dd2e50886864a66bb5a84ec3f9314e350d2d0edd8",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libsqlite3-0@3.55.0-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "SQLite 3.55.0 rebuilt against Trixie from the signed Debian snapshot with upstream changes 64459c87cc702d600704fb77ee40ca1782398a52. Verified installed package metadata and source provenance in GitHub Actions run 49172088546. Trivy 0.74.0 reports the Trixie source advisory without a fixed Trixie version. The unfiltered findings and release gate are retained."
+    },
+    {
+      "vulnerability": {
+        "@id": "https://security-tracker.debian.org/tracker/CVE-2026-54369",
+        "name": "CVE-2026-54369"
+      },
+      "products": [
+        {
+          "@id": "urn:teamai:oci-config:sha256:87b30be605fe6341c282b65dd2e50886864a66bb5a84ec3f9314e350d2d0edd8",
+          "subcomponents": [
+            {
+              "identifiers": {
+                "purl": "pkg:deb/debian/libacl1@2.4.0-1~teamai13%2B1?arch=amd64&distro=debian-13.8"
+              }
+            }
+          ]
+        }
+      ],
+      "status": "fixed",
+      "status_notes": "ACL 2.4.0 rebuilt against Trixie from the signed Debian snapshot with upstream changes 5906d2868ec8d3b08be556153696e6b1122eeeda, 0071c6d1fea0a8a6270333baa85fb609be325c26 and 170dbd3beff9bd5bdab3f72db1a04bf282f6087c. Verified installed package metadata and source provenance in GitHub Actions run 49172088546. Trivy 0.74.0 reports the Trixie source advisory without a fixed Trixie version. The unfiltered findings and release gate are retained. The old pathname-based ABI retains its historical behavior. The exact runtime has the four new acl_*_at exports and omits the ACL utilities."
+    }
+  ]
+}

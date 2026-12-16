@@ -7,7 +7,30 @@ RUN apt-get update \
     && dpkg --compare-versions "$(dpkg-query -W -f='${Version}' libssl3t64)" ge 3.5.10-1~deb13u1 \
     && rm -rf /var/lib/apt/lists/*
 
-FROM patched-os AS base
+FROM patched-os AS native-packages
+COPY security/trixie-native /native-build
+RUN bash /native-build/build-packages.sh /native-build
+
+FROM patched-os AS native-os
+# Remove the existing, unused mount package before upgrading its version-locked
+# sibling libraries. The rest of the native package installation is removal-free.
+RUN --mount=type=bind,from=native-packages,source=/out,target=/native,readonly \
+    set -eu; \
+    (cd /native/packages && sha256sum --check /native/provenance/packages.sha256); \
+    dpkg --no-act --purge mount; \
+    dpkg --purge mount; \
+    apt-get update; \
+    apt-get -s install --no-install-recommends /native/packages/*.deb > /tmp/native-install-plan; \
+    cat /tmp/native-install-plan; \
+    if grep -q '^Remv ' /tmp/native-install-plan; then exit 1; fi; \
+    apt-get install -y --no-remove --no-install-recommends /native/packages/*.deb; \
+    apt-get check; \
+    mkdir -p /usr/share/teamai-native; \
+    cp /native/provenance/* /tmp/native-install-plan /usr/share/teamai-native/; \
+    rm /tmp/native-install-plan; \
+    rm -rf /var/lib/apt/lists/*
+
+FROM native-os AS base
 WORKDIR /app
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 COPY requirements.lock .
@@ -25,9 +48,6 @@ CMD ["python", "-m", "pytest", "--cov=app", "--cov=runtime", "--cov=model_identi
 
 FROM base AS runtime
 COPY requirements-torch.lock .
-# The inference process does not mount filesystems. Remove the separate
-# mount package only when dpkg can do so without changing other packages.
-RUN if dpkg --no-act --purge mount; then dpkg --purge mount; fi
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-torch.lock \
     && python -m pip install --no-cache-dir --only-binary=:all: --no-deps --index-url https://download.pytorch.org/whl/cpu torch==2.14.1+cpu \
     && python -m pip check \

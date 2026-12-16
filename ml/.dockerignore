@@ -20,3 +20,11 @@
 !contracts/**
 !tests/
 !tests/*.py
+!security/
+!security/trixie-native/
+!security/trixie-native/build-packages.sh
+!security/trixie-native/sources.lock
+!verification/
+!verification/wolfi/
+!verification/wolfi/keys/
+!verification/wolfi/keys/wolfi-signing.rsa.pub

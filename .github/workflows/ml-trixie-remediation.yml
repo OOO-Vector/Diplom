@@ -1,0 +1,75 @@
+name: ML Trixie native remediation evidence
+
+on:
+  push:
+    branches: [fix/ml-trixie-security-remediation]
+    paths: ['ml/**', '.github/workflows/ml-trixie-remediation.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [baseline, candidate]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check runtime probe rejection using harmless fixtures
+        run: python -m unittest discover -s ml/verification/trixie-remediation -p 'test_*.py' -v
+      - uses: actions/cache@v4
+        with:
+          path: ml/local/nli-cache
+          key: nli-fa2804872c3b4bd748f38c0185cc85775361e735-linux-amd64
+      - name: Build, scan and verify isolated Trixie runtime
+        env:
+          IMAGE_VARIANT: ${{ matrix.image }}
+        run: |
+          set -euo pipefail
+          recipe=ml/Dockerfile
+          if [[ "$IMAGE_VARIANT" == baseline ]]; then
+            recipe="$RUNNER_TEMP/Dockerfile.baseline"
+            git show 3c8d5af7754767e0e587d88c5e19efd17500f5d4:ml/Dockerfile > "$recipe"
+          fi
+          bash ml/verification/trixie-remediation/verify-image.sh "$recipe" "$RUNNER_TEMP/ml-$IMAGE_VARIANT" "$IMAGE_VARIANT"
+      - name: Retain scan and runtime evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ml-trixie-${{ matrix.image }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/ml-${{ matrix.image }}/
+          if-no-files-found: error
+          retention-days: 45
+
+  comparison:
+    needs: [measure]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: ml-trixie-*-${{ github.sha }}-${{ github.run_attempt }}
+          path: evidence
+      - name: Verify native ABI and model parity
+        run: |
+          set -euo pipefail
+          baseline=$(find evidence -name runtime.json -path 'evidence/ml-trixie-baseline-*' | sort -V | tail -1)
+          candidate=$(find evidence -name runtime.json -path 'evidence/ml-trixie-candidate-*' | sort -V | tail -1)
+          test -n "$baseline" && test -n "$candidate"
+          python ml/verification/trixie-remediation/compare_abi.py "$(dirname "$baseline")/abi" "$(dirname "$candidate")/abi" | tee abi.json
+          python ml/verification/trixie-remediation/compare.py --parity "$baseline" "$candidate" | tee parity.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ml-trixie-comparison-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            abi.json
+            parity.json
+          if-no-files-found: error
+          retention-days: 45

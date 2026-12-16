@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export BUILDX_METADATA_PROVENANCE=max
+
+reports=$1
+helpers=ml/verification/trixie-remediation
+baseline=docs/security/public-release/evidence/wolfi/trixie-reference-runtime.json
+temp=$(mktemp -d)
+container=
+cleanup() {
+  if [[ -n "$container" ]]; then
+    if [[ ! -s "$reports/container.log" ]]; then
+      docker logs "$container" > "$reports/container.log" 2>&1 || true
+    fi
+    docker rm -f "$container" >/dev/null || true
+  fi
+  rm -f "$temp/runtime.tar"
+}
+trap cleanup EXIT
+
+mkdir -p "$reports" "$temp/cache"
+git rev-parse HEAD > "$reports/source-revision.txt"
+printf '%s  %s\n' 84b71e9802bf921f2dd2e447c8c2bd5ec36bacc41a413022185f0cd876b3e1f6 "$baseline" | sha256sum --check
+python -m unittest discover -s "$helpers" -p 'test_*.py' -v 2>&1 | tee "$reports/probe-tests.txt"
+
+snapshot="$reports/apk-snapshot"
+snapshot_args=()
+if [[ -n "${WOLFI_APK_SNAPSHOT:-}" ]]; then
+  snapshot_args=(--archived "$WOLFI_APK_SNAPSHOT")
+fi
+python ml/verification/wolfi/apk_snapshot.py "$snapshot" "${snapshot_args[@]}" | tee "$reports/apk-index-verification.txt"
+
+for stage in runtime test; do
+  docker buildx build --platform linux/amd64 --load --progress plain --target "$stage" \
+    --build-context "wolfi_apks=$snapshot" \
+    --metadata-file "$reports/$stage-build.json" -t "teamai-ml-wolfi:$stage" \
+    -f ml/Dockerfile.wolfi-candidate ml 2>&1 | tee "$reports/$stage-build.log"
+done
+image=$(docker image inspect --format '{{.Id}}' teamai-ml-wolfi:runtime)
+test_image=$(docker image inspect --format '{{.Id}}' teamai-ml-wolfi:test)
+docker image inspect "$image" > "$reports/image-inspect.json"
+docker run --rm --network none --read-only --entrypoint cat "$image" /lib/apk/db/installed \
+  > "$reports/apk-installed"
+python ml/verification/wolfi/apk_snapshot.py "$snapshot" --installed "$reports/apk-installed" \
+  | tee "$reports/apk-installed-verification.txt"
+docker run --rm --network none "$test_image" python -m pip check | tee "$reports/test-pip-check.txt"
+docker run --rm --network none -e ML_OPENAPI_PATH=/contract.yaml \
+  --mount "type=bind,source=$PWD/docs/api/ml-inference.openapi.yaml,target=/contract.yaml,readonly" \
+  --mount "type=bind,source=$reports,target=/reports" "$test_image" \
+  python -m pytest --cov=app --cov=runtime --cov=model_identity --cov=preprocessing \
+  --cov-report=term-missing --cov-report=xml:/reports/coverage.xml --cov-fail-under=70 \
+  --junitxml=/reports/pytest.xml 2>&1 | tee "$reports/pytest.log"
+
+container=$(docker run -d --network none --user 10001:10001 --read-only --cap-drop ALL \
+  --security-opt no-new-privileges:true --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m "$image")
+docker exec -i "$container" python - "$image" --wolfi-inventory < "$helpers/probe.py" > "$reports/runtime.json"
+docker inspect "$container" > "$reports/container-inspect.json"
+python "$helpers/compare.py" --cross-os-parity "$baseline" "$reports/runtime.json" | tee "$reports/parity.json"
+docker stop --signal SIGTERM --time 20 "$container" >/dev/null
+docker inspect --format '{{json .State}}' "$container" > "$reports/shutdown.json"
+docker logs "$container" > "$reports/container.log" 2>&1
+grep -F 'Application shutdown complete' "$reports/container.log"
+
+docker image save -o "$temp/runtime.tar" "$image"
+(cd "$temp" && sha256sum runtime.tar) > "$reports/archive.sha256"
+scan=(docker run --rm --user "$(id -u):$(id -g)" -v "$reports:/scan" \
+  -v "$temp/runtime.tar:/archive/runtime.tar:ro" -v "$temp/cache:/cache" \
+  aquasec/trivy:0.74.0 --cache-dir /cache)
+"${scan[@]}" image --input /archive/runtime.tar --list-all-pkgs --scanners vuln --ignorefile /dev/null \
+  --timeout 10m --format json --output /scan/trivy.json
+"${scan[@]}" image --input /archive/runtime.tar --timeout 10m --format cyclonedx --output /scan/sbom.cdx.json
+"${scan[@]}" version --format json > "$reports/trivy-version.json"
+
+result=0
+python ml/verification/wolfi/validate-evidence.py "$reports" | tee "$reports/security-summary.json" || result=$?
+python ml/verification/wolfi/source-provenance.py "$snapshot" "$reports/source-provenance.json" "$image" || result=$?
+(cd "$reports" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+(cd "$reports" && sha256sum --check SHA256SUMS)
+exit "$result"
