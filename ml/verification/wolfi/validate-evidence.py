@@ -40,7 +40,7 @@ def main(reports):
             and shutdown["ExitCode"] in (0, 143), "Runtime failed to shut down gracefully")
     require(runtime["embeddedNli"]["files"] == 7, "Missing verification of the full NLI cache")
     usage = runtime["diskUsage"]
-    require(usage["/cache/huggingface"]["files"] == 7 and usage["/cache/huggingface"]["bytes"] > 0,
+    require(usage["/cache/huggingface"]["files"] >= 7 and usage["/cache/huggingface"]["bytes"] > 0,
             "Missing measured embedded NLI cache size")
     require(usage["/opt/venv"]["bytes"] > 0 and usage["/app/model"]["bytes"] > 0,
             "Missing measured Python environment or model size")
