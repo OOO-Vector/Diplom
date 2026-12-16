@@ -6,7 +6,6 @@ import numpy as np
 
 import pandas as pd
 
-
 def extract_scope(text):
     text = str(text).strip().lower()
 
