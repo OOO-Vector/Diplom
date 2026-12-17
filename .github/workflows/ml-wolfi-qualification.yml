@@ -10,7 +10,7 @@ on:
       - 'docs/security/public-release/evidence/wolfi/trixie-reference-runtime.json'
       - '.github/workflows/ml-wolfi-qualification.yml'
   push:
-    branches: [fix/ml-cve-remediation]
+    branches: [fix/ml-cve-remediation, fix/ml-wolfi-compose-integration]
   workflow_dispatch:
 
 permissions:

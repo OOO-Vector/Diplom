@@ -23,6 +23,20 @@ git rev-parse HEAD > "$reports/source-revision.txt"
 printf '%s  %s\n' 84b71e9802bf921f2dd2e447c8c2bd5ec36bacc41a413022185f0cd876b3e1f6 "$baseline" | sha256sum --check
 python -m unittest discover -s "$helpers" -p 'test_*.py' -v 2>&1 | tee "$reports/probe-tests.txt"
 
+# Verify the production merge uses the immutable Wolfi image and does not
+# shadow its embedded, checksum-verified NLI cache with the legacy bind mount.
+env POSTGRES_RELEASE_IMAGE=postgres:16 \
+  BACKEND_RELEASE_IMAGE=example.invalid/backend:qualification \
+  ML_RELEASE_IMAGE=example.invalid/ml:baseline \
+  ML_WOLFI_RELEASE_IMAGE=ghcr.io/ooo-vector/diplom/ml-inference-wolfi:qualification \
+  FRONTEND_RELEASE_IMAGE=example.invalid/frontend:qualification \
+  APP_KEY_DIRECTORY=/tmp/teamai-qualification-keys \
+  PUBLIC_HOST=teamai.example.invalid POSTGRES_PASSWORD=qualification DB_APP_PASSWORD=qualification \
+  docker compose --profile ml -f compose.yaml -f compose.production.yaml -f compose.wolfi.yaml \
+  config --format json > "$reports/compose-wolfi.json"
+python ml/verification/wolfi/validate-compose.py "$reports/compose-wolfi.json" \
+  | tee "$reports/compose-validation.txt"
+
 snapshot="$reports/apk-snapshot"
 snapshot_args=()
 if [[ -n "${WOLFI_APK_SNAPSHOT:-}" ]]; then
@@ -39,6 +53,7 @@ done
 image=$(docker image inspect --format '{{.Id}}' teamai-ml-wolfi:runtime)
 test_image=$(docker image inspect --format '{{.Id}}' teamai-ml-wolfi:test)
 docker image inspect "$image" > "$reports/image-inspect.json"
+docker image history --no-trunc --format '{{.Size}}\t{{.CreatedBy}}' "$image" > "$reports/image-history.txt"
 docker run --rm --network none --read-only --entrypoint cat "$image" /lib/apk/db/installed \
   > "$reports/apk-installed"
 python ml/verification/wolfi/apk_snapshot.py "$snapshot" --installed "$reports/apk-installed" \
