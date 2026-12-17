@@ -7,3 +7,31 @@ WORKDIR /src
 
 FROM alpine:3.24.4@sha256:0f49f331d9212aff11b932863be4eb01cdf962969aa86dab7d1ee21ac6f5f52b AS monitor-base
 RUN apk upgrade --no-cache && apk add --no-cache ca-certificates
+
+FROM grafana/alloy:v1.23.0@sha256:482fa9d30ae826d1ad5379d9ce4977776f3189b3b1f8375586baa0aa540255c4 AS alloy-vendor
+
+FROM grafana/alloy-build-image:v0.1.40@sha256:475ef033a339fd7974a9772965d1fddbaf7288aa71e8d95ce0ee7280a2dbd501 AS alloy-build
+ENV GOTOOLCHAIN=local GOWORK=off GOPROXY=https://proxy.golang.org GOSUMDB=sum.golang.org
+ARG REVISION=79c9f9a8a312938a5652662fea82b92b7e69f752
+COPY observability-build.sh /usr/local/bin/observability-build
+WORKDIR /src/alloy
+RUN bash /usr/local/bin/observability-build fetch_source grafana/alloy "$REVISION"
+RUN --mount=type=cache,target=/root/.npm,sharing=locked \
+    cd internal/web/ui && npm ci --no-audit --no-fund && npm run build
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    test "$(go env GOVERSION)" = go1.27.5 \
+    && GOFLAGS=-mod=mod bash /usr/local/bin/observability-build patch_modules \
+    && GOFLAGS="-mod=readonly -buildvcs=true" RELEASE_BUILD=1 VERSION=v1.23.0 SKIP_UI_BUILD=1 \
+       GO_TAGS="netgo embedalloyui promtail_journal_enabled" make alloy \
+    && go version -m build/alloy
+
+FROM alloy-vendor AS alloy
+LABEL org.opencontainers.image.source="https://github.com/grafana/alloy" \
+      org.opencontainers.image.revision="79c9f9a8a312938a5652662fea82b92b7e69f752"
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends --only-upgrade login passwd \
+    && for package in login passwd; do \
+        dpkg --compare-versions "$(dpkg-query -W -f='${Version}' "$package")" ge '1:4.13+dfsg1-4ubuntu3.4' || exit 1; \
+    done \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=alloy-build --chown=473:473 /src/alloy/build/alloy /usr/bin/alloy
