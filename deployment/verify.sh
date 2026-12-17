@@ -10,7 +10,8 @@ export POSTGRES_RELEASE_IMAGE="${POSTGRES_RELEASE_IMAGE:-teamai/postgres:verify}
 output="$(realpath -m "${1:-deployment-evidence}")"
 mkdir -p "$output"
 work="$(mktemp -d)"
-export APP_KEY_DIRECTORY="$work"
+export APP_KEY_DIRECTORY="$work/keys"
+mkdir "$APP_KEY_DIRECTORY"
 export SEARCH_CONSOLE_DIRECTORY="$work/search-console"
 mkdir -p "$SEARCH_CONSOLE_DIRECTORY"
 printf 'google-site-verification: google0123456789abcdef.html\n' > "$SEARCH_CONSOLE_DIRECTORY/google0123456789abcdef.html"
@@ -36,9 +37,14 @@ if [[ -n "${TEAMAI_QUALIFICATION_OVERRIDE:-}" ]]; then
   compose+=(-f "$TEAMAI_QUALIFICATION_OVERRIDE")
 fi
 trap '"${compose[@]}" stop' EXIT
-openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$work/private.pem"
-openssl pkey -in "$work/private.pem" -pubout -out "$work/public.pem"
-openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$work/github-smoke.pem"
+openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$APP_KEY_DIRECTORY/private.pem"
+openssl pkey -in "$APP_KEY_DIRECTORY/private.pem" -pubout -out "$APP_KEY_DIRECTORY/public.pem"
+openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$APP_KEY_DIRECTORY/github-smoke.pem"
+if [[ -n "${TEAMAI_QUALIFICATION_OVERRIDE:-}" ]]; then
+  # Match the production UID while giving it access only to the generated fixture keys.
+  export BACKEND_RUN_AS=10001:10001
+  sudo chown "$BACKEND_RUN_AS" "$APP_KEY_DIRECTORY" "$APP_KEY_DIRECTORY/"*.pem
+fi
 export GITHUB_APP_ID=1 GITHUB_APP_CLIENT_ID=fixture
 export GITHUB_APP_CLIENT_SECRET="$(openssl rand -hex 32)"
 export GITHUB_APP_PRIVATE_KEY_FILE=/app/keys/github-smoke.pem GITHUB_APP_REDIRECT_URI="$PUBLIC_ORIGIN/github/callback"
