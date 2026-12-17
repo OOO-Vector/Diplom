@@ -1,11 +1,14 @@
-FROM golang:1.26.11-alpine@sha256:ecb67f987aa1a57794c91d19ade7ae0209f2f0f5496aaef9e6ae85ddf92d02ab AS gosu-build
+FROM golang:1.26.12-alpine@sha256:4d2cf55d41880773be5cf6ad35fbdd53d3555d44e476a7892594482eac973bbe AS gosu-build
 RUN apk add --no-cache git
 WORKDIR /src
 RUN git init -q \
     && git fetch --depth 1 https://github.com/tianon/gosu.git 29b939aa5bd4dc588af765b8248f6e39150d2565 \
     && git checkout --detach FETCH_HEAD \
     && CGO_ENABLED=0 GOTOOLCHAIN=local go build -mod=readonly -trimpath -ldflags="-s -w" -o /gosu . \
-    && go version -m /gosu
+    && go version -m /gosu > /tmp/gosu-buildinfo \
+    && cat /tmp/gosu-buildinfo \
+    && head -n 1 /tmp/gosu-buildinfo | grep -Eq 'go1\.26\.12$' \
+    && grep -Fq 'vcs.revision=29b939aa5bd4dc588af765b8248f6e39150d2565' /tmp/gosu-buildinfo
 
 # Alpine release candidate. Restore logically into a new volume for this musl image.
 FROM postgres:16.16-alpine3.24@sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d AS vector-build
