@@ -6,6 +6,8 @@
 
 Run [50158028741](https://github.com/OOO-Vector/Diplom/actions/runs/50158028741) scanned the exact ten images with Trivy 0.74.0, DB updated at `2026-12-17T19:10:02.228823826Z`. The core images had zero Critical and High. Loki had zero Critical. The merged root filesystems of Prometheus and Alertmanager lacked a scanner-detectable OS inventory. The [verified run artifact](https://github.com/OOO-Vector/Diplom/actions/runs/50158028741/artifacts/17165881863) and [baseline counts](evidence/observability-baseline.json) are separate from the [original 430-High triage](FINAL_RELEASE_VULNERABILITY_TRIAGE.md). The UID and integration correction runs separately in [50169308937](https://github.com/OOO-Vector/Diplom/actions/runs/50169308937).
 
+Run 50169308937 started all ten containers, passed the backend UID and PostgreSQL ownership checks and produced `running-images.json`. The subsequent Java-to-Wolfi probe stopped before inference because the test class inherited the restrictive fixture umask and was copied with owner-only permissions. The follow-up makes the class readable by the runtime user. The run did not reach later recovery checks. All 137 checksum entries in its [artifact](https://github.com/OOO-Vector/Diplom/actions/runs/50169308937/artifacts/17169947217) verified.
+
 | Service | Baseline High | Go stdlib | Other Go modules | OS packages | Embedded Grafana plugins |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Loki | 7 | 5 | 2 | 0 | 0 |
@@ -30,6 +32,8 @@ The plugin-group findings also include stdlib and module advisories. The table c
 | Alloy | Official v1.23.0 standard digest. The source requires Go 1.27.5. | Confirm the binary's embedded modules, OS findings and existing log position, metrics and OTLP behavior. The source still pins x/net v0.63.0. [Upstream release](https://github.com/grafana/alloy/releases/tag/v1.23.0) |
 
 Exact image inputs are in the [qualification overlay](../../../deployment/final-release/observability-candidates.json) and [Dockerfile](../../../deployment/final-release/observability.Dockerfile). The selected upstream Go fixes for the Loki x/net findings are documented by [GO-2026-7051](https://pkg.go.dev/vuln/GO-2026-7051) and [GO-2026-7052](https://pkg.go.dev/vuln/GO-2026-7052). A version declared in upstream source is a candidate-selection input. CI must inspect actual compiled binaries.
+
+Independently verified the OCI manifest, configuration and compressed layer SHA-256 values for the five selected vendor images. The [vendor binary inventory](evidence/observability-vendor-binaries.json) records 22 ELF build-information entries, including Grafana plugins, Prometheus/promtool and Alertmanager/amtool. Main binary observations were Prometheus Go 1.26.11/x/net 0.62.0, Alertmanager 1.27.4/0.61.0, Grafana 1.27.4/0.63.0, Tempo 1.27.3/0.62.0 and Alloy 1.27.5/0.63.0. All five vendor images retain at least one of the source versions affected by the common Go advisories. These are provenance and version checks. The exact qualification scan determines the current finding counts.
 
 ## Evidence and gate
 
