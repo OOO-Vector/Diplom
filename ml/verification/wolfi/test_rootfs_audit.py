@@ -52,6 +52,32 @@ class RootfsAuditTests(unittest.TestCase):
         self.audit.file("opt/vendor.tar.zst", io.BytesIO(b"archive bytes"))
         self.assertEqual(self.audit.unsupported, {"opt/vendor.tar.zst"})
 
+    @staticmethod
+    def ar_fixture(members):
+        data = bytearray(b"!<arch>\n")
+        for name, payload in members:
+            label = name if name.startswith("/") else name + "/"
+            data.extend(f"{label:16}{0:<12}{0:<6}{0:<6}{'100644':8}{len(payload):<10}\x60\n".encode("ascii"))
+            data.extend(payload)
+            if len(payload) % 2:
+                data.extend(b"\n")
+        return io.BytesIO(data)
+
+    def test_reads_static_archive_members_and_flags_embedded_elf(self):
+        payload = self.ar_fixture([("//", b"long-name-for-object.o/\n"),
+                                   ("/0", b"\x7fELF\x00acl_get_file"), ("plain.o", b"fixture")])
+        with patch.object(rootfs.subprocess, "check_output", return_value="ELF object"):
+            self.audit.file("opt/vendor.a", payload)
+        self.assertEqual(self.audit.hits["CVE-2026-54369"], {"opt/vendor.a!/long-name-for-object.o"})
+        self.assertIn("opt/vendor.a!/plain.o", self.inventory.getvalue())
+        self.assertFalse(self.audit.unsupported)
+
+    def test_duplicate_ar_names_and_thin_archives_remain_unresolved(self):
+        self.audit.file("opt/duplicates.a", self.ar_fixture([("same.o", b"one"), ("same.o", b"two")]))
+        self.audit.file("opt/thin.a", io.BytesIO(b"!<thin>\n"))
+        self.audit.file("opt/truncated.a", io.BytesIO(self.ar_fixture([("one.o", b"abc")]).getvalue()[:-2]))
+        self.assertEqual(self.audit.unsupported, {"opt/duplicates.a", "opt/thin.a", "opt/truncated.a"})
+
     def test_records_busybox_link_separately_from_a_binary(self):
         self.audit.path("usr/bin/nsenter", "busybox")
         self.assertEqual(self.audit.implementations["usr/bin/nsenter"], {"target": "busybox"})

@@ -83,10 +83,27 @@ grep -F 'Application shutdown complete' "$reports/container.log"
 bash ml/verification/wolfi/rescan-image.sh "$image" "$reports" "$container" "$temp/rootfs.tar" | tee "$reports/rescan-summary.txt"
 
 result=0
-python ml/verification/wolfi/validate-evidence.py "$reports" | tee "$reports/security-summary.json" || result=$?
-python ml/verification/wolfi/source-provenance.py "$snapshot" "$reports/source-provenance.json" "$image" || result=$?
-python ml/verification/wolfi/audit-apk-components.py "$reports" "$reports/component-evidence" || result=$?
-python ml/verification/wolfi/audit-rootfs.py "$temp/rootfs.tar" "$reports" docs/security/public-release/evidence/ml-cve-elimination-matrix.csv "$reports/component-evidence/components.json" || result=$?
+run_verifier() {
+  local name=$1 log=$2 code
+  shift 2
+  printf 'Running verifier %s\n' "$name"
+  if "$@" | tee "$reports/$log"; then
+    printf 'PASS %s\n' "$name"
+  else
+    code=$?
+    printf 'FAIL %s (exit %s), see %s and preceding diagnostics\n' "$name" "$code" "$log" >&2
+    if [[ "$result" == 0 ]]; then result=$code; fi
+  fi
+}
+run_verifier validate-evidence.py security-summary.json \
+  python ml/verification/wolfi/validate-evidence.py "$reports"
+run_verifier source-provenance.py source-provenance-log.txt \
+  python ml/verification/wolfi/source-provenance.py "$snapshot" "$reports/source-provenance.json" "$image"
+run_verifier audit-apk-components.py component-audit-log.txt \
+  python ml/verification/wolfi/audit-apk-components.py "$reports" "$reports/component-evidence"
+run_verifier audit-rootfs.py rootfs-cve-log.txt \
+  python ml/verification/wolfi/audit-rootfs.py "$temp/rootfs.tar" "$reports" \
+  docs/security/public-release/evidence/ml-cve-elimination-matrix.csv "$reports/component-evidence/components.json"
 
 (cd "$reports" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
 (cd "$reports" && sha256sum --check SHA256SUMS)
