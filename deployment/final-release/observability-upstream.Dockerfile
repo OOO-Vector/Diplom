@@ -54,3 +54,31 @@ FROM tempo-vendor AS tempo
 LABEL org.opencontainers.image.source="https://github.com/grafana/tempo" \
       org.opencontainers.image.revision="81b03def2c89a82c65402ac338ec5bfa943da85b"
 COPY --from=tempo-build /out/tempo /tempo
+
+FROM go-build AS prometheus-build
+ARG REVISION=8d4afb1da02452495817b84b30206c3ef13415e2
+RUN bash /usr/local/bin/observability-build fetch_source prometheus/prometheus "$REVISION" \
+    && curl -fsSL --retry 3 https://github.com/prometheus/prometheus/releases/download/v3.13.7/prometheus-web-ui-3.13.7.tar.gz -o /tmp/ui.tgz \
+    && echo '02c12ea91c3934730713cb7e6b4d90cc5575c198f86c67009b8e9f1d37794d10  /tmp/ui.tgz' | sha256sum -c - \
+    && mkdir /tmp/ui && tar -xzf /tmp/ui.tgz -C /tmp/ui \
+    && PREBUILT_ASSETS_STATIC_DIR=/tmp/ui/static bash scripts/compress_assets.sh \
+    && rm -rf /tmp/ui /tmp/ui.tgz
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    bash /usr/local/bin/observability-build patch_modules github.com/go-openapi/swag/yamlutils@v0.27.1 \
+    && bash /usr/local/bin/observability-build build_monitor 3.13.7 "$REVISION" netgo,builtinassets prometheus promtool
+
+# Reuse the qualified Alpine package base and unchanged runtime entrypoints.
+
+FROM monitor-base AS prometheus
+LABEL org.opencontainers.image.source="https://github.com/prometheus/prometheus" \
+      org.opencontainers.image.revision="8d4afb1da02452495817b84b30206c3ef13415e2"
+COPY --from=prometheus-build /out/prometheus /out/promtool /bin/
+COPY --from=prometheus-build /src/documentation/examples/prometheus.yml /etc/prometheus/
+COPY --from=prometheus-build /src/LICENSE /src/NOTICE /
+RUN install -d -o 65534 -g 65534 /prometheus
+USER 65534:65534
+WORKDIR /prometheus
+EXPOSE 9090
+VOLUME ["/prometheus"]
+ENTRYPOINT ["/bin/prometheus"]
+CMD ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]
