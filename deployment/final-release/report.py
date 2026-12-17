@@ -84,12 +84,25 @@ def collect(reports):
 def main(reports):
     report = collect(reports)
     write_json(reports / "final-release-assessment.json", report)
+    print("# Final release qualification evidence\n")
+    print(f"Source revision {report['source_revision']}. Technical qualification {report['technical_qualification']}.\n")
     print("| Service | Critical | High | Medium | Low | Unknown |")
     print("| --- | ---: | ---: | ---: | ---: | ---: |")
     for service, result in report["images"].items():
         counts = result["counts"]
         row = " | ".join(str(counts[level]) if counts is not None else "unverified" for level in SEVERITIES)
         print(f"| {service} | {row} |")
+    print("\n| Service | Config ID | Registry manifest reference | Bytes |")
+    print("| --- | --- | --- | ---: |")
+    for service, result in report["images"].items():
+        image = result["image"] or {}
+        refs = ", ".join(image.get("registry_manifest_references") or []) or "unavailable"
+        print(f"| {service} | {image.get('config_id', 'unavailable')} | {refs} | {image.get('bytes', 'unavailable')} |")
+    print("\n## Verification")
+    for name, status in report["integration"].items():
+        print(f"- {name} auditable outcome {status}")
+    print("\nEvidence files include backend and frontend coverage reports, Wolfi pytest and parity, "
+          "stack/summary.txt, stack/backend-network-to-wolfi.json and stack/telemetry.json when their steps complete.")
     print("\n**Public Release Gate NO-GO. deployment_authorized=false.**")
     for blocker in report["blockers"]:
         print(f"- {blocker}")

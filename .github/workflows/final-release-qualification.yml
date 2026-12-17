@@ -147,7 +147,8 @@ jobs:
           printf '%s\n' "$STACK_OUTCOME" > "$EVIDENCE/stack-verification.status"
           printf '%s\n' "$SCANS_OUTCOME" > "$EVIDENCE/scans.status"
           result=0
-          python deployment/final-release/report.py "$EVIDENCE" | tee -a "$GITHUB_STEP_SUMMARY" || result=$?
+          python deployment/final-release/report.py "$EVIDENCE" \
+            | tee "$EVIDENCE/FINAL_RELEASE_QUALIFICATION.md" | tee -a "$GITHUB_STEP_SUMMARY" || result=$?
           (cd "$EVIDENCE" && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           (cd "$EVIDENCE" && sha256sum -c SHA256SUMS)
           exit "$result"
