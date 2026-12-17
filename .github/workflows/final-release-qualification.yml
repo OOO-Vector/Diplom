@@ -114,6 +114,20 @@ jobs:
             -f compose.yaml -f compose.production.yaml -f compose.wolfi.yaml -f compose.observability.yaml \
             config --format json | python deployment/final-release/stack.py resolve "$EVIDENCE" "$TEAMAI_QUALIFICATION_OVERRIDE"
           cp "$TEAMAI_QUALIFICATION_OVERRIDE" "$EVIDENCE/external-image-pins.json"
+      - name: Verify the exact Loki binary and upstream revision
+        if: ${{ !cancelled() && steps.inventory.outcome == 'success' }}
+        id: loki_binary
+        run: |
+          loki_id=$(jq -er '.loki.config_id' "$EVIDENCE/images.json")
+          container=$(docker create "$loki_id")
+          binary=$(mktemp)
+          trap 'docker rm "$container" >/dev/null; rm -f "$binary"' EXIT
+          docker cp "$container:/usr/bin/loki" "$binary"
+          printf '%s  usr/bin/loki\n' "$(sha256sum "$binary" | cut -d' ' -f1)" > "$EVIDENCE/loki-binary.sha256"
+          go version -m "$binary" | tee "$EVIDENCE/loki-go-buildinfo.txt"
+          awk '$1 == "dep" && $2 == "google.golang.org/grpc" && $3 == "v1.85.0" { grpc = 1 }
+               $1 == "build" && $2 == "vcs.revision=56f8c86a518e652c21f4d13db10e193b729115d8" { source = 1 }
+               END { exit !(grpc && source) }' "$EVIDENCE/loki-go-buildinfo.txt"
       - name: Verify isolated HTTPS, Wolfi, observability and recovery
         if: ${{ !cancelled() && steps.inventory.outcome == 'success' && steps.wolfi.outcome == 'success' && steps.frontend_tests.outcome == 'success' }}
         id: stack
@@ -137,6 +151,7 @@ jobs:
           WOLFI_OUTCOME: ${{ steps.wolfi.outcome }}
           STACK_OUTCOME: ${{ steps.stack.outcome }}
           SCANS_OUTCOME: ${{ steps.scans.outcome }}
+          LOKI_BINARY_OUTCOME: ${{ steps.loki_binary.outcome }}
         run: |
           builds=failure
           if [[ "$POSTGRES_OUTCOME/$BACKEND_BUILD_OUTCOME/$EDGE_OUTCOME/$WOLFI_OUTCOME" == success/success/success/success ]]; then builds=success; fi
@@ -146,9 +161,12 @@ jobs:
           printf '%s\n' "$WOLFI_OUTCOME" > "$EVIDENCE/wolfi-qualification.status"
           printf '%s\n' "$STACK_OUTCOME" > "$EVIDENCE/stack-verification.status"
           printf '%s\n' "$SCANS_OUTCOME" > "$EVIDENCE/scans.status"
+          printf '%s\n' "$LOKI_BINARY_OUTCOME" > "$EVIDENCE/loki-binary.status"
           result=0
           python deployment/final-release/report.py "$EVIDENCE" \
             | tee "$EVIDENCE/FINAL_RELEASE_QUALIFICATION.md" | tee -a "$GITHUB_STEP_SUMMARY" || result=$?
+          python deployment/final-release/compare.py "$EVIDENCE" \
+            | tee "$EVIDENCE/CORE_LOKI_BEFORE_AFTER.md" | tee -a "$GITHUB_STEP_SUMMARY" || result=1
           (cd "$EVIDENCE" && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
           (cd "$EVIDENCE" && sha256sum -c SHA256SUMS)
           exit "$result"

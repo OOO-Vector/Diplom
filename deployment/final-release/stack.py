@@ -56,7 +56,7 @@ def resolve(reports, compose_config, override):
                 subprocess.run(["docker", "pull", "--platform", "linux/amd64", original], check=True)
             identity = inspect(original)
             if service in EXTERNAL:
-                repo = original.rsplit(":", 1)[0]
+                repo = original.split("@", 1)[0].rsplit(":", 1)[0]
                 digest = next(ref for ref in identity["registry_manifest_references"]
                               if DIGEST.fullmatch(ref) and ref.removeprefix("docker.io/").split("@", 1)[0] == repo)
                 assert inspect(digest)["config_id"] == identity["config_id"], service
@@ -90,6 +90,14 @@ def verify(output, work, compose):
         bindings = config.get("PortBindings") or {}
         assert (bool(bindings) == (service in {"edge", "grafana"})), service
         assert all(binding["HostIp"] == "127.0.0.1" for port in bindings.values() for binding in port), service
+        if service == "backend":
+            assert observed["Config"]["User"] == "10001:10001"
+            assert config["CapDrop"] == ["ALL"] and "no-new-privileges:true" in config["SecurityOpt"]
+            command(*compose, "exec", "-T", "backend", "test", "!", "-e", "/usr/bin/pebble")
+        if service == "postgres":
+            command(*compose, "exec", "-T", "postgres", "sh", "-ec",
+                    'test "$(gosu postgres id -u)" = "$(id -u postgres)"; '
+                    'test "$(stat -c %u "$PGDATA")" = "$(id -u postgres)"')
         if service == "ml-inference":
             assert config["ReadonlyRootfs"] and config["CapDrop"] == ["ALL"]
             assert "no-new-privileges:true" in config["SecurityOpt"]
@@ -160,6 +168,12 @@ def telemetry(output, work, compose):
 
     backend_events = wait("Loki backend request with trace ID", correlated_backend_logs, bool)
     wait("Loki ML prediction", lambda: logs('{service="ml"} |= "ml_prediction"'), bool)
+    # Flush the correlated entry to the named Loki volume, then verify it survives restart.
+    command(*compose, "exec", "-T", "prometheus", "wget", "-qO-", "-T", "15",
+            "--post-data=", "http://loki:3100/flush")
+    command(*compose, "restart", "-t", "45", "loki")
+    wait("Loki readiness after restart", lambda: private("http://loki:3100/ready"), bool)
+    wait("Loki stored request after restart", correlated_backend_logs, bool)
     trace = backend_events[0]["traceId"]
     wait("Tempo trace", lambda: grafana(f"/api/datasources/proxy/uid/teamai-tempo/api/traces/{trace}"),
          lambda value: bool(value.get("batches")))
@@ -170,7 +184,8 @@ def telemetry(output, work, compose):
     wait("Alertmanager readiness", lambda: private("http://alertmanager:9093/-/ready"), bool)
     dashboards = wait("Grafana dashboards", lambda: grafana("/api/search?type=dash-db"), lambda rows: len(rows) >= 5)
     write_json(output / "telemetry.json", {"backend_correlation_id": correlation, "trace_id": trace,
-               "loki_backend_and_ml": True, "prometheus_ml_histogram": True, "alertmanager_ready": True,
+               "loki_backend_and_ml": True, "loki_log_after_restart": True,
+               "prometheus_ml_histogram": True, "alertmanager_ready": True,
                "grafana_dashboards": len(dashboards)})
 
 
