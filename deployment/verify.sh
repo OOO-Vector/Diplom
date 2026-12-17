@@ -19,6 +19,10 @@ export ML_NLI_CACHE=./ml/local/nli-cache
 project="teamai-verify-$(openssl rand -hex 6)"
 compose=(docker compose --env-file /dev/null -p "$project" -f compose.yaml -f compose.production.yaml --profile ml)
 monitoring="${2:-core}"
+if [[ -n "${ML_WOLFI_RELEASE_IMAGE:-}" ]]; then
+  export ML_RELEASE_IMAGE="$ML_WOLFI_RELEASE_IMAGE"
+  compose+=(-f compose.wolfi.yaml)
+fi
 if [[ "$monitoring" == observability ]]; then
   export TEAMAI_METRICS_TOKEN="$(openssl rand -hex 32)" GRAFANA_ADMIN_PASSWORD="$(openssl rand -hex 32)"
   export TEAMAI_METRICS_TOKEN_FILE="$work/scrape-token" TEAMAI_TELEMETRY_DIR="$work/logs"
@@ -27,6 +31,9 @@ if [[ "$monitoring" == observability ]]; then
   printf '%s' "$TEAMAI_METRICS_TOKEN" > "$TEAMAI_METRICS_TOKEN_FILE"
   chmod 0644 "$TEAMAI_METRICS_TOKEN_FILE"
   compose+=(-f compose.observability.yaml --profile observability)
+fi
+if [[ -n "${TEAMAI_QUALIFICATION_OVERRIDE:-}" ]]; then
+  compose+=(-f "$TEAMAI_QUALIFICATION_OVERRIDE")
 fi
 trap '"${compose[@]}" stop' EXIT
 openssl genpkey -quiet -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$work/private.pem"
@@ -38,7 +45,13 @@ export GITHUB_APP_PRIVATE_KEY_FILE=/app/keys/github-smoke.pem GITHUB_APP_REDIREC
 export GITHUB_STATE_KEY="$(openssl rand -base64 32)" GITHUB_WEBHOOK_SECRET="$(openssl rand -hex 32)"
 "${compose[@]}" config --quiet
 start="$(date +%s)"
-"${compose[@]}" up -d --no-build --wait --wait-timeout 180
+if [[ -n "${TEAMAI_QUALIFICATION_OVERRIDE:-}" ]]; then
+  compose+=(--ansi never)
+  "${compose[@]}" up -d --no-build --pull never --wait --wait-timeout 180
+  python deployment/final-release/stack.py verify "$output" "$work" "${compose[@]}"
+else
+  "${compose[@]}" up -d --no-build --wait --wait-timeout 180
+fi
 edge="$("${compose[@]}" ps -q edge)"
 docker cp "$edge:/data/caddy/pki/authorities/local/root.crt" "$work/root.crt"
 https=https://localhost:18443
@@ -112,6 +125,9 @@ if [[ "$monitoring" == observability ]]; then
   done
   [[ "$tempo_ready" == yes ]]
   printf 'tempo_limits_and_restart=passed\n' >> "$output/monitoring.txt"
+  if [[ -n "${TEAMAI_QUALIFICATION_OVERRIDE:-}" ]]; then
+    python deployment/final-release/stack.py telemetry "$output" "$work" "${compose[@]}"
+  fi
 
 fi
 printf 'https_startup_seconds=%s\n' "$https_seconds" | tee "$output/summary.txt"
@@ -138,8 +154,19 @@ fi
 "${compose[@]}" restart ml-inference
 "${compose[@]}" up -d --no-build --wait --wait-timeout 180 ml-inference
 "${compose[@]}" exec -T ml-inference python -c "from urllib.request import urlopen; assert urlopen('http://127.0.0.1:8000/ready', timeout=5).status == 200"
-if [[ "${TEAMAI_BROWSER_SMOKE:-false}" == true && "$monitoring" == core ]]; then
+if [[ "${TEAMAI_BROWSER_SMOKE:-false}" == true ]] &&
+   [[ "$monitoring" == core || -n "${TEAMAI_QUALIFICATION_OVERRIDE:-}" ]]; then
   (cd frontend && E2E_BACKEND_URL="$https" npx playwright test specification.spec.ts ux-acceptance.spec.ts functional-stabilization.spec.ts)
+fi
+if [[ -n "${TEAMAI_QUALIFICATION_OVERRIDE:-}" ]]; then
+  "${compose[@]}" stop edge backend ml-inference
+  for service in edge backend ml-inference; do
+    container=$("${compose[@]}" ps -aq "$service")
+    state=$(docker inspect -f '{{.State.Status}} {{.State.ExitCode}} {{.State.OOMKilled}}' "$container")
+    [[ "$state" == 'exited 0 false' || "$state" == 'exited 143 false' ]]
+    printf '%s %s\n' "$service" "$state" >> "$output/shutdown.txt"
+  done
+  "${compose[@]}" logs --no-color ml-inference | grep -F 'Application shutdown complete' > "$output/ml-shutdown-log.txt"
 fi
 printf 'ml_ready_after_restart=passed\n' | tee -a "$output/summary.txt"
 printf 'restored_and_persisted=%s\n' "$restored" | tee -a "$output/summary.txt"
