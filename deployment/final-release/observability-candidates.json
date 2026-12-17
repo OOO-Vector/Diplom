@@ -1,0 +1,22 @@
+{
+  "services": {
+    "loki": {
+      "image": "teamai/observability-loki:verify"
+    },
+    "prometheus": {
+      "image": "teamai/observability-prometheus:verify"
+    },
+    "alertmanager": {
+      "image": "teamai/observability-alertmanager:verify"
+    },
+    "grafana": {
+      "image": "grafana/grafana:13.4.0@sha256:39ea0b320e028714b493a24fe8b3fc6223bbced72c3af22016fa485e74c0d2f5"
+    },
+    "tempo": {
+      "image": "grafana/tempo:2.10.11@sha256:8f655ca7fbf0ce41c32e5a268cbe4daef123ec66b8f69804e862591c0e3cd499"
+    },
+    "alloy": {
+      "image": "grafana/alloy:v1.23.0@sha256:482fa9d30ae826d1ad5379d9ce4977776f3189b3b1f8375586baa0aa540255c4"
+    }
+  }
+}
