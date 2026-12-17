@@ -35,3 +35,22 @@ RUN apt-get update \
     done \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=alloy-build --chown=473:473 /src/alloy/build/alloy /usr/bin/alloy
+
+FROM grafana/tempo:2.10.11@sha256:8f655ca7fbf0ce41c32e5a268cbe4daef123ec66b8f69804e862591c0e3cd499 AS tempo-vendor
+
+FROM go-build AS tempo-build
+ARG REVISION=81b03def2c89a82c65402ac338ec5bfa943da85b
+RUN bash /usr/local/bin/observability-build fetch_source grafana/tempo "$REVISION"
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    bash /usr/local/bin/observability-build patch_modules \
+        go.opentelemetry.io/collector/config/confighttp@v1.71.0 \
+        go.opentelemetry.io/collector/config/configgrpc@v1.71.0 \
+    && go build -mod=readonly -buildvcs=true -trimpath \
+       -ldflags "-s -w -X github.com/prometheus/common/version.Version=2.10.11 -X github.com/prometheus/common/version.Revision=$REVISION" \
+       -o /out/tempo ./cmd/tempo \
+    && go version -m /out/tempo
+
+FROM tempo-vendor AS tempo
+LABEL org.opencontainers.image.source="https://github.com/grafana/tempo" \
+      org.opencontainers.image.revision="81b03def2c89a82c65402ac338ec5bfa943da85b"
+COPY --from=tempo-build /out/tempo /tempo
