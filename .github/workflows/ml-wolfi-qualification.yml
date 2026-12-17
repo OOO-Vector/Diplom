@@ -2,9 +2,10 @@ name: ML Wolfi qualification
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, fix/ml-cve-remediation]
     paths:
       - 'ml/**'
+      - 'compose.wolfi.yaml'
       - 'docs/api/ml-inference.openapi.yaml'
       - 'docs/security/public-release/evidence/wolfi/trixie-reference-runtime.json'
       - '.github/workflows/ml-wolfi-qualification.yml'

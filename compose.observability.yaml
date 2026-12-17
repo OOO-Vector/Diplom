@@ -23,7 +23,7 @@ services:
       - ${TEAMAI_TELEMETRY_DIR:?set an isolated writable telemetry directory}:/telemetry
   prometheus:
     profiles: [observability]
-    image: prom/prometheus:v3.12.0
+    image: quay.io/prometheus/prometheus:v3.12.0
     networks: [observability, ml-private]
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=7d", "--storage.tsdb.retention.size=512MB"]
     volumes:
