@@ -2,6 +2,8 @@
 
 **Public Release Gate NO-GO. deployment_authorized=false.**
 
+The [completed run and vulnerability triage](FINAL_RELEASE_VULNERABILITY_TRIAGE.md) records the verified results, image identities and outstanding blockers for all ten services. The inventory below describes the original qualification plan.
+
 Baseline develop commit 242ec7a06117458cff9c574df994e8c51870108a includes PRs #105–#108. Frontend and backend post-merge quality checks passed. The baseline ML quality check was still running when inspected. The preceding dedicated Wolfi run passed its exact-image qualification, all 11 original CVE attributions and 43 original High rows, 24 ML cases at 81.54% coverage, and zero findings across all severities. [Backend baseline](https://github.com/OOO-Vector/Diplom/actions/runs/50140272115) · [Frontend baseline](https://github.com/OOO-Vector/Diplom/actions/runs/50140271917) · [ML baseline](https://github.com/OOO-Vector/Diplom/actions/runs/50140271943) · [Wolfi qualification and archive](https://github.com/OOO-Vector/Diplom/actions/runs/50126626699/artifacts/17149849553)
 
 The [qualification workflow](../../../.github/workflows/final-release-qualification.yml) records the exact checkout commit and Git tree for the full-stack run. Historical measurements belong to their original image IDs. [Previous stack findings](AUDIT.md) · [Wolfi CVE attribution](ML_WOLFI_FINAL_CVE_AUDIT.md) · [Public Release Gate policy](RELEASE_PROCESS.md)
