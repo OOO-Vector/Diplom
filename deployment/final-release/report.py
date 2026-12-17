@@ -67,14 +67,16 @@ def collect(reports):
         results[service] = {"image": image, **measured}
         blockers.extend(f"{service}: {reason}" for reason in measured["blockers"])
     integration = {}
-    for step in ("builds", "backend-tests", "frontend-tests", "wolfi-qualification", "stack-verification", "scans"):
+    for step in ("builds", "backend-tests", "frontend-tests", "wolfi-qualification", "stack-verification", "scans",
+                 "observability-inventory", "loki-binary"):
         path = reports / f"{step}.status"
         integration[step] = path.read_text().strip() if path.is_file() else "unverified"
         if integration[step] != "success":
             blockers.append(f"{step}: {integration[step]}")
     acceptable = not blockers
-    if any(not (images.get(service) or {}).get("registry_manifest_references") for service in LOCAL):
-        blockers.append("Local application images lack verified registry manifest digests")
+    local = [service for service, image in images.items() if image["build_source_revision"]]
+    if any(not images[service].get("registry_manifest_references") for service in local):
+        blockers.append("Locally built images lack verified registry manifest digests")
     return {"deployment_authorized": False, "public_release_gate": "NO-GO",
             "technical_qualification": "PASS" if acceptable else "BLOCKED",
             "source_revision": (reports / "source-revision.txt").read_text().strip(),

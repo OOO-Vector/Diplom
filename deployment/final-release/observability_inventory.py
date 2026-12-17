@@ -1,0 +1,88 @@
+"""Record actual Go binaries and known OS inventory paths in merged root filesystems."""
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+
+from stack import EXTERNAL, command, read_json, write_json
+
+
+OS_PATHS = {"/etc/os-release", "/usr/lib/os-release", "/etc/alpine-release",
+            "/lib/apk/db/installed", "/var/lib/dpkg/status"}
+
+
+def audit_tar(stream, binary):
+    os_files = {}
+    go_bins = {}
+    elf_count = 0
+    with tarfile.open(fileobj=stream, mode="r|*") as archive:
+        for member in archive:
+            path = "/" + member.name.removeprefix("./").lstrip("/")
+            if path in OS_PATHS and (member.issym() or member.islnk()):
+                os_files[path] = {"link": member.linkname}
+            if not member.isfile():
+                continue
+            with archive.extractfile(member) as content:
+                if path in OS_PATHS:
+                    os_files[path] = {"sha256": hashlib.file_digest(content, "sha256").hexdigest(),
+                                      "bytes": member.size}
+                    continue
+                magic = content.read(4)
+                if magic != b"\x7fELF":
+                    continue
+                elf_count += 1
+                with binary.open("wb") as target:
+                    target.write(magic)
+                    shutil.copyfileobj(content, target)
+            info = subprocess.run(["go", "version", "-m", str(binary)], capture_output=True, text=True, check=False)
+            lines = info.stdout.splitlines()
+            if lines and lines[0].startswith(f"{binary}: go1."):
+                if info.returncode:
+                    raise RuntimeError(f"Go build metadata unreadable in {path}")
+                with binary.open("rb") as data:
+                    go_bins[path] = {"sha256": hashlib.file_digest(data, "sha256").hexdigest(),
+                                     "build_info": [lines[0].removeprefix(f"{binary}: "), *lines[1:]]}
+    if not go_bins:
+        raise RuntimeError("No Go build metadata found in observability runtime")
+    return {"os_inventory_files": os_files, "elf_count": elf_count, "go_binaries": go_bins}
+
+
+def audit_image(service, identity, binary):
+    container = command("docker", "create", identity).decode().strip()
+    try:
+        assert command("docker", "inspect", "-f", "{{.Image}}", container).decode().strip() == identity
+        with subprocess.Popen(["docker", "export", container], stdout=subprocess.PIPE) as export:
+            try:
+                audit = audit_tar(export.stdout, binary)
+                # Read trailing tar blocks before waiting for docker export.
+                while export.stdout.read(1024 * 1024):
+                    pass
+            except BaseException:
+                export.kill()
+                raise
+            if export.wait():
+                raise RuntimeError(f"docker export failed for {service}")
+    finally:
+        subprocess.run(["docker", "rm", "-v", container], check=True, stdout=subprocess.DEVNULL)
+    return {"config_id": identity, **audit}
+
+
+def main(evidence):
+    images = read_json(evidence / "images.json")
+    output = evidence / "observability-binaries"
+    output.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory() as work:
+        binary = Path(work) / "candidate.elf"
+        for service in sorted(EXTERNAL):
+            result = audit_image(service, images[service]["config_id"], binary)
+            if service in {"prometheus", "alertmanager"}:
+                assert "/lib/apk/db/installed" in result["os_inventory_files"], service
+            write_json(output / f"{service}.json", result)
+            print(f"{service}: {result['elf_count']} ELF files, {len(result['go_binaries'])} Go binaries")
+
+
+if __name__ == "__main__":
+    main(Path(sys.argv[1]))

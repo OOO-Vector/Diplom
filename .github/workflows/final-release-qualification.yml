@@ -95,7 +95,18 @@ jobs:
           npm run lint
           npm run test:coverage 2>&1 | tee "$EVIDENCE/frontend-coverage.txt"
           npx playwright install --with-deps chromium
-      - name: Resolve all ten Compose images and pin the six external images
+      - name: Build local observability candidates
+        if: ${{ !cancelled() }}
+        id: observability_builds
+        run: |
+          for service in loki prometheus alertmanager; do
+            docker buildx build --platform linux/amd64 --load --target "$service" \
+              -t "teamai/observability-$service:verify" \
+              --metadata-file "$EVIDENCE/observability-$service-build.json" --progress plain \
+              -f deployment/final-release/observability.Dockerfile deployment/final-release \
+              2>&1 | tee "$EVIDENCE/observability-$service-build.log"
+          done
+      - name: Resolve exact Compose candidate images
         if: ${{ !cancelled() }}
         id: inventory
         env:
@@ -112,8 +123,13 @@ jobs:
         run: |
           docker compose --env-file /dev/null --profile ml --profile observability \
             -f compose.yaml -f compose.production.yaml -f compose.wolfi.yaml -f compose.observability.yaml \
+            -f deployment/final-release/observability-candidates.json \
             config --format json | python deployment/final-release/stack.py resolve "$EVIDENCE" "$TEAMAI_QUALIFICATION_OVERRIDE"
           cp "$TEAMAI_QUALIFICATION_OVERRIDE" "$EVIDENCE/external-image-pins.json"
+      - name: Audit observability Go binaries and OS inventory
+        if: ${{ !cancelled() && steps.inventory.outcome == 'success' }}
+        id: observability_inventory
+        run: python deployment/final-release/observability_inventory.py "$EVIDENCE"
       - name: Verify the exact Loki binary and upstream revision
         if: ${{ !cancelled() && steps.inventory.outcome == 'success' }}
         id: loki_binary
@@ -125,9 +141,11 @@ jobs:
           docker cp "$container:/usr/bin/loki" "$binary"
           printf '%s  usr/bin/loki\n' "$(sha256sum "$binary" | cut -d' ' -f1)" > "$EVIDENCE/loki-binary.sha256"
           go version -m "$binary" | tee "$EVIDENCE/loki-go-buildinfo.txt"
-          awk '$1 == "dep" && $2 == "google.golang.org/grpc" && $3 == "v1.85.0" { grpc = 1 }
+          awk 'NR == 1 && $NF == "go1.26.12" { toolchain = 1 }
+               $1 == "dep" && $2 == "google.golang.org/grpc" && $3 == "v1.85.0" { grpc = 1 }
+               $1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.64.0" { net = 1 }
                $1 == "build" && $2 == "vcs.revision=56f8c86a518e652c21f4d13db10e193b729115d8" { source = 1 }
-               END { exit !(grpc && source) }' "$EVIDENCE/loki-go-buildinfo.txt"
+               END { exit !(toolchain && grpc && net && source) }' "$EVIDENCE/loki-go-buildinfo.txt"
       - name: Verify isolated HTTPS, Wolfi, observability and recovery
         if: ${{ !cancelled() && steps.inventory.outcome == 'success' && steps.wolfi.outcome == 'success' && steps.frontend_tests.outcome == 'success' }}
         id: stack
@@ -152,9 +170,11 @@ jobs:
           STACK_OUTCOME: ${{ steps.stack.outcome }}
           SCANS_OUTCOME: ${{ steps.scans.outcome }}
           LOKI_BINARY_OUTCOME: ${{ steps.loki_binary.outcome }}
+          OBSERVABILITY_BUILD_OUTCOME: ${{ steps.observability_builds.outcome }}
+          OBSERVABILITY_INVENTORY_OUTCOME: ${{ steps.observability_inventory.outcome }}
         run: |
           builds=failure
-          if [[ "$POSTGRES_OUTCOME/$BACKEND_BUILD_OUTCOME/$EDGE_OUTCOME/$WOLFI_OUTCOME" == success/success/success/success ]]; then builds=success; fi
+          if [[ "$POSTGRES_OUTCOME/$BACKEND_BUILD_OUTCOME/$EDGE_OUTCOME/$WOLFI_OUTCOME/$OBSERVABILITY_BUILD_OUTCOME" == success/success/success/success/success ]]; then builds=success; fi
           printf '%s\n' "$builds" > "$EVIDENCE/builds.status"
           printf '%s\n' "$BACKEND_TESTS_OUTCOME" > "$EVIDENCE/backend-tests.status"
           printf '%s\n' "$FRONTEND_TESTS_OUTCOME" > "$EVIDENCE/frontend-tests.status"
@@ -162,6 +182,7 @@ jobs:
           printf '%s\n' "$STACK_OUTCOME" > "$EVIDENCE/stack-verification.status"
           printf '%s\n' "$SCANS_OUTCOME" > "$EVIDENCE/scans.status"
           printf '%s\n' "$LOKI_BINARY_OUTCOME" > "$EVIDENCE/loki-binary.status"
+          printf '%s\n' "$OBSERVABILITY_INVENTORY_OUTCOME" > "$EVIDENCE/observability-inventory.status"
           result=0
           python deployment/final-release/report.py "$EVIDENCE" \
             | tee "$EVIDENCE/FINAL_RELEASE_QUALIFICATION.md" | tee -a "$GITHUB_STEP_SUMMARY" || result=$?

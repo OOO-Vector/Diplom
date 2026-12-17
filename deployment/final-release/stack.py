@@ -16,6 +16,7 @@ from urllib.request import Request, urlopen
 
 LOCAL = {"backend", "edge", "postgres", "ml-inference"}
 EXTERNAL = {"prometheus", "alertmanager", "grafana", "tempo", "loki", "alloy"}
+OBSERVABILITY_BUILDS = {name: f"teamai/observability-{name}:verify" for name in ("loki", "prometheus", "alertmanager")}
 FIXTURE = Path("docs/expertise/ml/evidence/archived-challenge-pair.json")
 DIGEST = re.compile(r".+@sha256:[0-9a-f]{64}")
 
@@ -51,23 +52,26 @@ def resolve(reports, compose_config, override):
     revision = (reports / "source-revision.txt").read_text().strip()
     for service, config in sorted(services.items()):
         original = config["image"]
+        local_build = service in LOCAL or OBSERVABILITY_BUILDS.get(service) == original
         try:
-            if service in EXTERNAL:
+            if not local_build:
                 subprocess.run(["docker", "pull", "--platform", "linux/amd64", original], check=True)
             identity = inspect(original)
-            if service in EXTERNAL:
+            if not local_build:
                 repo = original.split("@", 1)[0].rsplit(":", 1)[0]
                 digest = next(ref for ref in identity["registry_manifest_references"]
                               if DIGEST.fullmatch(ref) and ref.removeprefix("docker.io/").split("@", 1)[0] == repo)
                 assert inspect(digest)["config_id"] == identity["config_id"], service
                 overrides[service] = {"image": digest}
+            elif service in EXTERNAL:
+                overrides[service] = {"image": original}
         except (subprocess.CalledProcessError, StopIteration, AssertionError) as error:
             failures.append(service)
             print(f"Could not resolve {service} ({original}): {error}", file=sys.stderr)
             continue
         identities[service] = {"compose_reference": original,
                                "effective_reference": overrides.get(service, {}).get("image", original),
-                               "build_source_revision": revision if service in LOCAL else None, **identity}
+                               "build_source_revision": revision if local_build else None, **identity}
         write_json(reports / "images.json", identities)
     write_json(override, {"services": overrides})
     if failures:
@@ -141,6 +145,9 @@ def telemetry(output, work, compose):
     def private(url):
         return command(*compose, "exec", "-T", "prometheus", "wget", "-qO-", "-T", "5", url)
 
+    def amtool(*args):
+        return command(*compose, "exec", "-T", "alertmanager", "amtool", *args).decode().strip()
+
     def grafana(path):
         auth = base64.b64encode(f'admin:{os.environ["GRAFANA_ADMIN_PASSWORD"]}'.encode()).decode()
         with urlopen(Request(f"http://127.0.0.1:13017{path}", headers={"Authorization": f"Basic {auth}"}),
@@ -182,10 +189,20 @@ def telemetry(output, work, compose):
             "query": 'sum(teamai_ml_inference_duration_seconds_count{status="200"})'
         }))), lambda value: any(float(point["value"][1]) >= 1 for point in value["data"]["result"]))
     wait("Alertmanager readiness", lambda: private("http://alertmanager:9093/-/ready"), bool)
+    command(*compose, "exec", "-T", "-w", "/etc/prometheus", "prometheus", "promtool",
+            "test", "rules", "alerts-test.yml")
+    amtool("check-config", "/etc/alertmanager/alertmanager.yml")
+    silence = amtool("--alertmanager.url=http://localhost:9093", "silence", "add", "--duration=15m",
+                     "--author=qualification", "--comment=isolated recovery probe", "alertname=QualificationProbe")
+    assert re.fullmatch(r"[0-9a-f-]{36}", silence), "Alertmanager did not return a silence ID"
+    command(*compose, "restart", "-t", "45", "alertmanager")
+    wait("Alertmanager silence after restart", lambda: json.loads(private(
+        f"http://alertmanager:9093/api/v2/silence/{silence}")), lambda value: value.get("id") == silence)
     dashboards = wait("Grafana dashboards", lambda: grafana("/api/search?type=dash-db"), lambda rows: len(rows) >= 5)
     write_json(output / "telemetry.json", {"backend_correlation_id": correlation, "trace_id": trace,
                "loki_backend_and_ml": True, "loki_log_after_restart": True,
-               "prometheus_ml_histogram": True, "alertmanager_ready": True,
+               "prometheus_ml_histogram": True, "prometheus_alert_rules": True,
+               "alertmanager_ready": True, "alertmanager_silence_after_restart": True,
                "grafana_dashboards": len(dashboards)})
 
 
