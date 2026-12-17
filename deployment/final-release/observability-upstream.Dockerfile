@@ -82,3 +82,28 @@ EXPOSE 9090
 VOLUME ["/prometheus"]
 ENTRYPOINT ["/bin/prometheus"]
 CMD ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]
+
+FROM go-build AS alertmanager-build
+ARG REVISION=cc2a702d3833dcdb115465827b2820cdef8a0a38
+RUN bash /usr/local/bin/observability-build fetch_source prometheus/alertmanager "$REVISION" \
+    && curl -fsSL --retry 3 https://github.com/prometheus/alertmanager/releases/download/v0.35.1/alertmanager-web-ui-0.35.1.tar.gz -o /tmp/ui.tgz \
+    && echo 'c1d5fc13bcfe8acac52993ce77378f60507c04a933182feb99524f948d6b1dd4  /tmp/ui.tgz' | sha256sum -c - \
+    && tar -xzf /tmp/ui.tgz -C ui/app \
+    && rm /tmp/ui.tgz
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    bash /usr/local/bin/observability-build patch_modules \
+    && bash /usr/local/bin/observability-build build_monitor 0.35.1 "$REVISION" netgo alertmanager amtool
+
+FROM monitor-base AS alertmanager
+LABEL org.opencontainers.image.source="https://github.com/prometheus/alertmanager" \
+      org.opencontainers.image.revision="cc2a702d3833dcdb115465827b2820cdef8a0a38"
+COPY --from=alertmanager-build /out/alertmanager /out/amtool /bin/
+COPY --from=alertmanager-build /src/examples/ha/alertmanager.yml /etc/alertmanager/
+COPY --from=alertmanager-build /src/LICENSE /src/NOTICE /
+RUN install -d -o 65534 -g 65534 /alertmanager
+USER 65534:65534
+WORKDIR /alertmanager
+EXPOSE 9093
+VOLUME ["/alertmanager"]
+ENTRYPOINT ["/bin/alertmanager"]
+CMD ["--config.file=/etc/alertmanager/alertmanager.yml", "--storage.path=/alertmanager"]
