@@ -99,13 +99,25 @@ jobs:
         if: ${{ !cancelled() }}
         id: observability_builds
         run: |
-          for service in loki prometheus alertmanager; do
-            docker buildx build --platform linux/amd64 --load --target "$service" \
-              -t "teamai/observability-$service:verify" \
-              --metadata-file "$EVIDENCE/observability-$service-build.json" --progress plain \
-              -f deployment/final-release/observability.Dockerfile deployment/final-release \
-              2>&1 | tee "$EVIDENCE/observability-$service-build.log"
+          result=0
+          for service in loki alloy tempo prometheus alertmanager; do
+            if [[ "$service" == loki ]]; then
+              file=deployment/final-release/observability.Dockerfile
+            else
+              file=deployment/final-release/observability-upstream.Dockerfile
+            fi
+            builder="qualify-$GITHUB_RUN_ID-$service"
+            docker buildx create --name "$builder" --driver docker-container
+            if ! docker buildx build --builder "$builder" --platform linux/amd64 --load --target "$service" \
+                 -t "teamai/observability-$service:verify" \
+                 --metadata-file "$EVIDENCE/observability-$service-build.json" --progress plain \
+                 -f "$file" deployment/final-release \
+                 2>&1 | tee "$EVIDENCE/observability-$service-build.log"; then
+              result=1
+            fi
+            docker buildx rm "$builder"
           done
+          exit "$result"
       - name: Resolve exact Compose candidate images
         if: ${{ !cancelled() }}
         id: inventory

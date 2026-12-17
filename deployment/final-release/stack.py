@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 
 LOCAL = {"backend", "edge", "postgres", "ml-inference"}
 EXTERNAL = {"prometheus", "alertmanager", "grafana", "tempo", "loki", "alloy"}
-OBSERVABILITY_BUILDS = {name: f"teamai/observability-{name}:verify" for name in ("loki", "prometheus", "alertmanager")}
+OBSERVABILITY_BUILDS = {name: f"teamai/observability-{name}:verify" for name in EXTERNAL - {"grafana"}}
 FIXTURE = Path("docs/expertise/ml/evidence/archived-challenge-pair.json")
 DIGEST = re.compile(r".+@sha256:[0-9a-f]{64}")
 
@@ -201,11 +201,20 @@ def telemetry(output, work, compose):
     command(*compose, "restart", "-t", "45", "alertmanager")
     wait("Alertmanager silence after restart", lambda: json.loads(private(
         f"http://alertmanager:9093/api/v2/silence/{silence}")), lambda value: value.get("id") == silence)
+    # The disposable stack uses a local receiver. Verify delivery through the actual scrape and rule path.
+    command(*compose, "pause", "backend")
+    try:
+        wait("Prometheus alert delivered to Alertmanager", lambda: json.loads(private(
+            "http://alertmanager:9093/api/v2/alerts")),
+            lambda alerts: any(alert["labels"].get("alertname") == "BackendUnavailable" for alert in alerts))
+    finally:
+        command(*compose, "unpause", "backend")
     dashboards = wait("Grafana dashboards", lambda: grafana("/api/search?type=dash-db"), lambda rows: len(rows) >= 5)
     write_json(output / "telemetry.json", {"backend_correlation_id": correlation, "trace_id": trace,
                "loki_backend_and_ml": True, "loki_log_after_restart": True,
                "prometheus_ml_histogram": True, "prometheus_alert_rules": True,
                "alertmanager_ready": True, "alertmanager_silence_after_restart": True,
+               "backend_alert_delivered": True,
                "grafana_dashboards": len(dashboards)})
 
 

@@ -13,6 +13,30 @@ from stack import EXTERNAL, command, read_json, write_json
 OS_PATHS = {"/etc/os-release", "/usr/lib/os-release", "/etc/alpine-release",
             "/lib/apk/db/installed", "/var/lib/dpkg/status"}
 
+REBUILD_PINS = {
+    "alloy": ("79c9f9a8a312938a5652662fea82b92b7e69f752", ("/usr/bin/alloy",), {}),
+    "tempo": ("81b03def2c89a82c65402ac338ec5bfa943da85b", ("/tempo",), {
+        "go.opentelemetry.io/collector/config/confighttp": "v1.71.0",
+        "go.opentelemetry.io/collector/config/configgrpc": "v1.71.0",
+    }),
+    "prometheus": ("8d4afb1da02452495817b84b30206c3ef13415e2", ("/bin/prometheus", "/bin/promtool"), {
+        "github.com/go-openapi/swag/yamlutils": "v0.27.1",
+    }),
+    "alertmanager": ("cc2a702d3833dcdb115465827b2820cdef8a0a38", ("/bin/alertmanager", "/bin/amtool"), {}),
+}
+
+
+def verify_rebuild(service, result):
+    revision, binaries, packages = REBUILD_PINS[service]
+    expected = {"golang.org/x/net": "v0.64.0", **packages}
+    for path in binaries:
+        toolchain, *info = result["go_binaries"][path]["build_info"]
+        assert toolchain == "go1.27.5", (path, toolchain)
+        assert any(line.split() == ["build", f"vcs.revision={revision}"] for line in info), path
+        dependencies = {words[1]: words[2] for line in info if (words := line.split()) and words[0] == "dep"}
+        for module, version in expected.items():
+            assert dependencies.get(module) == version, (path, module, dependencies.get(module))
+
 
 def audit_tar(stream, binary):
     os_files = {}
@@ -81,6 +105,8 @@ def main(evidence):
             if service in {"prometheus", "alertmanager"}:
                 assert "/lib/apk/db/installed" in result["os_inventory_files"], service
             write_json(output / f"{service}.json", result)
+            if service in REBUILD_PINS:
+                verify_rebuild(service, result)
             print(f"{service}: {result['elf_count']} ELF files, {len(result['go_binaries'])} Go binaries")
 
 

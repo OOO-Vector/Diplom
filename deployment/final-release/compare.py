@@ -9,7 +9,7 @@ from stack import read_json, write_json
 
 
 BASELINE = Path("docs/security/public-release/evidence/final-release-triage")
-OBSERVABILITY_BASELINE = BASELINE.parent / "observability-baseline.json"
+OBSERVABILITY_BASELINE = BASELINE.parent / "observability-final-baseline.json"
 CORE = ("backend", "edge", "postgres")
 LOKI_CVE = "CVE-2026-33186"
 
@@ -71,12 +71,15 @@ def compare(reports):
     loki_high_target = loki_passed and loki["after"]["HIGH"] == 0
     observability_passed = all(outcomes[name]["after"] is not None and not outcomes[name]["after_blockers"]
                                for name in observability["images"])
+    four_component_target = all(outcomes[name]["after"] is not None and not outcomes[name]["after_blockers"]
+                                for name in ("alloy", "tempo", "prometheus", "alertmanager"))
     write_json(reports / "core-loki-before-after.json", {
         "baseline_source_revision": baseline["scanned_merge_ref"], "baseline_artifact": 17159006219,
         "candidate_source_revision": assessment["source_revision"], "images": outcomes,
         "observability_baseline_artifact": observability["artifact"],
         "core_scan_target_met": core_passed, "loki_critical_target_met": loki_passed,
         "loki_high_target_met": loki_high_target, "observability_scan_target_met": observability_passed,
+        "four_component_scan_target_met": four_component_target,
         "deployment_authorized": False,
     })
     print("\n## Core and Loki remediation comparison\n")
@@ -86,7 +89,8 @@ def compare(reports):
     for name, row in outcomes.items():
         print(f"| {name} | {counts_text(row.get('latest_before', row['before']))} | {counts_text(row['after'])} |")
     print(f"\nCore scan target met: {core_passed}. Loki Critical target met: {loki_passed}. "
-          f"Loki High target met: {loki_high_target}. Observability scan target met: {observability_passed}.")
+          f"Loki High target met: {loki_high_target}. Four rebuilt components: {four_component_target}. "
+          f"Observability scan target met: {observability_passed}.")
     print("Full findings and image IDs are retained in the evidence. deployment_authorized=false.")
     return int(not (core_passed and loki_high_target and observability_passed))
 
