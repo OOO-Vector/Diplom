@@ -1,6 +1,14 @@
 name: Build, scan and optionally publish candidates
 
 on:
+  workflow_call:
+    inputs:
+      publish:
+        type: boolean
+        required: true
+    outputs:
+      images:
+        value: ${{ jobs.candidate.outputs.images }}
   workflow_dispatch:
     inputs:
       publish:
@@ -23,6 +31,10 @@ jobs:
     permissions:
       contents: read
       packages: write
+      attestations: write
+      id-token: write
+    outputs:
+      images: ${{ steps.pins.outputs.images }}
     env:
       CANDIDATE_TAG: candidate-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -81,6 +93,9 @@ jobs:
               --cache-dir /scan/cache image --input "/scan/$component.tar" \
               --scanners vuln --list-all-pkgs --timeout 10m --format json \
               --output "/scan/$component.json"
+            docker run --rm -v "$reports:/scan" aquasec/trivy:0.74.0 \
+              --cache-dir /scan/cache image --input "/scan/$component.tar" \
+              --timeout 10m --format cyclonedx --output "/scan/$component.sbom.json"
             rm "$archive"
           done
           docker run --rm -v "$reports:/scan" aquasec/trivy:0.74.0 \
@@ -115,5 +130,64 @@ jobs:
         with:
           name: candidate-publication-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/candidate-evidence/candidate-publication.json
+          if-no-files-found: error
+          retention-days: 45
+      - name: Export verified registry subjects
+        if: inputs.publish
+        id: pins
+        run: |
+          set -euo pipefail
+          publication="$RUNNER_TEMP/candidate-evidence/candidate-publication.json"
+          jq -e '.complete == true' "$publication" >/dev/null
+          echo "images=$(jq -c '.components | map_values(.immutable_reference)' "$publication")" >> "$GITHUB_OUTPUT"
+          for name in backend frontend postgres ml-inference; do
+            ref=$(jq -er --arg name "$name" '.components[$name].immutable_reference' "$publication")
+            key=${name//-/_}
+            echo "${key}_name=${ref%@*}" >> "$GITHUB_OUTPUT"
+            echo "${key}_digest=${ref##*@}" >> "$GITHUB_OUTPUT"
+          done
+      - name: Attest the backend manifest
+        if: inputs.publish
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.pins.outputs.backend_name }}
+          subject-digest: ${{ steps.pins.outputs.backend_digest }}
+      - name: Attest the frontend manifest
+        if: inputs.publish
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.pins.outputs.frontend_name }}
+          subject-digest: ${{ steps.pins.outputs.frontend_digest }}
+      - name: Attest the PostgreSQL manifest
+        if: inputs.publish
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.pins.outputs.postgres_name }}
+          subject-digest: ${{ steps.pins.outputs.postgres_digest }}
+      - name: Attest the ML manifest
+        if: inputs.publish
+        uses: actions/attest@v4
+        with:
+          subject-name: ${{ steps.pins.outputs.ml_inference_name }}
+          subject-digest: ${{ steps.pins.outputs.ml_inference_digest }}
+      - name: Verify the published provenance
+        if: inputs.publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          reports="$RUNNER_TEMP/candidate-evidence"
+          signer="$GITHUB_REPOSITORY/.github/workflows/release-images.yml"
+          for component in backend frontend postgres ml-inference; do
+            ref=$(jq -er --arg name "$component" '.components[$name].immutable_reference' "$reports/candidate-publication.json")
+            gh attestation verify "oci://$ref" --repo "$GITHUB_REPOSITORY" --signer-workflow "$signer" \
+              --source-digest "$GITHUB_SHA" --format json > "$reports/$component.provenance.json"
+          done
+      - name: Retain the published release evidence bundle
+        if: inputs.publish
+        uses: actions/upload-artifact@v4
+        with:
+          name: controlled-release-evidence-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/candidate-evidence/*.json
           if-no-files-found: error
           retention-days: 45

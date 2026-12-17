@@ -1,0 +1,123 @@
+name: Controlled candidate preparation
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-24.04
+    outputs:
+      eligible: ${{ steps.scope.outputs.eligible }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          eligible=true
+          if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BEFORE" "$GITHUB_SHA")
+            if ! grep -Eq '^(backend/|frontend/|ml/|database/|deployment/|observability/|docs/api/|compose[^/]*\.yaml$|\.github/workflows/)' <<< "$files"; then
+              eligible=false
+            fi
+          fi
+          echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
+  backend:
+    needs: changes
+    uses: ./.github/workflows/backend-quality.yml
+  frontend:
+    needs: changes
+    uses: ./.github/workflows/frontend-quality.yml
+  ml:
+    needs: changes
+    if: needs.changes.outputs.eligible == 'true'
+    uses: ./.github/workflows/ml-quality.yml
+  dependency:
+    needs: changes
+    if: needs.changes.outputs.eligible == 'true'
+    uses: ./.github/workflows/release-dependency-scan.yml
+  secret:
+    needs: changes
+    if: needs.changes.outputs.eligible == 'true'
+    uses: ./.github/workflows/release-secret-scan.yml
+  publish:
+    needs: [backend, frontend, ml, dependency, secret]
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    uses: ./.github/workflows/release-images.yml
+    with:
+      publish: true
+  compatibility:
+    needs: publish
+    permissions:
+      contents: read
+      packages: read
+    uses: ./.github/workflows/containerization.yml
+    with:
+      images: ${{ needs.publish.outputs.images }}
+  manifest:
+    needs: [publish, compatibility]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: controlled-release-evidence-*-${{ github.run_attempt }}
+          path: evidence/images
+          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*quality-${{ github.sha }}'
+          path: evidence/quality
+      - uses: actions/download-artifact@v4
+        with:
+          name: ml-coverage
+          path: evidence/ml
+      - uses: actions/download-artifact@v4
+        with:
+          name: production-container-evidence
+          path: evidence/compatibility
+      - name: Seal source, tests, image evidence and compatibility
+        run: |
+          set -euo pipefail
+          core=$(find evidence/compatibility -path '*/core/https.txt' -print -quit)
+          backend=$(find evidence/quality -name jacocoUnitTestReport.xml -print -quit)
+          frontend=$(find evidence/quality -name coverage-summary.json -print -quit)
+          test -n "$core" && test -n "$backend" && test -n "$frontend"
+          tree=$(git rev-parse HEAD:backend/src/main/resources/db/changelog)
+          python deployment/controlled_release.py candidate \
+            --evidence evidence/images --publication evidence/images/candidate-publication.json \
+            --compatibility "$(dirname "$(dirname "$core")")" \
+            --test "backend=$backend" --test "frontend=$frontend" --test ml=evidence/ml/coverage.xml \
+            --test "compose=$core" --source "$GITHUB_SHA" --tree "$tree" \
+            --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --output release-candidate.json
+          jq -r '"Candidate \(.release_id), source \(.source_commit), gate at build \(.public_deployment_at_build)"' release-candidate.json >> "$GITHUB_STEP_SUMMARY"
+          jq -r '.components[] | "- `\(.image)`"' release-candidate.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/attest@v4
+        with:
+          subject-path: release-candidate.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: controlled-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: release-candidate.json
+          if-no-files-found: error
+          retention-days: 45
