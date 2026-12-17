@@ -116,7 +116,10 @@ def verify(output, work, compose):
     payload = {"model": identity, "decisionA": fixture["decision_a"], "decisionB": fixture["decision_b"],
                "projectContext": fixture["project_context"], "vectorA": fixture["vector_a"], "vectorB": fixture["vector_b"]}
     subprocess.run(["javac", "-d", str(work), "deployment/final-release/BackendMlProbe.java"], check=True)
-    subprocess.run(["docker", "cp", str(work / "BackendMlProbe.class"),
+    probe_class = work / "BackendMlProbe.class"
+    # The fixture umask protects keys. The copied class itself must be readable by the runtime UID.
+    probe_class.chmod(0o644)
+    subprocess.run(["docker", "cp", str(probe_class),
                     f'{running["backend"]["container_id"]}:/tmp/BackendMlProbe.class'], check=True)
     ready, predicted = map(json.loads, command(*compose, "exec", "-T", "backend", "java", "-cp",
                                                "/tmp", "BackendMlProbe", data=json.dumps(payload).encode()).splitlines())
