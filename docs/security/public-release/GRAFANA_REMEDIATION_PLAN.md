@@ -2,6 +2,8 @@
 
 **Release remains NO-GO. `deployment_authorized=false`.** This plan retains the full Grafana image and plugin inventory.
 
+The [first remediation candidate](TEMPO_COMPATIBILITY_AND_GRAFANA_QUALIFICATION.md) upgrades the affected Alpine packages and independently verifies that the Grafana server, all bundled plugin binaries and signature manifests are byte-identical to the vendor base. The server and plugin Go findings remain in scope.
+
 ## Verified baseline
 
 The [qualification artifact](https://github.com/OOO-Vector/Diplom/actions/runs/50172010559/artifacts/17172460974) contains the raw Trivy 0.74.0 scan, CycloneDX SBOM and binary build metadata for Grafana configuration ID `sha256:3b3c2137b369800528bd8085ff938dc16c7f7e1966c005bdc67e6cfa09a1ba2f`. The [remaining advisory matrix](evidence/observability-remaining-cves.json) contains every package/target record.
