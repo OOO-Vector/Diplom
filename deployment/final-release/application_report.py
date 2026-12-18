@@ -8,7 +8,7 @@ from report import SEVERITIES, assess_scan
 from stack import LOCAL, read_json, write_json
 
 
-REQUIRED_STEPS = ("backend-tests", "frontend-tests", "wolfi-qualification", "inventory",
+REQUIRED_STEPS = ("backend-targeted", "backend-tests", "frontend-tests", "wolfi-qualification", "inventory",
                   "stack-verification", "scans")
 
 

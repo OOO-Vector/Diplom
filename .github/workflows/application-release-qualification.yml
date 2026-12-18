@@ -35,9 +35,6 @@ jobs:
       BUILDX_METADATA_PROVENANCE: max
       ML_WOLFI_RELEASE_IMAGE: teamai-ml-wolfi:runtime
       TEAMAI_BROWSER_SMOKE: 'true'
-      TEAMAI_EVALUATOR_ENABLED: 'true'
-      TEAMAI_EVALUATOR_ACTORS: fc9891be-b2d0-41d7-a86e-4167076c3336
-      TEAMAI_OPERATIONS_MAX_ATTEMPTS: '1'
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -67,6 +64,30 @@ jobs:
             --label "org.opencontainers.image.revision=$(cat "$EVIDENCE/source-revision.txt")" \
             --metadata-file "$EVIDENCE/postgres-build.json" -f database/Dockerfile.alpine-candidate \
             --progress plain database 2>&1 | tee "$EVIDENCE/postgres-build.log"
+      - name: Verify admission, operations, decomposition, memory, GitHub and analytics fixtures
+        id: backend_targeted
+        working-directory: backend
+        env:
+          TEAMAI_TEST_POSTGRES_IMAGE: teamai/postgres:verify
+        run: |
+          mkdir -p "$EVIDENCE/backend-targeted-junit"
+          result=0
+          bash ./gradlew test --console=plain \
+            --tests '*AnalyticsIntegrationTests' \
+            --tests '*ConflictAssistantTests' \
+            --tests '*ConflictAssistantUnavailableTests' \
+            --tests '*EvaluatorAdmissionIntegrationTests' \
+            --tests '*GitHubIntegrationTests' \
+            --tests '*MemoryIntegrationTests' \
+            --tests '*MemoryUnavailableTests' \
+            --tests '*OperationIntegrationTests' \
+            --tests '*PlanningIntegrationTests' \
+            --tests '*PlanningNoProviderTests' 2>&1 | tee "$EVIDENCE/backend-targeted.log" || result=$?
+          if [[ -d build/test-results/test ]]; then
+            find build/test-results/test -maxdepth 1 -name 'TEST-*.xml' \
+              -exec cp '{}' "$EVIDENCE/backend-targeted-junit/" \;
+          fi
+          exit "$result"
       - name: Verify backend, PostgreSQL, API contract and isolated coverage
         id: backend_tests
         working-directory: backend
@@ -123,6 +144,10 @@ jobs:
       - name: Verify HTTPS, application services, inference, browser and recovery without observability
         if: ${{ !cancelled() && steps.inventory.outcome == 'success' && steps.frontend_tests.outcome == 'success' }}
         id: stack
+        env:
+          TEAMAI_EVALUATOR_ENABLED: 'true'
+          TEAMAI_EVALUATOR_ACTORS: fc9891be-b2d0-41d7-a86e-4167076c3336
+          TEAMAI_OPERATIONS_MAX_ATTEMPTS: '1'
         run: bash deployment/verify.sh "$EVIDENCE/stack" core 2>&1 | tee "$EVIDENCE/stack.log"
       - name: Scan and generate exact-image SBOMs
         if: ${{ !cancelled() && steps.inventory.outcome == 'success' }}
@@ -132,6 +157,7 @@ jobs:
         if: ${{ always() && env.EVIDENCE != '' }}
         env:
           BACKEND_STATUS: ${{ steps.backend_tests.outcome }}
+          BACKEND_TARGETED_STATUS: ${{ steps.backend_targeted.outcome }}
           FRONTEND_STATUS: ${{ steps.frontend_tests.outcome }}
           WOLFI_STATUS: ${{ steps.wolfi.outcome }}
           INVENTORY_STATUS: ${{ steps.inventory.outcome }}
@@ -139,6 +165,7 @@ jobs:
           SCANS_STATUS: ${{ steps.scans.outcome }}
         run: |
           printf '%s\n' "$BACKEND_STATUS" > "$EVIDENCE/backend-tests.status"
+          printf '%s\n' "$BACKEND_TARGETED_STATUS" > "$EVIDENCE/backend-targeted.status"
           printf '%s\n' "$FRONTEND_STATUS" > "$EVIDENCE/frontend-tests.status"
           printf '%s\n' "$WOLFI_STATUS" > "$EVIDENCE/wolfi-qualification.status"
           printf '%s\n' "$INVENTORY_STATUS" > "$EVIDENCE/inventory.status"
