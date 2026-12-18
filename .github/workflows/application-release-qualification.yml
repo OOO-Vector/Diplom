@@ -6,6 +6,8 @@ on:
       - .github/workflows/application-release-qualification.yml
       - deployment/final-release/application_report.py
       - deployment/final-release/test_application_report.py
+      - deployment/final-release/seal_application_images.py
+      - deployment/final-release/test_seal_application_images.py
       - deployment/final-release/stack.py
       - deployment/final-release/report.py
       - deployment/final-release/scan.sh
@@ -36,6 +38,14 @@ jobs:
       ML_WOLFI_RELEASE_IMAGE: teamai-ml-wolfi:runtime
       TEAMAI_BROWSER_SMOKE: 'true'
     steps:
+      - name: Require the approved public image-custody recipient before building
+        env:
+          TRANSFER_RECIPIENT: ${{ vars.APPLICATION_CANDIDATE_TRANSFER_RECIPIENT }}
+        run: |
+          if [[ ! "$TRANSFER_RECIPIENT" =~ ^age1[0-9a-z]+$ ]]; then
+            echo '::error::Configure the approved public APPLICATION_CANDIDATE_TRANSFER_RECIPIENT and rerun this qualification.'
+            exit 1
+          fi
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -58,6 +68,8 @@ jobs:
           git rev-parse HEAD > "$RUNNER_TEMP/application-release-evidence/source-revision.txt"
           git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/application-release-evidence/source-tree.txt"
           printf '%s\n' deployment_authorized=false > "$RUNNER_TEMP/application-release-evidence/authorization.txt"
+      - name: Verify qualification and custody tooling
+        run: python -m unittest discover -s deployment/final-release -p 'test_*.py' -v
       - name: Build PostgreSQL 16 plus pgvector
         run: |
           docker buildx build --platform linux/amd64 --load -t teamai/postgres:verify \
@@ -177,14 +189,48 @@ jobs:
           (cd "$EVIDENCE" && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum -c SHA256SUMS)
           exit "$result"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        if: always()
+        if: ${{ always() && env.EVIDENCE != '' }}
         with:
           name: application-release-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/application-release-evidence/
             backend/build/test-results/
             backend/build/reports/jacoco/
-            frontend/test-results/
-            frontend/playwright-report/
           if-no-files-found: error
           retention-days: 45
+      - name: Seal qualified images for approved offline custody
+        if: >-
+          success() && vars.APPLICATION_CANDIDATE_TRANSFER_RECIPIENT != '' &&
+          (github.event_name == 'workflow_dispatch' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        id: candidate_transfer
+        env:
+          TRANSFER_RECIPIENT: ${{ vars.APPLICATION_CANDIDATE_TRANSFER_RECIPIENT }}
+        run: |
+          [[ "$TRANSFER_RECIPIENT" =~ ^age1[0-9a-z]+$ ]]
+          age_dir="$(mktemp -d "$RUNNER_TEMP/age.XXXXXX")"
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+            https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz \
+            -o "$age_dir/age.tar.gz"
+          printf '%s  %s\n' 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd \
+            "$age_dir/age.tar.gz" | sha256sum --check
+          tar -xzf "$age_dir/age.tar.gz" -C "$age_dir" age/age
+          export PATH="$age_dir/age:$PATH"
+          test "$(age --version)" = v1.4.0
+          age --version
+          transfer="$RUNNER_TEMP/application-candidate-transfer"
+          mkdir -m 700 "$transfer"
+          python deployment/final-release/seal_application_images.py "$EVIDENCE" "$transfer"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.candidate_transfer.outcome == 'success'
+        with:
+          name: encrypted-application-candidates-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/application-candidate-transfer/application-images.tar.gz.age
+            ${{ runner.temp }}/application-candidate-transfer/capacity.json
+            ${{ runner.temp }}/application-candidate-transfer/qualification-ledger.sha256
+            ${{ runner.temp }}/application-candidate-transfer/recipient.txt
+            ${{ runner.temp }}/application-candidate-transfer/SHA256SUMS
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

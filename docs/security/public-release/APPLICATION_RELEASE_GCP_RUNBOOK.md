@@ -64,9 +64,6 @@ backup="$(mktemp -d "$BACKUP_DIR/application-XXXXXXXX")"
 for file in compose.yaml compose.production.yaml compose.observability.yaml; do
   cp -p "$file" "$backup/"
 done
-if [[ "$DB_ACTION" == retain ]]; then
-  test "${old[postgres]}" = "$(jq -er .config_id "$PACKAGE/postgres/registry-identity.json")"
-fi
 age -r "$AGE_RECIPIENT" -o "$backup/production-env.age" "$LIVE_ENV"
 declare -A old next
 for s in edge backend postgres ml-inference; do
@@ -82,6 +79,9 @@ for s in edge backend postgres ml-inference; do
     .Id == $approved[0].config_id and .RootFS.Layers == $approved[0].diff_ids and
     (.RepoDigests | index($approved[0].platform_reference) != null)' >/dev/null
 done
+if [[ "$DB_ACTION" == retain ]]; then
+  test "${old[postgres]}" = "$(jq -er .config_id "$PACKAGE/postgres/registry-identity.json")"
+fi
 for s in alertmanager alloy grafana loki prometheus tempo; do
   "${base[@]}" ps -q "$s" | grep .
 done > "$backup/monitoring-container-ids"

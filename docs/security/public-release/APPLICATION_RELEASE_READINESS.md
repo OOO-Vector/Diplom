@@ -18,6 +18,21 @@ The first application-only run tested commit `ab79980612a42e56fda0d06da1452c5c18
 
 The evaluator UUIDs and one-attempt setting are now scoped to the disposable Compose smoke step. The CI sequence runs the affected groups and the explicit evaluator admission tests before the complete backend suite, preserving both sets of XML. The parallel Backend Quality run failed during Maven Central dependency resolution with HTTP 429 before executing tests. Dependency versions and the existing Gradle cache configuration are preserved. [Backend Quality run](https://github.com/OOO-Vector/Diplom/actions/runs/50371254316)
 
+### Successful application technical qualification
+
+Run 50375692968 passed at commit `2338b7e256d0a38fae1906b2b758d7fc2cce2abe` and tree `bc772f9ea97568d1da5dce14b1a0bdfca1b68074`. All 126 ledger entries verified. The targeted Gradle suite passed 71 tests. The full Gradle test task passed 539 tests, schemaTest 51, and securitySpike 7. The isolated suite passed 375 with 77.32% business-responsibility line coverage (3,129/4,047) and 60.84% branch coverage (1,686/2,771). Frontend passed 60 tests (72.59% lines), Playwright 16, and Wolfi ML 24 (81.54%). Trusted local HTTPS, fixture GitHub routing and signed webhook, authenticated SSE, offline inference, graceful shutdown, PostgreSQL logical restore and restart all passed. Restore matched 26 changesets and the pgvector and persistence probes. [Run 50375692968](https://github.com/OOO-Vector/Diplom/actions/runs/50375692968) · [Artifact 17263506817](https://github.com/OOO-Vector/Diplom/actions/runs/50375692968/artifacts/17263506817)
+
+| Service | Exact Linux/amd64 image config ID | Critical / High / Medium / Low / Unknown | SBOM components |
+| --- | --- | --- | ---: |
+| Backend | `sha256:8173f59ee36bb38ea1e943bbff3500027e059a8a9ad4de83e955ea210703fae3` | 0 / 0 / 169 / 12 / 0 | 281 |
+| Edge | `sha256:78af7fe74221d8d47fbb47de08c926afed60e73a5e0e594081502c0b4531c248` | 0 / 0 / 2 / 0 / 0 | 195 |
+| PostgreSQL | `sha256:e6d246b4416c18b3bae009512472fb4bcfc2e4f9e029a2f43b39b96ce92bb204` | 0 / 0 / 0 / 1 / 0 | 51 |
+| Wolfi ML | `sha256:286b73033e6569dd535d308054598e7f88dcf6918b04ab9adf07e5429117c33a` | 0 / 0 / 0 / 0 / 0 | 104 |
+
+The raw scans and SBOMs match the reported running image IDs and ordered DiffIDs, with Trivy 0.74.0 DB updated `2026-12-18T19:11:35.278705825Z`. The artifact has no runtime image archives and the local images have no verified registry manifest digests. The [controlled publication procedure](APPLICATION_CANDIDATE_PUBLICATION.md) covers a new qualified set and encrypted transfer.
+
+Read-only merge analysis with develop `846dd6932757037f09c65b2a86aa75685be7cccd` and acceptance `8e4092605106fd125b4a7737a6dfcff75160467c` produced a conflict-free tree `700fb0796673f2c679ee5b1536f24b0016d909fa`. Relative to the qualified tree, it changes two manual-testing reports and adds 14 files under `docs/testing/release-acceptance`. The four direct Docker contexts, runtime recipes, Compose overlays and the ML/OpenAPI qualification inputs are byte-identical across these trees. The combined Git revision and tree identity change. A new build's image labels and actual IDs must be measured and attributed to that new revision.
+
 ## Verified public topology, December 18, 2026
 
 GCP reports `teamai-production` running in `europe-west3-a`. The effective `nic0` ingress permits public TCP 80/443 and TCP 22 only from the IAP range `35.235.240.0/20`. RDP and public SSH rules were disabled. The existing TCP/UDP internal allow rule covers `10.128.0.0/9`. Confirm that trusted VPC membership and the Docker bindings match policy before rollout. [GCP effective firewall reference](https://docs.cloud.google.com/sdk/gcloud/reference/compute/instances/network-interfaces/get-effective-firewalls)
