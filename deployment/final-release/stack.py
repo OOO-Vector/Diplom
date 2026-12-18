@@ -43,9 +43,10 @@ def inspect(reference):
             "image_source": labels.get("org.opencontainers.image.source")}
 
 
-def resolve(reports, compose_config, override):
+def resolve(reports, compose_config, override, *, application_only=False):
     services = json.loads(compose_config)["services"]
-    assert set(services) == LOCAL | EXTERNAL, sorted(services)
+    expected = LOCAL if application_only else LOCAL | EXTERNAL
+    assert set(services) == expected, sorted(services)
     identities = {}
     overrides = {}
     failures = []
@@ -80,6 +81,8 @@ def resolve(reports, compose_config, override):
 
 def verify(output, work, compose):
     identities = read_json(output.parent / "images.json")
+    running_services = set(command(*compose, "ps", "--status", "running", "--services").decode().splitlines())
+    assert running_services == set(identities), sorted(running_services)
     wolfi = read_json(output.parent / "wolfi" / "runtime.json")
     assert wolfi["configDigest"] == identities["ml-inference"]["config_id"]
     running = {}
@@ -221,8 +224,8 @@ def telemetry(output, work, compose):
 if __name__ == "__main__":
     mode, location, *args = sys.argv[1:]
     output = Path(location)
-    if mode == "resolve":
-        resolve(output, sys.stdin.buffer.read(), Path(args[0]))
+    if mode in {"resolve", "resolve-application"}:
+        resolve(output, sys.stdin.buffer.read(), Path(args[0]), application_only=mode == "resolve-application")
     elif mode == "verify":
         verify(output, Path(args[0]), args[1:])
     elif mode == "telemetry":
