@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        service: [tempo, grafana]
+        service: [tempo, grafana, prometheus]
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     defaults:
@@ -28,6 +28,14 @@ jobs:
         run: |
           printf 'EVIDENCE=%s\n' "$RUNNER_TEMP/component-evidence" >> "$GITHUB_ENV"
           mkdir -p "$RUNNER_TEMP/component-evidence"
+      - name: Validate Tempo dependency closure or the upstream Prometheus security regression
+        if: matrix.service != 'grafana'
+        run: |
+          docker buildx build --platform linux/amd64 --target "$SERVICE-preflight" \
+            --output "type=local,dest=$EVIDENCE/preflight" --progress plain \
+            -f deployment/final-release/observability-upstream.Dockerfile deployment/final-release \
+            2>&1 | tee "$EVIDENCE/preflight.log"
+          if [[ "$SERVICE" == tempo ]]; then (cd "$EVIDENCE/preflight" && sha256sum -c mod.sha256); fi
       - name: Build exact component candidate
         id: build
         run: |
@@ -36,7 +44,6 @@ jobs:
           target=(--target "$SERVICE")
           if [[ "$SERVICE" == grafana ]]; then
             file=deployment/final-release/observability-grafana.Dockerfile
-            target=()
             docker pull --platform linux/amd64 grafana/grafana:13.4.0@sha256:39ea0b320e028714b493a24fe8b3fc6223bbced72c3af22016fa485e74c0d2f5
           fi
           image="teamai/observability-$SERVICE:verify"
@@ -53,7 +60,7 @@ jobs:
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: python deployment/final-release/qualify-observability-component.py audit "$SERVICE" "$EVIDENCE"
       - name: Verify isolated startup and recovery
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.service != 'prometheus' }}
         run: python deployment/final-release/qualify-observability-component.py runtime "$SERVICE" "$EVIDENCE"
       - name: Generate fresh raw Trivy and SBOM and apply the existing security gate
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -179,7 +186,6 @@ jobs:
             builder="qualify-$GITHUB_RUN_ID-$service"
             docker buildx create --name "$builder" --driver docker-container
             target=(--target "$service")
-            if [[ "$service" == grafana ]]; then target=(); fi
             if ! docker buildx build --builder "$builder" --platform linux/amd64 --load "${target[@]}" \
                  -t "teamai/observability-$service:verify" \
                  --metadata-file "$EVIDENCE/observability-$service-build.json" --progress plain \

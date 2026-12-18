@@ -99,6 +99,15 @@ VOLUME ["/prometheus"]
 ENTRYPOINT ["/bin/prometheus"]
 CMD ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus"]
 
+FROM prometheus-build AS prometheus-advisory-test
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    bash -o pipefail -ec 'go test -mod=readonly ./storage/remote -run "^TestDecodeReadRequestTooLarge$" -count=1 -v \
+        | tee /out/CVE-2026-42154-test.log' \
+    && grep -Fq -- '--- PASS: TestDecodeReadRequestTooLarge' /out/CVE-2026-42154-test.log
+
+FROM scratch AS prometheus-preflight
+COPY --from=prometheus-advisory-test /out/CVE-2026-42154-test.log /
+
 FROM go-build AS alertmanager-build
 ARG REVISION=cc2a702d3833dcdb115465827b2820cdef8a0a38
 RUN bash /usr/local/bin/observability-build fetch_source prometheus/alertmanager "$REVISION" \
