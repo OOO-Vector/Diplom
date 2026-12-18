@@ -20,6 +20,8 @@ REBUILD_PINS = {
         "go.opentelemetry.io/collector/config/configgrpc": "v1.71.0",
         "go.opentelemetry.io/collector/pdata": "v1.71.0",
         "go.opentelemetry.io/collector/receiver/otlpreceiver": "v0.165.0",
+        "github.com/open-telemetry/opentelemetry-collector-contrib/internal/filter": "v0.164.1",
+        "github.com/open-telemetry/opentelemetry-collector-contrib/pkg/ottl": "v1.3.1",
     }),
     "prometheus": ("8d4afb1da02452495817b84b30206c3ef13415e2", ("/bin/prometheus", "/bin/promtool"), {
         "github.com/go-openapi/swag/yamlutils": "v0.27.1",
