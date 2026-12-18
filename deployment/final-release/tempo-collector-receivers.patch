@@ -1,7 +1,17 @@
 diff --git a/modules/distributor/receiver/shim.go b/modules/distributor/receiver/shim.go
 --- a/modules/distributor/receiver/shim.go
 +++ b/modules/distributor/receiver/shim.go
-@@ -266,14 +266,14 @@
+@@ -258,22 +258,22 @@
+ 		case "otlp":
+ 			otlpRecvCfg := cfg.(*otlpreceiver.Config)
+ 
+-			if otlpRecvCfg.HTTP.HasValue() {
+-				otlpRecvCfg.HTTP.Get().ServerConfig.IncludeMetadata = true
++			if otlpRecvCfg.Protocols.HTTP.HasValue() {
++				otlpRecvCfg.Protocols.HTTP.Get().ServerConfig.IncludeMetadata = true
+ 				cfg = otlpRecvCfg
+ 			}
+ 
  		case "zipkin":
  			zipkinRecvCfg := cfg.(*zipkinreceiver.Config)
  
