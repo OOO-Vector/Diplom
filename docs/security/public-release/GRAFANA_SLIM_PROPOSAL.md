@@ -2,6 +2,8 @@
 
 **Proposal for explicit approval.** The current image continues to include every vendor plugin. This document does not approve any omission or public release.
 
+The operator approved a separate, isolated CI experiment. The [qualification report](GRAFANA_SLIM_QUALIFICATION.md) records its scope and implementation. The full vendor version below remains the comparison baseline.
+
 ## Measured inventory
 
 The [next exact-image scan](FINAL_125_HIGH_FINDINGS.md) confirmed that the server rebuild cleared all eight server High. The same 122 plugin High remain, with the per-plugin counts below unchanged.
@@ -34,4 +36,4 @@ The provisioned `teamai-alertmanager` datasource is required and has no separate
 - **Approach B is a separate, optional release scope.** The upstream Dockerfile supports a slim variant. Its official `13.4.0-slim` Linux/amd64 digest is `sha256:9003ef9a2adfe01f4a126ab9ab798610484d60f5714d567a6fd913bdff824add`. If approved, qualify a slim image with intact, pinned and vendor-signed Prometheus, Loki and Tempo packages and verify Alertmanager's frontend registration. Audit the exact automatically installed plugin set and enforce startup without network downloads or automatic updates in the isolated acceptance environment. Investigate vendored frontend assets such as Canvas separately before changing any UI capabilities. `disable_plugins` alone leaves binaries in the image and does not resolve image findings. [Upstream Dockerfile](https://github.com/grafana/grafana/blob/v13.4.0/Dockerfile) · [Plugin signatures](https://grafana.com/docs/grafana/latest/administration/plugin-management/plugin-sign/) · [Grafana configuration](https://grafana.com/docs/grafana/latest/setup-grafana/configure-grafana/)
 - A smaller inventory would remove the code for 12 unreferenced datasource plugins from the approved product scope. It would also remove the ability to configure those datasources. The 96 High records attached to those packages would cease to apply to that different image only after the new inventory and full scan confirm their absence. The 26 High in the three required plugin binaries would remain until patched. Preserve the scanner gate and verify all dashboards, every datasource, alerting, telemetry, offline startup, signature enforcement and recovery before any decision.
 
-Explicit approval is required to pilot Approach B. No plugins have been removed, disabled, re-signed or replaced.
+Approval covers the isolated pilot only. Any change to production distribution requires a separate release decision.
