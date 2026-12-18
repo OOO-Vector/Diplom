@@ -1,7 +1,5 @@
 """Isolated component checks for the exact Tempo and Grafana build candidates."""
-import base64
 import json
-import os
 from pathlib import Path
 import secrets
 import subprocess
@@ -10,6 +8,7 @@ import tempfile
 import time
 from urllib.request import Request, urlopen
 
+from grafana_slim_probe import OMITTED, RETAINED, run_grafana
 from observability_inventory import audit_image, verify_rebuild
 from report import assess_scan
 from stack import command, inspect, read_json, write_json
@@ -83,30 +82,6 @@ def run_tempo(identity):
         command("docker", "volume", "rm", volume)
 
 
-def run_grafana(identity):
-    container = "teamai-grafana-probe-" + secrets.token_hex(6)
-    password = secrets.token_urlsafe(24)
-    environment = {**os.environ, "GF_SECURITY_ADMIN_PASSWORD": password,
-                   "GF_AUTH_ANONYMOUS_ENABLED": "false", "GF_ANALYTICS_REPORTING_ENABLED": "false",
-                   "GF_ANALYTICS_CHECK_FOR_UPDATES": "false"}
-    auth = {"Authorization": "Basic " + base64.b64encode(f"admin:{password}".encode()).decode()}
-    try:
-        subprocess.run(["docker", "run", "-d", "--name", container, "-p", "127.0.0.1::3000",
-                        "-e", "GF_SECURITY_ADMIN_PASSWORD", "-e", "GF_AUTH_ANONYMOUS_ENABLED",
-                        "-e", "GF_ANALYTICS_REPORTING_ENABLED", "-e", "GF_ANALYTICS_CHECK_FOR_UPDATES",
-                        identity], env=environment, check=True, stdout=subprocess.DEVNULL)
-        port = publish_port(container, 3000)
-        wait("Grafana database readiness", lambda: json.loads(request(port, "/api/health"))["database"] == "ok")
-        profile = json.loads(request(port, "/api/user", headers=auth))
-        assert profile["login"] == "admin"
-        catalog = json.loads(request(port, "/api/plugins", headers=auth))
-        required = {"prometheus", "loki", "tempo", "alertmanager"}
-        assert required <= {plugin["id"] for plugin in catalog}, "A required datasource is not registered"
-        return {"database": "ok", "admin_authentication": True, "registered_datasources": sorted(required)}
-    finally:
-        subprocess.run(["docker", "rm", "-fv", container], check=False, capture_output=True)
-
-
 def audit(service, output, identity):
     with tempfile.TemporaryDirectory() as work:
         binary = Path(work) / "candidate.elf"
@@ -118,9 +93,23 @@ def audit(service, output, identity):
         vendor = inspect(GRAFANA_VENDOR)["config_id"]
         expected = audit_image(service, vendor, binary, retain_plugins=True)
         write_json(output / "vendor-binaries.json", expected)
-        assert expected["plugin_tree"] and actual["plugin_tree"] == expected["plugin_tree"], "Bundled plugin content changed"
+        def plugin_id(path):
+            return path.partition("/plugins-bundled/")[2].split("/", 1)[0]
+
+        assert {plugin_id(p) for p in expected["plugin_tree"]} == RETAINED | OMITTED
+        assert {plugin_id(p) for p in actual["plugin_tree"]} == RETAINED
+
+        def retained_files(tree):
+            return {p: item for p, item in tree.items() if plugin_id(p) in RETAINED and item["type"] != "5"}
+
+        assert retained_files(actual["plugin_tree"]) == retained_files(expected["plugin_tree"]), \
+            "Retained vendor plugin file, mode or signature manifest changed"
+        omitted_elf = {digest for p, digest in expected["elf_files"].items() if plugin_id(p) in OMITTED}
+        assert len(omitted_elf) == len(OMITTED), "Incomplete baseline of omitted executables"
+        assert omitted_elf.isdisjoint(actual["elf_files"].values()), "An omitted executable still exists in the candidate"
         server = "/usr/share/grafana/bin/grafana"
-        vendor_tools = {path: value for path, value in expected["go_binaries"].items() if path != server}
+        vendor_tools = {path: value for path, value in expected["go_binaries"].items()
+                        if path != server and plugin_id(path) not in OMITTED}
         actual_tools = {path: value for path, value in actual["go_binaries"].items() if path != server}
         assert actual_tools == vendor_tools, "Vendor plugin or helper binaries changed"
         toolchain, *server_info = actual["go_binaries"][server]["build_info"]
@@ -128,7 +117,13 @@ def audit(service, output, identity):
         assert any(line.split()[:3] == ["dep", "golang.org/x/net", "v0.64.0"] for line in server_info)
         assert command("docker", "image", "inspect", "-f", "{{.Config.User}}", identity) == command(
             "docker", "image", "inspect", "-f", "{{.Config.User}}", vendor), "Runtime UID changed"
-        print(f"Verified {len(expected['plugin_tree'])} vendor plugin entries and unchanged runtime UID")
+        write_json(output / "slim-inventory.json", {
+            "config_id": identity, "vendor_config_id": vendor,
+            "candidate_bytes": inspect(identity)["bytes"], "official_full_bytes": inspect(vendor)["bytes"],
+            "retained_plugin_packages": sorted(RETAINED), "omitted_plugin_packages": sorted(OMITTED),
+            "omitted_elf_sha256": sorted(omitted_elf), "vendor_signatures_preserved": True,
+        })
+        print(f"Verified {len(RETAINED)} intact signed packages and absence of {len(omitted_elf)} vendor executables")
 
 
 def main():

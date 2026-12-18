@@ -50,6 +50,7 @@ def audit_tar(stream, binary, retain_plugins=False):
     go_bins = {}
     elf_count = 0
     plugins = {}
+    elf_files = {}
     with tarfile.open(fileobj=stream, mode="r|*") as archive:
         for member in archive:
             path = "/" + member.name.removeprefix("./").lstrip("/")
@@ -78,10 +79,13 @@ def audit_tar(stream, binary, retain_plugins=False):
                 with binary.open("wb") as target:
                     target.write(magic)
                     shutil.copyfileobj(content, target)
-            if tracked_plugin:
+            binary_digest = None
+            if retain_plugins:
                 with binary.open("rb") as data:
-                    plugins[path] = {"type": "file", "mode": member.mode,
-                                     "sha256": hashlib.file_digest(data, "sha256").hexdigest()}
+                    binary_digest = hashlib.file_digest(data, "sha256").hexdigest()
+                elf_files[path] = binary_digest
+            if tracked_plugin:
+                plugins[path] = {"type": "file", "mode": member.mode, "sha256": binary_digest}
             info = subprocess.run(["go", "version", "-m", str(binary)], capture_output=True, text=True, check=False)
             lines = info.stdout.splitlines()
             if lines and lines[0].startswith(f"{binary}: go1."):
@@ -95,6 +99,7 @@ def audit_tar(stream, binary, retain_plugins=False):
     result = {"os_inventory_files": os_files, "elf_count": elf_count, "go_binaries": go_bins}
     if retain_plugins:
         result["plugin_tree"] = plugins
+        result["elf_files"] = elf_files
     return result
 
 
