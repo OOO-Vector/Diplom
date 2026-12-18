@@ -43,6 +43,9 @@ ARG REVISION=81b03def2c89a82c65402ac338ec5bfa943da85b
 COPY tempo-collector-receivers.patch /tmp/tempo-collector-receivers.patch
 COPY tempo-collector-modules.txt /tmp/tempo-collector-modules.txt
 RUN bash /usr/local/bin/observability-build fetch_source grafana/tempo "$REVISION" \
+    && git fetch --depth 1 https://github.com/grafana/tempo.git refs/tags/v2.10.11:refs/tags/v2.10.11 \
+    && test "$(git rev-parse refs/tags/v2.10.11)" = 8864aab8094d23e31cb148d16cd1d46f2556d520 \
+    && test "$(git rev-parse 'refs/tags/v2.10.11^{commit}')" = "$REVISION" \
     && git apply --check /tmp/tempo-collector-receivers.patch \
     && git apply /tmp/tempo-collector-receivers.patch
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
@@ -56,6 +59,10 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && grep -Fx -f /tmp/expected /out/evidence/modules.txt | sort | diff -u /tmp/expected - \
     && cp go.mod go.sum /out/evidence/ \
     && (cd /out/evidence && sha256sum go.mod go.sum > mod.sha256) \
+    && printf '%s\n' \
+        'e0c68afd7b82f18cb4a130122de67530c8f8849344289aab6e223c24c8b8936e  go.mod' \
+        'b5d005e723676696ac8d81609032f2a559c1cd0619c00cc8aa0e2b8087dda80e  go.sum' \
+        | sha256sum -c - \
     && go list -mod=readonly -deps ./cmd/tempo | cmp - /out/evidence/packages.txt \
     && go build -mod=readonly -buildvcs=true -trimpath \
        -ldflags "-s -w -X github.com/prometheus/common/version.Version=2.10.11 -X github.com/prometheus/common/version.Revision=$REVISION" \
@@ -63,8 +70,15 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && cmp go.mod /out/evidence/go.mod && cmp go.sum /out/evidence/go.sum \
     && go version -m /out/tempo | tee /out/evidence/buildinfo.txt
 
+FROM tempo-build AS tempo-security-test
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    bash -o pipefail -ec 'go test -mod=readonly ./tempodb/backend/s3 -run "^TestSSEConfigEncryptionKeyRedacted$" -count=1 -v \
+        | tee /out/evidence/CVE-2026-28377-test.log' \
+    && grep -Fq -- '--- PASS: TestSSEConfigEncryptionKeyRedacted' /out/evidence/CVE-2026-28377-test.log \
+    && (cd /out/evidence && sha256sum -c mod.sha256)
+
 FROM scratch AS tempo-preflight
-COPY --from=tempo-build /out/evidence/ /
+COPY --from=tempo-security-test /out/evidence/ /
 
 FROM tempo-vendor AS tempo
 LABEL org.opencontainers.image.source="https://github.com/grafana/tempo" \
