@@ -1,0 +1,31 @@
+diff --git a/modules/distributor/receiver/shim.go b/modules/distributor/receiver/shim.go
+--- a/modules/distributor/receiver/shim.go
++++ b/modules/distributor/receiver/shim.go
+@@ -258,22 +258,22 @@
+ 		case "otlp":
+ 			otlpRecvCfg := cfg.(*otlpreceiver.Config)
+ 
+-			if otlpRecvCfg.HTTP.HasValue() {
+-				otlpRecvCfg.HTTP.Get().ServerConfig.IncludeMetadata = true
++			if otlpRecvCfg.Protocols.HTTP.HasValue() {
++				otlpRecvCfg.Protocols.HTTP.Get().ServerConfig.IncludeMetadata = true
+ 				cfg = otlpRecvCfg
+ 			}
+ 
+ 		case "zipkin":
+ 			zipkinRecvCfg := cfg.(*zipkinreceiver.Config)
+ 
+-			zipkinRecvCfg.IncludeMetadata = true
++			zipkinRecvCfg.ServerConfig.IncludeMetadata = true
+ 			cfg = zipkinRecvCfg
+ 
+ 		case "jaeger":
+ 			jaegerRecvCfg := cfg.(*jaegerreceiver.Config)
+ 
+-			if jaegerRecvCfg.ThriftHTTP.HasValue() {
+-				jaegerRecvCfg.ThriftHTTP.Get().IncludeMetadata = true
++			if jaegerRecvCfg.Protocols.ThriftHTTP.HasValue() {
++				jaegerRecvCfg.Protocols.ThriftHTTP.Get().IncludeMetadata = true
+ 			}
+ 
+ 			cfg = jaegerRecvCfg
