@@ -47,11 +47,24 @@ RUN bash /usr/local/bin/observability-build fetch_source grafana/tempo "$REVISIO
     && git apply /tmp/tempo-collector-receivers.patch
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     xargs -r bash /usr/local/bin/observability-build patch_modules < /tmp/tempo-collector-modules.txt \
-    && go list -m all | grep -E '^(go.opentelemetry.io/collector/|github.com/open-telemetry/opentelemetry-collector-contrib/)' \
+    && mkdir -p /out/evidence \
+    && xargs -r go mod download < /tmp/tempo-collector-modules.txt \
+    && go list -mod=mod -deps ./cmd/tempo > /out/evidence/packages.txt \
+    && go mod verify \
+    && go list -mod=readonly -m -f '{{.Path}}@{{.Version}}' all > /out/evidence/modules.txt \
+    && sort /tmp/tempo-collector-modules.txt > /tmp/expected \
+    && grep -Fx -f /tmp/expected /out/evidence/modules.txt | sort | diff -u /tmp/expected - \
+    && cp go.mod go.sum /out/evidence/ \
+    && (cd /out/evidence && sha256sum go.mod go.sum > mod.sha256) \
+    && go list -mod=readonly -deps ./cmd/tempo | cmp - /out/evidence/packages.txt \
     && go build -mod=readonly -buildvcs=true -trimpath \
        -ldflags "-s -w -X github.com/prometheus/common/version.Version=2.10.11 -X github.com/prometheus/common/version.Revision=$REVISION" \
        -o /out/tempo ./cmd/tempo \
-    && go version -m /out/tempo
+    && cmp go.mod /out/evidence/go.mod && cmp go.sum /out/evidence/go.sum \
+    && go version -m /out/tempo | tee /out/evidence/buildinfo.txt
+
+FROM scratch AS tempo-preflight
+COPY --from=tempo-build /out/evidence/ /
 
 FROM tempo-vendor AS tempo
 LABEL org.opencontainers.image.source="https://github.com/grafana/tempo" \
