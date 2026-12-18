@@ -40,11 +40,22 @@ FROM grafana/tempo:2.10.11@sha256:8f655ca7fbf0ce41c32e5a268cbe4daef123ec66b8f698
 
 FROM go-build AS tempo-build
 ARG REVISION=81b03def2c89a82c65402ac338ec5bfa943da85b
-RUN bash /usr/local/bin/observability-build fetch_source grafana/tempo "$REVISION"
+COPY tempo-collector-receivers.patch /tmp/tempo-collector-receivers.patch
+RUN bash /usr/local/bin/observability-build fetch_source grafana/tempo "$REVISION" \
+    && git apply --check /tmp/tempo-collector-receivers.patch \
+    && git apply /tmp/tempo-collector-receivers.patch
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     bash /usr/local/bin/observability-build patch_modules \
         go.opentelemetry.io/collector/config/confighttp@v1.71.0 \
         go.opentelemetry.io/collector/config/configgrpc@v1.71.0 \
+        go.opentelemetry.io/collector/pdata@v1.71.0 \
+        go.opentelemetry.io/collector/pdata/pprofile@v0.165.0 \
+        go.opentelemetry.io/collector/receiver/otlpreceiver@v0.165.0 \
+        github.com/open-telemetry/opentelemetry-collector-contrib/pkg/ottl@v1.3.1 \
+        github.com/open-telemetry/opentelemetry-collector-contrib/receiver/jaegerreceiver@v0.164.1 \
+        github.com/open-telemetry/opentelemetry-collector-contrib/receiver/kafkareceiver@v0.161.0 \
+        github.com/open-telemetry/opentelemetry-collector-contrib/receiver/zipkinreceiver@v0.164.1 \
+    && go list -m all | grep -E '^(go.opentelemetry.io/collector/|github.com/open-telemetry/opentelemetry-collector-contrib/)' \
     && go build -mod=readonly -buildvcs=true -trimpath \
        -ldflags "-s -w -X github.com/prometheus/common/version.Version=2.10.11 -X github.com/prometheus/common/version.Revision=$REVISION" \
        -o /out/tempo ./cmd/tempo \

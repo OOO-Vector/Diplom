@@ -1,6 +1,7 @@
 backend/gradlew text eol=lf
 *.sh text eol=lf
 *.bat text eol=crlf
+deployment/final-release/tempo-collector-receivers.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab
 
 # Frozen artifact manifests use byte-exact checksums.
 ml/model/** -text
