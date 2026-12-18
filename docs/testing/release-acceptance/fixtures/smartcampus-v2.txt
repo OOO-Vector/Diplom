@@ -1,0 +1,13 @@
+SmartCampus — fictional university room and equipment reservation system
+Version 2 — change request
+
+AUTH-01 Authenticate university users and restrict reservations, approval and administration by role. Students request rooms; staff review equipment requests; administrators manage inventory.
+RESOURCE-01 Publish room capacity, equipment inventory, accessibility features and reservable UTC hours. Room Atlas-204 has 30 seats and a projector after refurbishment.
+BOOK-01 Reject overlapping reservations of the same single-capacity resource even when requests arrive concurrently. Adjacent half-open intervals [start,end) may coexist. PostgreSQL is the authoritative booking store.
+APPROVAL-01 Route equipment bookings to a staff reviewer and record approved or rejected decisions with an audit trail. The same requester must not approve their own request.
+NOTICE-01 Send a confirmation or rejection notification after the reservation change commits. Failed transactions must not send a confirmation.
+ANALYTICS-01 Report bookings and utilization by resource category and requested UTC date range. No personal data appears in aggregate outputs.
+DATA-01 Persist users, resources, bookings and approval records in PostgreSQL with schema migrations. Prevent overlapping confirmed reservations at the database boundary.
+DEPLOY-01 Deploy the application and database using Docker Compose with environment configuration and readiness checks. Keep the database private.
+TEST-01 Run automated role, concurrency, notification, persistence and deployment smoke tests in CI. Include two concurrent overlapping booking requests and assert at most one success.
+ACCESS-02 Each equipment record must include an accessibility contact role and an accessible pickup location.
