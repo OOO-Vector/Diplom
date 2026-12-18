@@ -18,6 +18,8 @@ REBUILD_PINS = {
     "tempo": ("81b03def2c89a82c65402ac338ec5bfa943da85b", ("/tempo",), {
         "go.opentelemetry.io/collector/config/confighttp": "v1.71.0",
         "go.opentelemetry.io/collector/config/configgrpc": "v1.71.0",
+        "go.opentelemetry.io/collector/pdata": "v1.71.0",
+        "go.opentelemetry.io/collector/receiver/otlpreceiver": "v0.165.0",
     }),
     "prometheus": ("8d4afb1da02452495817b84b30206c3ef13415e2", ("/bin/prometheus", "/bin/promtool"), {
         "github.com/go-openapi/swag/yamlutils": "v0.27.1",
@@ -38,13 +40,17 @@ def verify_rebuild(service, result):
             assert dependencies.get(module) == version, (path, module, dependencies.get(module))
 
 
-def audit_tar(stream, binary):
+def audit_tar(stream, binary, retain_plugins=False):
     os_files = {}
     go_bins = {}
     elf_count = 0
+    plugins = {}
     with tarfile.open(fileobj=stream, mode="r|*") as archive:
         for member in archive:
             path = "/" + member.name.removeprefix("./").lstrip("/")
+            tracked_plugin = retain_plugins and "/plugins-bundled/" in path
+            if tracked_plugin and not member.isfile():
+                plugins[path] = {"type": member.type.decode(), "mode": member.mode, "link": member.linkname}
             if path in OS_PATHS and (member.issym() or member.islnk()):
                 os_files[path] = {"link": member.linkname}
             if not member.isfile():
@@ -55,12 +61,22 @@ def audit_tar(stream, binary):
                                       "bytes": member.size}
                     continue
                 magic = content.read(4)
+                if tracked_plugin and magic != b"\x7fELF":
+                    digest = hashlib.sha256(magic)
+                    while chunk := content.read(1024 * 1024):
+                        digest.update(chunk)
+                    plugins[path] = {"type": "file", "mode": member.mode, "sha256": digest.hexdigest()}
+                    continue
                 if magic != b"\x7fELF":
                     continue
                 elf_count += 1
                 with binary.open("wb") as target:
                     target.write(magic)
                     shutil.copyfileobj(content, target)
+            if tracked_plugin:
+                with binary.open("rb") as data:
+                    plugins[path] = {"type": "file", "mode": member.mode,
+                                     "sha256": hashlib.file_digest(data, "sha256").hexdigest()}
             info = subprocess.run(["go", "version", "-m", str(binary)], capture_output=True, text=True, check=False)
             lines = info.stdout.splitlines()
             if lines and lines[0].startswith(f"{binary}: go1."):
@@ -71,16 +87,19 @@ def audit_tar(stream, binary):
                                      "build_info": [lines[0].removeprefix(f"{binary}: "), *lines[1:]]}
     if not go_bins:
         raise RuntimeError("No Go build metadata found in observability runtime")
-    return {"os_inventory_files": os_files, "elf_count": elf_count, "go_binaries": go_bins}
+    result = {"os_inventory_files": os_files, "elf_count": elf_count, "go_binaries": go_bins}
+    if retain_plugins:
+        result["plugin_tree"] = plugins
+    return result
 
 
-def audit_image(service, identity, binary):
+def audit_image(service, identity, binary, retain_plugins=False):
     container = command("docker", "create", identity).decode().strip()
     try:
         assert command("docker", "inspect", "-f", "{{.Image}}", container).decode().strip() == identity
         with subprocess.Popen(["docker", "export", container], stdout=subprocess.PIPE) as export:
             try:
-                audit = audit_tar(export.stdout, binary)
+                audit = audit_tar(export.stdout, binary, retain_plugins)
                 # Read trailing tar blocks before waiting for docker export.
                 while export.stdout.read(1024 * 1024):
                     pass
