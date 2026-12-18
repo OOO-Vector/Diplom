@@ -4,6 +4,8 @@
 
 ## Measured inventory
 
+The [next exact-image scan](FINAL_125_HIGH_FINDINGS.md) confirmed that the server rebuild cleared all eight server High. The same 122 plugin High remain, with the per-plugin counts below unchanged.
+
 Checked all 13 hashes in [artifact 17229950420](https://github.com/OOO-Vector/Diplom/actions/runs/50302719137/artifacts/17229950420). The exact Grafana image config is `sha256:1eda08ef635e86edf9c345e5092e07ff7648f790db8921881e99e32872fd6ce4`. Its scan finds **0 Critical and 130 High**. Of these, 122 are in 15 vendor backend plugin executables, eight are in the server, and none of the High remain in the patched Alpine package set. The matched CycloneDX SBOM reports 2,000 components. The checked-in machine inventory contains the executable SHA-256, source revision, exact embedded Go dependencies, CGO setting, plugin ID, version, Grafana compatibility range and vendor signature-manifest SHA-256 for each executable. Plugin metadata and manifests were read from the SHA-256-verified OCI layer and cross-checked against the candidate rootfs evidence. [Machine inventory](evidence/grafana-backend-plugins-50302719137.json)
 
 | Plugin ID | Purpose and runtime dependency | Critical / High | Project references and disposition |
