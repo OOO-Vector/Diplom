@@ -19,16 +19,18 @@ jobs:
         shell: bash
     env:
       SERVICE: ${{ matrix.service }}
-      EVIDENCE: ${{ runner.temp }}/component-evidence
       BUILDX_METADATA_PROVENANCE: max
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Initialize evidence directory
+        run: |
+          printf 'EVIDENCE=%s\n' "$RUNNER_TEMP/component-evidence" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/component-evidence"
       - name: Build exact component candidate
         id: build
         run: |
-          mkdir -p "$EVIDENCE"
           git rev-parse HEAD > "$EVIDENCE/source-revision.txt"
           file=deployment/final-release/observability-upstream.Dockerfile
           target=(--target "$SERVICE")
