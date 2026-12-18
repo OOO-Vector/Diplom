@@ -30,6 +30,22 @@ The independent probe starts the exact Grafana candidate on an internal Docker n
 | Prometheus | 13.4.0 latest release checked. The exact full image ships 13.3.2 and this candidate preserves its signed bytes. | 8 | Same toolchain and x/net fixes. Do not treat the newer non-remediated release as proof. [Release](https://github.com/grafana/grafana-prometheus-datasource/releases/tag/v13.4.0) |
 | Tempo | 13.5.1 | 10 | Same Go fixes and embedded Tempo module remediation for CVE-2026-21728 and CVE-2026-28377. [Release](https://github.com/grafana/grafana-tempo-datasource/releases/tag/v13.5.1) |
 
-The latest available signed release binaries already checked for these plugins use Go 1.27.3 and x/net v0.62.0 or v0.63.0. Tempo still embeds `v1.5.1-0.20260910130453-bcfe9f230c1d`. A reproducible unsigned local replacement is outside the trusted plugin requirements. No signed plugin binary is changed. The 96-row reduction is a hypothesis until the final raw scan verifies the shipped slim image. There is no reason to continuously rebuild unchanged vendor plugin packages without a verified new patch source.
+The vendor release binaries checked through December 18, 2026 use Go 1.27.3 and x/net v0.62.0 or v0.63.0. Tempo still embeds `v1.5.1-0.20260910130453-bcfe9f230c1d`. The shipped vendor inventory identifies Loki 13.2.6, Prometheus 13.3.2 and Tempo 13.5.1. The isolated runtime reported a valid signature for each retained package. The newer standalone Prometheus 13.4.0 package still has the affected dependency versions. The [observability options review](OBSERVABILITY_ARCHITECTURE_OPTIONS.md) covers vendor signing and alternatives.
+
+## Measured result on December 18, 2026
+
+PR head `6e43c8097d34baa6fcb61d4eba3e1639e9ae91ec` was evaluated at CI merge revision `c3747c41f11f5cf858a61f2a89947e6771cffcae`. All 47 SHA-256 ledger entries from the three current archives passed. The raw scans and SBOMs were matched to the runtime image configuration IDs and ordered rootfs DiffIDs. [Run 50341072892](https://github.com/OOO-Vector/Diplom/actions/runs/50341072892)
+
+| Component | Linux/amd64 image configuration ID | Critical / High / Medium / Low / Unknown | SHA-256 entries / SBOM components | Evidence |
+| --- | --- | --- | --- | --- |
+| Prometheus | `sha256:c6ae2cba47a080334f55a59f798e83dc0aab57ad80d91b4fe23c55155a01b012` | 0 / 0 / 0 / 0 / 0 | 13 / 453 | [17247446308](https://github.com/OOO-Vector/Diplom/actions/runs/50341072892/artifacts/17247446308) |
+| Tempo | `sha256:508dc584eddfdad2006d6d137b040b46274ea96ee9aa8e270f71c90f6f18bce8` | 0 / 1 / 1 / 0 / 3 | 20 / 400 | [17247132850](https://github.com/OOO-Vector/Diplom/actions/runs/50341072892/artifacts/17247132850) |
+| Grafana Slim | `sha256:5c6a8d3b90bbfdfafc75ae99448e9b920ad46e5ce6b9dade628b6086ac68929a` | 0 / 26 / 4 / 0 / 0 | 14 / 929 | [17245884759](https://github.com/OOO-Vector/Diplom/actions/runs/50341072892/artifacts/17245884759) |
+
+Grafana Slim measures **1,505,851,128 bytes**, down **481,225,373 bytes (24.217758%)** from the previous patched full candidate. The archived full scan passed all 13 SHA-256 checks. Comparing raw High records as a multiset keyed by CVE, target, package, installed version and fixed version gave 122 before, 26 after, 96 removed, and zero newly added. The 96 records map to eight records for each of the 12 approved omissions. None of their executable hashes appears in the shipped ELF inventory. [Full baseline artifact](https://github.com/OOO-Vector/Diplom/actions/runs/50317228953/artifacts/17236054144)
+
+The remaining 26 High records are confined to the three required vendor backends. Each has six Go standard library records (CVE-2026-97044, CVE-2026-97047, CVE-2026-97048, CVE-2026-97049, CVE-2026-97050 and CVE-2026-97053), plus two x/net records (CVE-2026-97044 and CVE-2026-97047). The Tempo plugin adds CVE-2026-21728 and CVE-2026-28377 under its own embedded Tempo module identity.
+
+The Grafana functional probe passed all five dashboards, four datasources, administrator login, signature checks, query and correlation checks, alert delivery, offline startup and recovery. The Tempo probe passed trace ingestion, query and recovery. CI marked both jobs failed on the raw High security gate. Prometheus passed its component job, including the upstream regression, and CI skipped full-stack qualification. [Tempo attribution review](TEMPO_TRIVY_ATTRIBUTION_UPSTREAM_REPORT.md)
 
 The independent component jobs precede full ten-image qualification. The existing security gates are preserved. [Registry provenance preparation](REGISTRY_PROVENANCE_PREPARATION.md) remains available; actual registry manifest digest verification requires a separately approved candidate publication.
