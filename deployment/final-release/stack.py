@@ -16,7 +16,7 @@ from urllib.request import Request, urlopen
 
 LOCAL = {"backend", "edge", "postgres", "ml-inference"}
 EXTERNAL = {"prometheus", "alertmanager", "grafana", "tempo", "loki", "alloy"}
-OBSERVABILITY_BUILDS = {name: f"teamai/observability-{name}:verify" for name in EXTERNAL - {"grafana"}}
+OBSERVABILITY_BUILDS = {name: f"teamai/observability-{name}:verify" for name in EXTERNAL}
 FIXTURE = Path("docs/expertise/ml/evidence/archived-challenge-pair.json")
 DIGEST = re.compile(r".+@sha256:[0-9a-f]{64}")
 
