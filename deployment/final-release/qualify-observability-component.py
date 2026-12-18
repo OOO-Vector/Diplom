@@ -112,14 +112,20 @@ def audit(service, output, identity):
         binary = Path(work) / "candidate.elf"
         actual = audit_image(service, identity, binary, retain_plugins=(service == "grafana"))
         write_json(output / "binaries.json", actual)
-        if service == "tempo":
+        if service in {"tempo", "prometheus"}:
             verify_rebuild(service, actual)
             return
         vendor = inspect(GRAFANA_VENDOR)["config_id"]
         expected = audit_image(service, vendor, binary, retain_plugins=True)
         write_json(output / "vendor-binaries.json", expected)
         assert expected["plugin_tree"] and actual["plugin_tree"] == expected["plugin_tree"], "Bundled plugin content changed"
-        assert actual["go_binaries"] == expected["go_binaries"], "Vendor Go binaries changed"
+        server = "/usr/share/grafana/bin/grafana"
+        vendor_tools = {path: value for path, value in expected["go_binaries"].items() if path != server}
+        actual_tools = {path: value for path, value in actual["go_binaries"].items() if path != server}
+        assert actual_tools == vendor_tools, "Vendor plugin or helper binaries changed"
+        toolchain, *server_info = actual["go_binaries"][server]["build_info"]
+        assert toolchain == "go1.27.5", toolchain
+        assert any(line.split()[:3] == ["dep", "golang.org/x/net", "v0.64.0"] for line in server_info)
         assert command("docker", "image", "inspect", "-f", "{{.Config.User}}", identity) == command(
             "docker", "image", "inspect", "-f", "{{.Config.User}}", vendor), "Runtime UID changed"
         print(f"Verified {len(expected['plugin_tree'])} vendor plugin entries and unchanged runtime UID")
