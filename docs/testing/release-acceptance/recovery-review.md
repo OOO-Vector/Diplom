@@ -12,6 +12,8 @@ Reviewed the [GCP application rollout](../../security/public-release/APPLICATION
 | Blocking for post-write rollback | Returning to old volume after new committed writes would lose changes. Retained DB with forward schema migration can also invalidate old backend. | Quiesce writes before smoke, establish exact commit boundary and schema compatibility. After writes stop admission and use approved reconciliation or roll-forward recovery. |
 | Operator dependency | Backup location, age recipient/identity custody, original LIVE_ENV, actual Compose project/mounts, maintenance lock, approved maintenance ingress controls, RTO/RPO and release manifest are pending operator confirmation. | Verify encrypted dump and globals replay, measure elapsed restore and recovery, agree permissible data loss and downtime before authorization. |
 
+The [retained PostgreSQL investigation](postgres-retain-defect.md) records the exact failure, minimal proposed ordering change and successful shell-only reproduction. The deployment runbook requires team leader review before applying the correction.
+
 The runbook correctly distinguishes backup of global role definitions from application DB, uses encrypted streams and checksums, preserves telemetry services, and checks image IDs after selective cutover. Production preflight and rollout remain operator-controlled. No production host, files or services were accessed by this branch.
 
 ## Disposable rehearsal after A15

@@ -1,5 +1,7 @@
 # Academic defense video script (12–15 minutes)
 
+For the consolidated 9–12 minute single-run recording, use the [academic evidence index and minimized sequence](academic-evidence-index.md). The longer sequence below remains a detailed narration reference; use recorded clips and persisted results from that same acceptance run.
+
 Record after successful isolated acceptance. Use the same candidate and synthetic scenario; show the source revision, app version and evidence metadata at start. Prepare separate browser profiles, analytics tab, GitHub Issues, a short architecture diagram from existing documentation, and sanitized CI/model artifacts. Warm up known pages and allow asynchronous operations to finish naturally. If a long operation is edited for time, retain its start/end timestamps and disclose the cut. Use actual measured outcomes.
 
 | Time | Screen/action | Narration and evidence |

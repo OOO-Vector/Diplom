@@ -1,0 +1,60 @@
+# Acceptance priorities, single-run recording and academic evidence index
+
+The source for all actions and pass criteria remains [A01–A15](scenario.md). The following three categories identify mandatory gate checks (A), essential excerpts of the same acquisition run for the academic video (B), and additional academic/negative-path evidence (C). A case can appear in both acceptance and recording because its single execution supplies both deliverables. Optional extensions in C do not waive mandatory behavior or scope in the SRS.
+
+## A/B/C case allocation
+
+| Case | A — mandatory release acceptance | B — essential video excerpt | C — additional academic evidence |
+|---|---|---|---|
+| A01 | Trusted HTTPS, isolated bindings, roles, authenticated refresh and foreign denial | Login, project and Owner/Member roles | Sanitized status codes, session/tenant negative tests |
+| A02 | Baseline REST and authenticated SSE in the intended UTC interval | Analytics tab before generation | Empty samples and N/A capture |
+| A03 | v1 import, exact ID/version, invalid input handling | Show specification and successful upload | Text-layer PDF and boundary tests using qualified existing evidence; live PDF only if spare indexing capacity approved |
+| A04 | One real decomposition, persisted valid draft covering 9 requirements | Submit once, show operation stages and draft hierarchy | Requirement/task map, validated schema/graph and CI failure path |
+| A05 | Member edit, cycle rejection, Owner-only confirmation and modified review | Valid edit, cycle rejection, Owner review | Detailed revision/ETag and correction evidence |
+| A06 | Live SSE update within 5 seconds, same-window REST parity and isolation | Split-view update from a real operation | Full UTC timing, reconnect/foreign scope, historical concurrency pilot |
+| A07 | All required source types/indexes, exact provenance and compatible embeddings | Indexed spec/task/manual knowledge | SQL metadata, chunk/version records and index failure tests |
+| A08 | Empty approved set, explicit insufficient context and Owner approval; ADR indexing | Approved source ADR and short excerpt of empty check | Member denial, source version and review IDs |
+| A09 | Real conflicting and compatible version checks, model identity, guarded review and history | Conflict result, score, threshold, linked ADR and Owner resolution; compatible result excerpt | Empty override rejection, stale check regression, optional final approved revision only if separately budgeted |
+| A10 | Grounded answer, operations note question, insufficient-context answer and private persisted thread | Grounded answer with citation and funding question outcome | Second grounded question, reload and foreign-thread denial |
+| A11 | v1/v2 history, current citation and exact historical citation, foreign source denial | Short current/history citation comparison | Two capacity prompts, outsider marker probe and source IDs; use already captured results |
+| A12 | Real disposable GitHub App connection, approved publication and correct graph/mapping | Active connection and published Issues with hierarchy/dependencies | Full mapping counts, replay/recovery fixture results |
+| A13 | Manual reconciliation, signed GitHub delivery and rejection of unsigned request | Close/reconcile and reopen through webhook | Delivery ID, 204/401, deduplication/replay regression |
+| A14 | Exact Wolfi readiness and provider-backed inference identity, archived challenge qualification | Actual conflict-model signal and offline model identity/metrics | Training split, baseline vs MLP, frozen transform, raw class/score and performance report |
+| A15 | Final analytics, read-only archived state, role restrictions and separate recovery readiness | Final project analytics, restoration evidence summary | Ownership transfer if approved and full backup/restore/rollback metrics |
+
+Use the A column as the release checklist, alongside qualified evidence for expensive or destructive negative paths. In particular A11's exact current/historical citation observations and A15's authorization/read-only behavior remain mandatory; capture their evidence off-camera if time is short. Do not waive A09 compatible, conflicting or empty-memory results. A separate cross-ADR resolution contract gap is documented in [functional audit AQ-05](../../audit/FINAL_FUNCTIONAL_AUDIT.md). The implemented version review, revision request and justified override workflow is demonstrable. The academic owner must resolve the traceability interpretation before a claim of full SRS compliance.
+
+## Recording sequence — approximately 9–12 minutes after editing
+
+Record the **first authorized acceptance run**, including background wait periods and status transitions. Keep one stable project, one approved backlog and one GitHub publication. Trim downtime with timestamps visible and disclose cuts. Reopen persisted results or replay recorded clips for retakes. No second paid run is needed for video.
+
+| Sequence | Screen and action | Paid admission envelope |
+|---|---|---|
+| 1 (0:00–0:45) | Exact qualification and architecture slide; login, Owner/Member, open Analytics baseline (A01–A02) | 0 |
+| 2 (0:45–2:45) | Upload v1, single decomposition, valid draft and task criteria; show Analytics update; edit and confirm once (A03–A06) | 1 decomposition; automatic source/task indexing |
+| 3 (2:45–4:00) | Show Memory types and versioned sources; add operations note, create seed ADR, acknowledge empty approved set and approve (A07–A08) | 1 conflict check; automatic note/ADR indexing |
+| 4 (4:00–5:45) | Conflict proposal and compatible proposal once each, show actual classification, cited ADR, threshold and Owner review; ML archival metrics and readiness (A09/A14) | 2 conflict checks; automatic indexing of accepted ADR |
+| 5 (5:45–7:15) | Grounded chat prompt and funding question; open citation, show source and history. Capture other acceptance prompts in the same session and cut in v1/v2 citation comparison after uploading v2 (A10–A11). | Up to 6 assistant admissions for full A10–A11; automatic v2 indexing |
+| 6 (7:15–9:15) | GitHub connect/publish one approved backlog; show native graph, close/reconcile, signed reopen update (A12–A13) | 0 paid AI admissions |
+| 7 (9:15–11:00) | Final analytics, counts/durations/corrections, SSE evidence, archived restriction, qualified CI, artifact provenance and recovery proof (A06/A14/A15/R01) | 0 paid AI admissions |
+
+The full existing A04/A08/A09/A10/A11 procedure contains **10 planned explicit AI admissions** (1 decomposition, 3 conflict checks including the empty-set check, 6 assistant questions including both capacity versions and isolation question). No automatic retry or second video submission. Optional final ADR revision adds another check and index job. Automatic indexing is additional and depends on generated and changed task-source versions, specification versions, manual knowledge and accepted ADR versions. Count the actual newly created source versions and queued operations before proceeding. A new approved admission limit cannot exceed 100. Approve an operation ceiling with headroom before uploading or generating; if the next stage would exhaust it, stop and mark remaining cases blocked. An application admission can make multiple OpenAI requests (embeddings, retrieval, generation and explanation). The 10-admission plan is no dollar estimate. The operator must approve model prices, app spend ceiling, provider project budget and rate limit, reserve for automatic indexing, and record actual cost. Capture extra negative/academic cases from already qualified provider-free tests where applicable.
+
+## Evidence index for explanatory documentation
+
+Use stable IDs below in the explanatory report and video captions. The qualification paths are derived from the exact workflow definition, not an independently downloaded artifact inventory. The live filenames are proposed capture names relative to the operator's sanitized evidence folder; fill links and SHA-256 after acceptance. The live status of each is NOT RUN until actual recorded observations exist.
+
+| ID | Academic claim / traceability | Candidate CI and existing engineering reference | Planned live evidence |
+|---|---|---|---|
+| E01 | Secure four-service application, HTTPS and isolation; FR-AUTH, NFR, containerization | [Qualification run](https://github.com/OOO-Vector/Diplom/actions/runs/50375692968), images.json, stack/running-images.json, stack/https.txt, scans/, [containerization](../../expertise/containerization/CONTAINERIZATION_REPORT.md) | A01: E01-runtime.json, E01-access.png |
+| E02 | Workspace, role separation, task upload/draft/review, FR-PRJ/DEC/UI/AGT | backend-targeted-junit/ (PlanningIntegrationTests, OperationIntegrationTests, EvaluatorAdmissionIntegrationTests), backend-tests.log, frontend-coverage.txt, [frontend](../../expertise/frontend/FRONTEND_REPORT.md) | A01/A03–A05: E02-operation.json, E02-requirement-task-map.csv, E02-draft-review.mp4 |
+| E03 | Shared Project Memory and Context Engine, FR-MEM/CE | backend-targeted-junit/ (MemoryIntegrationTests, MemoryUnavailableTests), [memory design](../../architecture/Memory_ADR_MVP.md) | A07/A08/A11: E03-index-metadata.csv, E03-source-history.png |
+| E04 | ADR conflict evidence and human decision, FR-CON/ML | backend-targeted-junit/ (ConflictAssistantTests, ConflictAssistantUnavailableTests), [conflict architecture](../../architecture/Conflict_Assistant_MVP.md) | A08/A09: E04-checks.json, E04-review.png |
+| E05 | Grounded AI Assistant with exact citations, privacy and insufficient context, FR-CHAT/CE | [assistant academic index](../../expertise/assistant/EVIDENCE_INDEX.md), [historical live evidence](../../expertise/assistant/evidence/LIVE_ACCEPTANCE_2026-12-04.md) | A10/A11: E05-grounded.png, E05-citation-history.png, E05-outcomes.csv |
+| E06 | Native GitHub issues, hierarchy, dependencies and signed sync, FR-GIT | backend-targeted-junit/ (GitHubIntegrationTests), [historical GitHub live report](../GITHUB_LIVE_ACCEPTANCE_2026-12-05.md) | A12/A13: E06-mapping.csv, E06-issue-graph.png, E06-delivery.json |
+| E07 | Frozen model, reproducible training/feature transform and private application inference, FR-ML | wolfi/runtime.json, stack/backend-network-to-wolfi.json, [ML report](../../expertise/ml/ML_REPORT.md), [archived challenge pair](../../expertise/ml/evidence/archived-challenge-pair.json) | A09/A14: E07-readiness.json, E07-inference-identity.json, E07-model-metrics.png |
+| E08 | Real-time project analytics, FR-ANL and NFR-PER-005 | backend-targeted-junit/ (AnalyticsIntegrationTests), [historical backend analytics pilot](../REAL_TIME_ANALYTICS_E2E_REPORT.md), [analytics index](../../expertise/analytics/submission/EVIDENCE_INDEX.md) | A02/A06/A15: E08-baseline-final.json, E08-sse-timing.csv, E08-live-update.mp4 |
+| E09 | Recovery, qualified image identity, tests and vulnerability gate | APPLICATION_RELEASE_QUALIFICATION.md, SHA256SUMS, build metadata, backend-coverage.txt, backend-unit-coverage.txt, [backup review](recovery-review.md), [backend report](../../expertise/backend/BACKEND_REPORT.md) | R01: E09-restore-summary.json, E09-backup-checksums.txt, E09-rollback-timing.csv |
+| E10 | Independent operational telemetry and academic coverage | [backend observability](../../expertise/backend/OBSERVABILITY.md), [full-stack qualification](https://github.com/OOO-Vector/Diplom/actions/runs/50375692710) | E10-scope-decision.md (operator-approved application-only scope and historical evidence revision) |
+
+For explanatory documentation, cite E01–E10 with [SRS requirement IDs](../../requirements/SRS.md), exact source/tested image identities, UTC run ID, actual measured results and evidence hash. Label historical measurements with their original revision. Keep protected raw files private and use redacted copies for academic reuse. The application candidate passed technical qualification; full-stack gate remains NO-GO. Academic recording and live acceptance are pending authorized operator execution.

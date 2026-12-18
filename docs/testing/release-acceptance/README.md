@@ -12,6 +12,9 @@ Baseline reviewed on 2026-12-18: PR [#109](https://github.com/OOO-Vector/Diplom/
 | [Video script](video-script.md) | Academic defense recording and requirement coverage |
 | [Recovery review](recovery-review.md) | Runbook findings and disposable recovery rehearsal |
 | [Evidence sheet](evidence.md) | Per-case results and release decision |
+| [Retained PostgreSQL defect](postgres-retain-defect.md) | Exact lines, root cause, minimal proposed change and executed shell-only verification |
+| [teamai-video-demo checklist](teamai-video-demo-checklist.md) | Host prerequisites, exact candidate deployment inputs and operator actions |
+| [Academic evidence index](academic-evidence-index.md) | Mandatory checks, essential video excerpts, additional evidence and paid operation envelope |
 
 ## Readiness decision
 
