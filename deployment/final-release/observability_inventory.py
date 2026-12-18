@@ -37,6 +37,9 @@ def verify_rebuild(service, result):
         toolchain, *info = result["go_binaries"][path]["build_info"]
         assert toolchain == "go1.27.5", (path, toolchain)
         assert any(line.split() == ["build", f"vcs.revision={revision}"] for line in info), path
+        if service == "prometheus":
+            assert any(line.split()[:3] == ["mod", "github.com/prometheus/prometheus", "v0.313.7+dirty"]
+                       for line in info), f"Native VCS release attribution missing for {path}"
         dependencies = {words[1]: words[2] for line in info if (words := line.split()) and words[0] == "dep"}
         for module, version in expected.items():
             assert dependencies.get(module) == version, (path, module, dependencies.get(module))

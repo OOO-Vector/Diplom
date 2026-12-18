@@ -87,7 +87,11 @@ COPY --from=tempo-build /out/tempo /tempo
 
 FROM go-build AS prometheus-build
 ARG REVISION=8d4afb1da02452495817b84b30206c3ef13415e2
+# Fetch the original signed Go module tag. The compiler derives the version with VCS stamping.
 RUN bash /usr/local/bin/observability-build fetch_source prometheus/prometheus "$REVISION" \
+    && git fetch --depth 1 https://github.com/prometheus/prometheus.git refs/tags/v0.313.7:refs/tags/v0.313.7 \
+    && test "$(git rev-parse refs/tags/v0.313.7)" = 6b702f6ca0ac44be28d168ead449b78bc6f0b9ef \
+    && test "$(git rev-parse 'refs/tags/v0.313.7^{commit}')" = "$REVISION" \
     && curl -fsSL --retry 3 https://github.com/prometheus/prometheus/releases/download/v3.13.7/prometheus-web-ui-3.13.7.tar.gz -o /tmp/ui.tgz \
     && echo '02c12ea91c3934730713cb7e6b4d90cc5575c198f86c67009b8e9f1d37794d10  /tmp/ui.tgz' | sha256sum -c - \
     && mkdir /tmp/ui && tar -xzf /tmp/ui.tgz -C /tmp/ui \
