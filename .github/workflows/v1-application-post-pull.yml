@@ -1,0 +1,66 @@
+name: v1 application independent post-pull
+on:
+  push:
+    branches: [verify/v1-application-post-pull]
+    paths: [.github/workflows/v1-application-post-pull.yml, deployment/final-release/verify-published-v1.py]
+permissions:
+  contents: read
+  actions: read
+  packages: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the evidence recipient and download qualification metadata
+        env:
+          TRANSFER_RECIPIENT: ${{ vars.APPLICATION_CANDIDATE_TRANSFER_RECIPIENT }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$TRANSFER_RECIPIENT" =~ ^age1[0-9a-z]+$ ]]
+          mkdir -m 700 "$RUNNER_TEMP/v1-registry" "$RUNNER_TEMP/v1-transfer"
+          gh api repos/OOO-Vector/Diplom/actions/artifacts/17266446689/zip > "$RUNNER_TEMP/v1-registry/qualification.zip"
+          (cd "$RUNNER_TEMP/v1-registry" && printf '%s  %s\n' \
+            54fc8a1cb17d0f42a01a669a84ca8aacfe71e005bd4b1dc9e987d2bdc180d62d qualification.zip | sha256sum -c)
+      - name: Pull only the four approved candidates, recheck raw identities and scan
+        id: independent
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python deployment/final-release/verify-published-v1.py "$RUNNER_TEMP/v1-registry"
+      - name: Return authenticated encrypted evidence without publishing package metadata
+        id: seal
+        if: ${{ !cancelled() && steps.independent.outcome != 'skipped' }}
+        env:
+          TRANSFER_RECIPIENT: ${{ vars.APPLICATION_CANDIDATE_TRANSFER_RECIPIENT }}
+        run: |
+          [[ "$TRANSFER_RECIPIENT" =~ ^age1[0-9a-z]+$ ]]
+          age_dir="$(mktemp -d "$RUNNER_TEMP/age.XXXXXX")"
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+            https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz -o "$age_dir/age.tar.gz"
+          printf '%s  %s\n' 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd \
+            "$age_dir/age.tar.gz" | sha256sum -c
+          tar -xzf "$age_dir/age.tar.gz" -C "$age_dir" age/age
+          test "$("$age_dir/age/age" --version)" = v1.4.0
+          files="$RUNNER_TEMP/v1-registry/evidence"
+          test -d "$files"
+          (cd "$files" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum -c SHA256SUMS)
+          tar -C "$files" -czf - . | "$age_dir/age/age" --encrypt --recipient "$TRANSFER_RECIPIENT" \
+            -o "$RUNNER_TEMP/v1-transfer/post-pull.tar.gz.age"
+          (cd "$RUNNER_TEMP/v1-transfer" && sha256sum post-pull.tar.gz.age > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: steps.seal.outcome == 'success'
+        with:
+          name: v1-application-post-pull-encrypted-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/v1-transfer/post-pull.tar.gz.age
+            ${{ runner.temp }}/v1-transfer/SHA256SUMS
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
