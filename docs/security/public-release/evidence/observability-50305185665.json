@@ -1,0 +1,1098 @@
+{
+  "run": 50305185665,
+  "deployment_authorized": false,
+  "images": {
+    "tempo": {
+      "artifact": 17230618954,
+      "verified_checksums": 19,
+      "source_revision": "dcd5ca5a3ce079840bf84bae6bdef8ccbfc79adc",
+      "config_id": "sha256:4ab5234bd628f427b61d89c8a5a7840c3f3db265865e25d575037d2141df697d",
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-19T07:06:25.567752203Z",
+          "UpdatedAt": "2026-12-18T07:06:25.567752794Z",
+          "DownloadedAt": "2026-12-18T13:33:53.493720742Z"
+        }
+      },
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 1,
+        "MEDIUM": 1,
+        "LOW": 0,
+        "UNKNOWN": 3
+      },
+      "sbom_components": 400,
+      "critical_high": [
+        {
+          "id": "CVE-2026-28377",
+          "target": "tempo",
+          "package": "github.com/grafana/tempo",
+          "installed": "v0.0.0-20261210095244-81b03def2c89+dirty",
+          "fixed": "2.10.3",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-28377"
+        }
+      ]
+    },
+    "prometheus": {
+      "artifact": 17230703300,
+      "verified_checksums": 13,
+      "source_revision": "dcd5ca5a3ce079840bf84bae6bdef8ccbfc79adc",
+      "config_id": "sha256:50ddd34ef417fc1874b90ef862e97865002ff5af1c7001d43f566f9429e7fcce",
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-19T07:06:25.567752203Z",
+          "UpdatedAt": "2026-12-18T07:06:25.567752794Z",
+          "DownloadedAt": "2026-12-18T13:32:46.597250124Z"
+        }
+      },
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 2,
+        "MEDIUM": 4,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "sbom_components": 453,
+      "critical_high": [
+        {
+          "id": "CVE-2026-42154",
+          "target": "bin/prometheus",
+          "package": "github.com/prometheus/prometheus",
+          "installed": "v0.0.0-20261209142515-8d4afb1da024+dirty",
+          "fixed": "0.311.3, 0.305.2",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-42154"
+        },
+        {
+          "id": "CVE-2026-42154",
+          "target": "bin/promtool",
+          "package": "github.com/prometheus/prometheus",
+          "installed": "v0.0.0-20261209142515-8d4afb1da024+dirty",
+          "fixed": "0.311.3, 0.305.2",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-42154"
+        }
+      ]
+    },
+    "grafana": {
+      "artifact": 17231581219,
+      "verified_checksums": 13,
+      "source_revision": "dcd5ca5a3ce079840bf84bae6bdef8ccbfc79adc",
+      "config_id": "sha256:f3b85062ba81395cf933cfe0a59229329d92845c932a304878aed587d00150e6",
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-19T07:06:25.567752203Z",
+          "UpdatedAt": "2026-12-18T07:06:25.567752794Z",
+          "DownloadedAt": "2026-12-18T13:37:40.046547363Z"
+        }
+      },
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 122,
+        "MEDIUM": 17,
+        "LOW": 0,
+        "UNKNOWN": 1
+      },
+      "sbom_components": 2000,
+      "critical_high": [
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/cloudwatch/gpx_grafana_cloudwatch_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/cloudwatch/gpx_grafana_cloudwatch_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/cloudwatch/gpx_grafana_cloudwatch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/cloudwatch/gpx_grafana_cloudwatch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/cloudwatch/gpx_grafana_cloudwatch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/cloudwatch/gpx_grafana_cloudwatch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/cloudwatch/gpx_grafana_cloudwatch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/cloudwatch/gpx_grafana_cloudwatch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-azure-monitor-datasource/gpx_grafana-azure-monitor-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-azure-monitor-datasource/gpx_grafana-azure-monitor-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-azure-monitor-datasource/gpx_grafana-azure-monitor-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.4",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-azure-monitor-datasource/gpx_grafana-azure-monitor-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.4",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-azure-monitor-datasource/gpx_grafana-azure-monitor-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.4",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-azure-monitor-datasource/gpx_grafana-azure-monitor-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.4",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-azure-monitor-datasource/gpx_grafana-azure-monitor-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.4",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-azure-monitor-datasource/gpx_grafana-azure-monitor-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.4",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.63.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-21728",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "github.com/grafana/tempo",
+          "installed": "v1.5.1-0.20260910130453-bcfe9f230c1d",
+          "fixed": "2.8.4, 2.9.2, 2.10.2",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-21728"
+        },
+        {
+          "id": "CVE-2026-28377",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "github.com/grafana/tempo",
+          "installed": "v1.5.1-0.20260910130453-bcfe9f230c1d",
+          "fixed": "2.10.3",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-28377"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64",
+          "package": "golang.org/x/net",
+          "installed": "v0.62.0",
+          "fixed": "0.64.0",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97044",
+          "target": "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97044"
+        },
+        {
+          "id": "CVE-2026-97047",
+          "target": "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97047"
+        },
+        {
+          "id": "CVE-2026-97048",
+          "target": "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97048"
+        },
+        {
+          "id": "CVE-2026-97049",
+          "target": "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97049"
+        },
+        {
+          "id": "CVE-2026-97050",
+          "target": "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97050"
+        },
+        {
+          "id": "CVE-2026-97053",
+          "target": "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64",
+          "package": "stdlib",
+          "installed": "v1.27.3",
+          "fixed": "1.26.12, 1.27.5",
+          "advisory": "https://avd.aquasec.com/nvd/cve-2026-97053"
+        }
+      ],
+      "plugin_high_counts": {
+        "cloudwatch": 8,
+        "elasticsearch": 8,
+        "grafana-azure-monitor-datasource": 8,
+        "grafana-postgresql-datasource": 8,
+        "grafana-pyroscope-datasource": 8,
+        "influxdb": 8,
+        "jaeger": 8,
+        "loki": 8,
+        "mssql": 8,
+        "mysql": 8,
+        "opentsdb": 8,
+        "prometheus": 8,
+        "stackdriver": 8,
+        "tempo": 10,
+        "zipkin": 8
+      }
+    }
+  }
+}

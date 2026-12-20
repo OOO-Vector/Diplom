@@ -1,0 +1,236 @@
+name: Application-only release qualification
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - .github/workflows/application-release-qualification.yml
+      - deployment/final-release/application_report.py
+      - deployment/final-release/test_application_report.py
+      - deployment/final-release/seal_application_images.py
+      - deployment/final-release/test_seal_application_images.py
+      - deployment/final-release/stack.py
+      - deployment/final-release/report.py
+      - deployment/final-release/scan.sh
+      - deployment/verify.sh
+      - deployment/https-smoke.py
+      - deployment/Caddyfile
+      - deployment/frontend.Dockerfile
+      - compose.yaml
+      - compose.production.yaml
+      - compose.wolfi.yaml
+      - 'backend/**'
+      - 'frontend/**'
+      - 'database/**'
+      - 'ml/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    if: github.head_ref == 'verify/final-release-qualification' || github.ref_name == 'verify/final-release-qualification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILDX_METADATA_PROVENANCE: max
+      ML_WOLFI_RELEASE_IMAGE: teamai-ml-wolfi:runtime
+      TEAMAI_BROWSER_SMOKE: 'true'
+    steps:
+      - name: Require the approved public image-custody recipient before building
+        env:
+          TRANSFER_RECIPIENT: ${{ vars.APPLICATION_CANDIDATE_TRANSFER_RECIPIENT }}
+        run: |
+          if [[ ! "$TRANSFER_RECIPIENT" =~ ^age1[0-9a-z]+$ ]]; then
+            echo '::error::Configure the approved public APPLICATION_CANDIDATE_TRANSFER_RECIPIENT and rerun this qualification.'
+            exit 1
+          fi
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Record tested commit and authorization status
+        run: |
+          mkdir -p "$RUNNER_TEMP/application-release-evidence"
+          printf 'EVIDENCE=%s\nTEAMAI_QUALIFICATION_OVERRIDE=%s\n' \
+            "$RUNNER_TEMP/application-release-evidence" "$RUNNER_TEMP/application-pins.json" >> "$GITHUB_ENV"
+          git rev-parse HEAD > "$RUNNER_TEMP/application-release-evidence/source-revision.txt"
+          git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/application-release-evidence/source-tree.txt"
+          printf '%s\n' deployment_authorized=false > "$RUNNER_TEMP/application-release-evidence/authorization.txt"
+      - name: Verify qualification and custody tooling
+        run: python -m unittest discover -s deployment/final-release -p 'test_*.py' -v
+      - name: Build PostgreSQL 16 plus pgvector
+        run: |
+          docker buildx build --platform linux/amd64 --load -t teamai/postgres:verify \
+            --label "org.opencontainers.image.revision=$(cat "$EVIDENCE/source-revision.txt")" \
+            --metadata-file "$EVIDENCE/postgres-build.json" -f database/Dockerfile.alpine-candidate \
+            --progress plain database 2>&1 | tee "$EVIDENCE/postgres-build.log"
+      - name: Verify admission, operations, decomposition, memory, GitHub and analytics fixtures
+        id: backend_targeted
+        working-directory: backend
+        env:
+          TEAMAI_TEST_POSTGRES_IMAGE: teamai/postgres:verify
+        run: |
+          mkdir -p "$EVIDENCE/backend-targeted-junit"
+          result=0
+          bash ./gradlew test --console=plain \
+            --tests '*AnalyticsIntegrationTests' \
+            --tests '*ConflictAssistantTests' \
+            --tests '*ConflictAssistantUnavailableTests' \
+            --tests '*EvaluatorAdmissionIntegrationTests' \
+            --tests '*GitHubIntegrationTests' \
+            --tests '*MemoryIntegrationTests' \
+            --tests '*MemoryUnavailableTests' \
+            --tests '*OperationIntegrationTests' \
+            --tests '*PlanningIntegrationTests' \
+            --tests '*PlanningNoProviderTests' 2>&1 | tee "$EVIDENCE/backend-targeted.log" || result=$?
+          if [[ -d build/test-results/test ]]; then
+            find build/test-results/test -maxdepth 1 -name 'TEST-*.xml' \
+              -exec cp '{}' "$EVIDENCE/backend-targeted-junit/" \;
+          fi
+          exit "$result"
+      - name: Verify backend, PostgreSQL, API contract and isolated coverage
+        id: backend_tests
+        working-directory: backend
+        env:
+          TEAMAI_TEST_POSTGRES_IMAGE: teamai/postgres:verify
+        run: |
+          bash ./gradlew check bootJar jacocoUnitTestReport --console=plain 2>&1 | tee "$EVIDENCE/backend-tests.log"
+          python tools/coverage_summary.py build/reports/jacoco/test/jacocoTestReport.xml | tee "$EVIDENCE/backend-coverage.txt"
+          python tools/business_logic_coverage.py build/reports/jacoco/unitTest/jacocoUnitTestReport.xml \
+            | tee "$EVIDENCE/backend-unit-coverage.txt"
+          awk '$2 == "LINE" && $6 > 0 && 100 * $4 >= 70 * $6 { measured=1 } END { exit !measured }' \
+            "$EVIDENCE/backend-unit-coverage.txt"
+      - name: Build production backend and edge
+        id: app_builds
+        run: |
+          label="org.opencontainers.image.revision=$(cat "$EVIDENCE/source-revision.txt")"
+          docker buildx build --platform linux/amd64 --load -t teamai/backend:verify \
+            --label "$label" --metadata-file "$EVIDENCE/backend-build.json" --progress plain backend \
+            2>&1 | tee "$EVIDENCE/backend-build.log"
+          git archive HEAD frontend | tar -xf - -C "$RUNNER_TEMP"
+          cp deployment/Caddyfile "$RUNNER_TEMP/frontend/"
+          docker buildx build --platform linux/amd64 --load -t teamai/edge:verify \
+            --label "$label" --metadata-file "$EVIDENCE/edge-build.json" --progress plain \
+            -f deployment/frontend.Dockerfile "$RUNNER_TEMP/frontend" 2>&1 | tee "$EVIDENCE/edge-build.log"
+      - name: Qualify Wolfi offline and retain the exact runtime
+        if: ${{ !cancelled() }}
+        id: wolfi
+        run: bash ml/verification/wolfi/qualify.sh "$EVIDENCE/wolfi"
+      - name: Verify frontend and prepare Chromium
+        if: ${{ !cancelled() }}
+        id: frontend_tests
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run build
+          npm run test:coverage 2>&1 | tee "$EVIDENCE/frontend-coverage.txt"
+          npx playwright install --with-deps chromium
+      - name: Resolve the exact four application images
+        if: ${{ !cancelled() && steps.app_builds.outcome == 'success' && steps.wolfi.outcome == 'success' }}
+        id: inventory
+        env:
+          POSTGRES_RELEASE_IMAGE: teamai/postgres:verify
+          BACKEND_RELEASE_IMAGE: teamai/backend:verify
+          FRONTEND_RELEASE_IMAGE: teamai/edge:verify
+          ML_RELEASE_IMAGE: teamai-ml-wolfi:runtime
+          PUBLIC_HOST: localhost
+          APP_KEY_DIRECTORY: ${{ runner.temp }}
+        run: |
+          docker compose --env-file /dev/null --profile ml \
+            -f compose.yaml -f compose.production.yaml -f compose.wolfi.yaml config --format json \
+            | python deployment/final-release/stack.py resolve-application "$EVIDENCE" "$TEAMAI_QUALIFICATION_OVERRIDE"
+          cp "$TEAMAI_QUALIFICATION_OVERRIDE" "$EVIDENCE/compose-override.json"
+      - name: Verify HTTPS, application services, inference, browser and recovery without observability
+        if: ${{ !cancelled() && steps.inventory.outcome == 'success' && steps.frontend_tests.outcome == 'success' }}
+        id: stack
+        env:
+          TEAMAI_EVALUATOR_ENABLED: 'true'
+          TEAMAI_EVALUATOR_ACTORS: fc9891be-b2d0-41d7-a86e-4167076c3336
+          TEAMAI_OPERATIONS_MAX_ATTEMPTS: '1'
+        run: bash deployment/verify.sh "$EVIDENCE/stack" core 2>&1 | tee "$EVIDENCE/stack.log"
+      - name: Scan and generate exact-image SBOMs
+        if: ${{ !cancelled() && steps.inventory.outcome == 'success' }}
+        id: scans
+        run: bash deployment/final-release/scan.sh "$EVIDENCE"
+      - name: Close the application technical gate and seal evidence
+        if: ${{ always() && env.EVIDENCE != '' }}
+        env:
+          BACKEND_STATUS: ${{ steps.backend_tests.outcome }}
+          BACKEND_TARGETED_STATUS: ${{ steps.backend_targeted.outcome }}
+          FRONTEND_STATUS: ${{ steps.frontend_tests.outcome }}
+          WOLFI_STATUS: ${{ steps.wolfi.outcome }}
+          INVENTORY_STATUS: ${{ steps.inventory.outcome }}
+          STACK_STATUS: ${{ steps.stack.outcome }}
+          SCANS_STATUS: ${{ steps.scans.outcome }}
+        run: |
+          printf '%s\n' "$BACKEND_STATUS" > "$EVIDENCE/backend-tests.status"
+          printf '%s\n' "$BACKEND_TARGETED_STATUS" > "$EVIDENCE/backend-targeted.status"
+          printf '%s\n' "$FRONTEND_STATUS" > "$EVIDENCE/frontend-tests.status"
+          printf '%s\n' "$WOLFI_STATUS" > "$EVIDENCE/wolfi-qualification.status"
+          printf '%s\n' "$INVENTORY_STATUS" > "$EVIDENCE/inventory.status"
+          printf '%s\n' "$STACK_STATUS" > "$EVIDENCE/stack-verification.status"
+          printf '%s\n' "$SCANS_STATUS" > "$EVIDENCE/scans.status"
+          result=0
+          python deployment/final-release/application_report.py "$EVIDENCE" \
+            | tee "$EVIDENCE/APPLICATION_RELEASE_QUALIFICATION.md" | tee -a "$GITHUB_STEP_SUMMARY" || result=$?
+          (cd "$EVIDENCE" && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && sha256sum -c SHA256SUMS)
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ always() && env.EVIDENCE != '' }}
+        with:
+          name: application-release-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/application-release-evidence/
+            backend/build/test-results/
+            backend/build/reports/jacoco/
+          if-no-files-found: error
+          retention-days: 45
+      - name: Seal qualified images for approved offline custody
+        if: >-
+          success() && vars.APPLICATION_CANDIDATE_TRANSFER_RECIPIENT != '' &&
+          (github.event_name == 'workflow_dispatch' ||
+          github.event.pull_request.head.repo.full_name == github.repository)
+        id: candidate_transfer
+        env:
+          TRANSFER_RECIPIENT: ${{ vars.APPLICATION_CANDIDATE_TRANSFER_RECIPIENT }}
+        run: |
+          [[ "$TRANSFER_RECIPIENT" =~ ^age1[0-9a-z]+$ ]]
+          age_dir="$(mktemp -d "$RUNNER_TEMP/age.XXXXXX")"
+          curl --fail --silent --show-error --location --retry 2 --max-time 60 \
+            https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz \
+            -o "$age_dir/age.tar.gz"
+          printf '%s  %s\n' 63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd \
+            "$age_dir/age.tar.gz" | sha256sum --check
+          tar -xzf "$age_dir/age.tar.gz" -C "$age_dir" age/age
+          export PATH="$age_dir/age:$PATH"
+          test "$(age --version)" = v1.4.0
+          age --version
+          transfer="$RUNNER_TEMP/application-candidate-transfer"
+          mkdir -m 700 "$transfer"
+          python deployment/final-release/seal_application_images.py "$EVIDENCE" "$transfer"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.candidate_transfer.outcome == 'success'
+        with:
+          name: encrypted-application-candidates-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/application-candidate-transfer/application-images.tar.gz.age
+            ${{ runner.temp }}/application-candidate-transfer/capacity.json
+            ${{ runner.temp }}/application-candidate-transfer/qualification-ledger.sha256
+            ${{ runner.temp }}/application-candidate-transfer/recipient.txt
+            ${{ runner.temp }}/application-candidate-transfer/SHA256SUMS
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

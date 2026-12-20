@@ -1,0 +1,90 @@
+{
+  "run": 50172010559,
+  "artifact": 17172460974,
+  "source_revision": "d1b6782ef5cfcef8ca767cd17deee9f29ca59976",
+  "images": {
+    "alertmanager": {
+      "config_id": "sha256:c11c22da210c8702c66a16df637711025fe758ec5cc239a7400cfd369c4a9c6c",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 18,
+        "MEDIUM": 2,
+        "LOW": 0,
+        "UNKNOWN": 2
+      },
+      "blocking_groups": {
+        "go_module": 6,
+        "go_stdlib": 12
+      }
+    },
+    "alloy": {
+      "config_id": "sha256:5c3d51b50cbb9dee7c60d1a01ca18b70f16caa505e3c215353c44627a1c377bc",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 4,
+        "MEDIUM": 40,
+        "LOW": 5,
+        "UNKNOWN": 0
+      },
+      "blocking_groups": {
+        "os_package": 2,
+        "go_module": 2
+      }
+    },
+    "grafana": {
+      "config_id": "sha256:3b3c2137b369800528bd8085ff938dc16c7f7e1966c005bdc67e6cfa09a1ba2f",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 140,
+        "MEDIUM": 30,
+        "LOW": 10,
+        "UNKNOWN": 1
+      },
+      "blocking_groups": {
+        "os_package": 10,
+        "go_module": 2,
+        "go_stdlib": 6,
+        "grafana_plugin": 122
+      }
+    },
+    "loki": {
+      "config_id": "sha256:3d6cf515b49f0ff2de826516a032729eb9ae727fde757473d7d98f8f2bd642c1",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 1,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "blocking_groups": {}
+    },
+    "prometheus": {
+      "config_id": "sha256:92e29316a0e1c17a3b58a7639239b35046e54f06faabdf840b1511b1de6c4bd2",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 16,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 2
+      },
+      "blocking_groups": {
+        "go_module": 6,
+        "go_stdlib": 10
+      }
+    },
+    "tempo": {
+      "config_id": "sha256:93f325ba89eb9496230fe16f7d6f9f056fe0a22c333d0580f0296b3ae064153f",
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 10,
+        "MEDIUM": 1,
+        "LOW": 0,
+        "UNKNOWN": 4
+      },
+      "blocking_groups": {
+        "go_module": 4,
+        "go_stdlib": 6
+      }
+    }
+  }
+}

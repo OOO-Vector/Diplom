@@ -1,0 +1,637 @@
+{
+  "qualification_pr_head": "39f9697f9e1b701c20eda8033fb5d6e4655fb874",
+  "scanned_merge_ref": "369c45af7de66c9d8a13eeaa87e993f525b3baef",
+  "images": {
+    "alertmanager": {
+      "compose_reference": "prom/alertmanager:v0.35.1",
+      "effective_reference": "prom/alertmanager@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36",
+      "build_source_revision": null,
+      "config_id": "sha256:c14aca9b65c86309c47748a2f3645ec1379a50c91878963c90f62125376cb256",
+      "bytes": 87638897,
+      "diff_ids": [
+        "sha256:e62977696f38c8b7ab25317ff9319f14aa069f9c0fedcf80fcc2871dc22d1267",
+        "sha256:931aff24e32e3fac3aeba4545184345ef37be77c093d461402d0466a8eef5eb8",
+        "sha256:39041e5ab034a2f2d30bbb39c74fd501b817876acae817d3054eb3141772626f",
+        "sha256:251bfe6c18aa3cf63a710c28f20efbf0eeeca6162a61a3f1504918b41bcbeee8",
+        "sha256:b3aba9e5bc01e2b558a718cc5bdc18e29c11893074a38a3fdda468ea8b651efd",
+        "sha256:584ad83233387bb9fad36a98abb6456e568220ef178850bd01e5fe5e44a07df9",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+      ],
+      "registry_manifest_references": [
+        "prom/alertmanager@sha256:4e3d029e69c7f61dd53a2b31a3dc427a2b81736cffca185c0854075e07969e36"
+      ],
+      "image_source_revision": null,
+      "image_source": "https://github.com/prometheus/alertmanager",
+      "scan_created_at": "2026-12-17T20:05:27.8687715Z",
+      "os": null,
+      "target_types": [
+        "gobinary",
+        "gobinary"
+      ],
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 18,
+        "MEDIUM": 2,
+        "LOW": 0,
+        "UNKNOWN": 2
+      },
+      "sbom_components": 236,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:05:27.325531198Z"
+        }
+      },
+      "trivy_sha256": "aa635cab079885fcefcb4cdea0feba87b80974c3a550012d2dbbb9f07a200242",
+      "sbom_sha256": "8be895aea2e6e3438fbe958213feecedd002c3cf5f1ccf20222c2f3739bd011b",
+      "archive_sha256": "5c5494867528f460ef2fe656142ae3b1bde2f3283c16bda95f5f560035fc1996",
+      "coverage_and_vulnerability_blockers": [
+        "OS coverage could not be established",
+        "0 Critical and 18 High findings"
+      ]
+    },
+    "alloy": {
+      "compose_reference": "grafana/alloy:v1.22.0",
+      "effective_reference": "grafana/alloy@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189",
+      "build_source_revision": null,
+      "config_id": "sha256:cfc0490b734a80d8622fd0305d7835470e2b404c886c5ffe1698ef454de3739c",
+      "bytes": 716777425,
+      "diff_ids": [
+        "sha256:bec87777bc2fb2edcdf9af11df1531469e7df911309c1413082b18fcb8610278",
+        "sha256:2cc39ee4778154d5221f729a0b6eca3ed7d9cfca9c7fd3a396457993b9b71f82",
+        "sha256:0c0fab16c746416c32ab5423254fe4f74e15d5dee998222de9fc6676df0b3c7f",
+        "sha256:d2a15ef633ea9e136768cc21fbc7518c18eb2785fe745487e0042cc58443e258",
+        "sha256:b2b7e151b3f235ef6448105190ee6e8edd55ac81219b73b977ad83b23670a0ac",
+        "sha256:e1a1e18f8d68cdbc0f49e89f404d11f66f26ffb800f2012c32638c3f32255308",
+        "sha256:6e9a87f1a060636421f88034075d5c2204bc2b284c807874c98cce5acb5c56d9"
+      ],
+      "registry_manifest_references": [
+        "grafana/alloy@sha256:9acc2529bc1edb7f5b2bd801dd8334ebc80c158e3a9e5526ecd7c9a273d43189"
+      ],
+      "image_source_revision": null,
+      "image_source": "https://github.com/grafana/alloy",
+      "scan_created_at": "2026-12-17T20:05:40.119482673Z",
+      "os": {
+        "Family": "ubuntu",
+        "Name": "24.04"
+      },
+      "target_types": [
+        "ubuntu",
+        "gobinary"
+      ],
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 14,
+        "MEDIUM": 72,
+        "LOW": 5,
+        "UNKNOWN": 1
+      },
+      "sbom_components": 1152,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:05:27.325531198Z"
+        }
+      },
+      "trivy_sha256": "d67324dab1bc00e6b5daf302db4904a563404e1f12588e12e6bbc1a804095354",
+      "sbom_sha256": "fc2bcdeef518e3fe1d6f817d753a9e7683bb8e3524e78e59fd66c8171b20babf",
+      "archive_sha256": "127766c6d4d2ec53623f8840e80eff8a2767f1414b7906ead4d1e3ffb1e84c66",
+      "coverage_and_vulnerability_blockers": [
+        "0 Critical and 14 High findings"
+      ]
+    },
+    "backend": {
+      "compose_reference": "teamai/backend:verify",
+      "effective_reference": "teamai/backend:verify",
+      "build_source_revision": "369c45af7de66c9d8a13eeaa87e993f525b3baef",
+      "config_id": "sha256:1f3da4f38eee5dab758f4b0baa7cd0c3e0b0041ff1e2378a79652cdc8b8c9a68",
+      "bytes": 451783137,
+      "diff_ids": [
+        "sha256:3c7800c452bd4c947dec045a278222202f8c9ab67626452146456aa02ca85676",
+        "sha256:2faec1a7ba5675d02a8054de36490762767e2835908df06b02bb211480fea98c",
+        "sha256:d37b13832143df0a2af8af035bceee5358e9207db40c1f77bcc1f49fbc3987a9",
+        "sha256:a5906c871821e1010daaf3a8ea28cdb2a92852e179eda8cf25f824958302b00e",
+        "sha256:f0632bcf3e87d6aba0f02ef1157297b2f14213b3874decf3ddc70d6d5fd56060",
+        "sha256:222c269543504a2b541148210a1aab955d63ffea9900c3441af12e5b85580da5",
+        "sha256:079bca019c0253b5743881866385ed89d363a8a0c8ebfe1c2779b60b5d3bc185",
+        "sha256:7a48b73838d912fc009d37f47361791ab18b0395e7a3966b6376764fa2827e3f",
+        "sha256:01683521cebfaf4a375c4b72dbf34d47ec90853fb755c2907f981430cf7aefc5"
+      ],
+      "registry_manifest_references": [],
+      "image_source_revision": "369c45af7de66c9d8a13eeaa87e993f525b3baef",
+      "image_source": null,
+      "scan_created_at": "2026-12-17T20:06:00.220907848Z",
+      "os": {
+        "Family": "ubuntu",
+        "Name": "26.04"
+      },
+      "target_types": [
+        "ubuntu",
+        "jar",
+        "gobinary"
+      ],
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 8,
+        "MEDIUM": 152,
+        "LOW": 12,
+        "UNKNOWN": 0
+      },
+      "sbom_components": 293,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:05:27.325531198Z"
+        },
+        "JavaDB": {
+          "Version": 1,
+          "NextUpdate": "2026-12-20T00:59:36.466955707Z",
+          "UpdatedAt": "2026-12-17T00:59:36.466956448Z",
+          "DownloadedAt": "2026-12-17T20:05:59.054642627Z"
+        }
+      },
+      "trivy_sha256": "ebf99ea49aac14d98da72ab59c943dfb4d84ae2d2a415f22f62ecf0d8cbed125",
+      "sbom_sha256": "d4c67d287ba10a06f71eba2f2d7704c84905816e5884f7672306c3a038fcc812",
+      "archive_sha256": "42a8e3d7786e41ba4d747893a09efa8215b4475c1f7a0a92e40fbf61bb622133",
+      "coverage_and_vulnerability_blockers": [
+        "0 Critical and 8 High findings"
+      ]
+    },
+    "edge": {
+      "compose_reference": "teamai/edge:verify",
+      "effective_reference": "teamai/edge:verify",
+      "build_source_revision": "369c45af7de66c9d8a13eeaa87e993f525b3baef",
+      "config_id": "sha256:cd8aca934335b944d077b928ac4a73e6654c3ddce6e28728ca4cb687ac82ed95",
+      "bytes": 156850541,
+      "diff_ids": [
+        "sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064",
+        "sha256:538b20aafc64550968e8f6c8219c50aed66e5af56082b44de65e11f3e6a79ce1",
+        "sha256:5f471d241d8de1309a6b818322285801ae6dc9860c1f8979b34121ca861832b4",
+        "sha256:9967a2865cff91c5c642d08363efa666854a7f6d7d3b27b589cc1a1484dcfa49",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+        "sha256:2fb46e8688852ddf4ae2d325faf6f7372d36769ed2adf48a0cfdb0ffa4365a2e",
+        "sha256:3e9f8932c1a76eb5b2a3df4cd862e638666e547445500839200249bff0f5efb4",
+        "sha256:7fedec0094dc86e365f3b472b562208a02ba46eb969ba95ae4aa1ab6dc7c1a97",
+        "sha256:24f1786ab70570dcd8605be7463f0bbe9e523b25d6da2600b3c28ccc399bfefa",
+        "sha256:7047386fbad4e7c7a1100264ab05abf7801e18699aca9a2a3a6f5ab8cb9cb3ae"
+      ],
+      "registry_manifest_references": [],
+      "image_source_revision": "369c45af7de66c9d8a13eeaa87e993f525b3baef",
+      "image_source": "https://github.com/caddyserver/caddy-docker",
+      "scan_created_at": "2026-12-17T20:06:05.042405255Z",
+      "os": {
+        "Family": "alpine",
+        "Name": "3.24.4"
+      },
+      "target_types": [
+        "alpine",
+        "gobinary"
+      ],
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 7,
+        "MEDIUM": 2,
+        "LOW": 0,
+        "UNKNOWN": 1
+      },
+      "sbom_components": 195,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:05:27.325531198Z"
+        },
+        "JavaDB": {
+          "Version": 1,
+          "NextUpdate": "2026-12-20T00:59:36.466955707Z",
+          "UpdatedAt": "2026-12-17T00:59:36.466956448Z",
+          "DownloadedAt": "2026-12-17T20:05:59.054642627Z"
+        }
+      },
+      "trivy_sha256": "70f704b779018a07a09e7b1267551b81ce92595ca5002220d7b3e65eaa8fd9b4",
+      "sbom_sha256": "e37180e99213438e928e38fdf9ff8e6b0d39a1b2396b1536020a4e2acb9a8546",
+      "archive_sha256": "ed41ff0703be3d1d4a6ecf2bea4c350dacac2b0a735d80b5f5383464fd5e373b",
+      "coverage_and_vulnerability_blockers": [
+        "0 Critical and 7 High findings"
+      ]
+    },
+    "grafana": {
+      "compose_reference": "grafana/grafana:13.3.0",
+      "effective_reference": "grafana/grafana@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205",
+      "build_source_revision": null,
+      "config_id": "sha256:6afa1ab7f6e662c739a45a1d458598d7eb6ab70fc7c0ab45af64864e1503d4b6",
+      "bytes": 1456256212,
+      "diff_ids": [
+        "sha256:75c137aedfb2760f88629236cb7b797630aed0c3d91d626d1d1bb694878fc2ba",
+        "sha256:9980e6345a54e43021f925043e0b78fb78e4e64e608970fdb53f4daf72165ecc",
+        "sha256:472ab24471269d2ce17e133ca8f4c1011af64ec1ebe6783ca961c8b8b2ed3409",
+        "sha256:4777534357c1962995bc87376e8c98f0423c1fe6e3935011524f694d025e743f",
+        "sha256:4710e6db4514f75171c55d16d62d68b70a9b5ab3853fc6c084a415835e2a7bec",
+        "sha256:b3e7b703b281e326b71e9e651af6f2a9d15b3dd64a898e91ad32b40fd2689070",
+        "sha256:ecf9758707296e38a66bc948095862ad1a960df7721d737b6e0c87d8915f2b54",
+        "sha256:6f8c8cc3c80dcd35780a5698bb130bc6f22c932e39638dff2899884fa3aa3e89",
+        "sha256:672314b30784911793f9c37e5d30074877007312e2382d01f1a01e5dbe4eac5e",
+        "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef",
+        "sha256:b3fde9f6f96009271b2b3243096e2f9281565ade1cced940aab4f50e3219bbd1"
+      ],
+      "registry_manifest_references": [
+        "grafana/grafana@sha256:488984b716c0862639f91a698adbe2862677a5a07bad42da5f03f3030883b205"
+      ],
+      "image_source_revision": null,
+      "image_source": "https://github.com/grafana/grafana",
+      "scan_created_at": "2026-12-17T20:06:18.060009953Z",
+      "os": {
+        "Family": "alpine",
+        "Name": "3.24.3"
+      },
+      "target_types": [
+        "alpine",
+        "node-pkg",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary",
+        "gobinary"
+      ],
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 191,
+        "MEDIUM": 169,
+        "LOW": 17,
+        "UNKNOWN": 6
+      },
+      "sbom_components": 1908,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:05:27.325531198Z"
+        },
+        "JavaDB": {
+          "Version": 1,
+          "NextUpdate": "2026-12-20T00:59:36.466955707Z",
+          "UpdatedAt": "2026-12-17T00:59:36.466956448Z",
+          "DownloadedAt": "2026-12-17T20:05:59.054642627Z"
+        }
+      },
+      "trivy_sha256": "8c5442d8043e8135bdd7e417fe353feb7a0abd1bd0398e5359085f90f199ee90",
+      "sbom_sha256": "b4e867b86d0188faf395226a6b5f4d24813100c4a055417f2375018b3dba2061",
+      "archive_sha256": "bda8e63c2e18bdc2b0a6a098f0d96ddc984e1a4a3c3d451c03003e57762e78f0",
+      "coverage_and_vulnerability_blockers": [
+        "0 Critical and 191 High findings"
+      ]
+    },
+    "loki": {
+      "compose_reference": "grafana/loki:3.7.0",
+      "effective_reference": "grafana/loki@sha256:c316b7c7589a5eeca843b6926c7446149d18300b79ac8538dc4ae063bc478da2",
+      "build_source_revision": null,
+      "config_id": "sha256:6ea410afab1b8e0d360d87bd3c3ea27ab1b2af0027badb6f18758c5a6efc3a17",
+      "bytes": 158214510,
+      "diff_ids": [
+        "sha256:82c60ccaf916322916d16bcdb4223f93acc1f68e2087dba4ddf64990b1dc27fb",
+        "sha256:621c35e751a51a9a9dc3e80aa0b7fe8be2a93402ea6ccd307d30852cd7776cda",
+        "sha256:ac2a91ec876dfaf2145e14b0b43ce6b3ea3d4edb28a0df9d91c52f2efbb8e1a7",
+        "sha256:f15316efa9979a44eee43172e640630f60407180eff3d985274befd600bb227d",
+        "sha256:275a30dd8ce958b21daa9ad962c6fbc09f98306ee2f486b65c9075dc257b1412",
+        "sha256:4d049f83d9cf21d1f5cc0e11deaf36df02790d0e60c1a3829538fb4b61685368",
+        "sha256:af5aa97ebe6ce1604747ec1e21af7136ded391bcabe4acef882e718a87c86bcc",
+        "sha256:6f1cdceb6a3146f0ccb986521156bef8a422cdbb0863396f7f751f575ba308f4",
+        "sha256:bd3cdfae1d3fdd83a2231d608969b38b82349777c2fff9a7c12d54f8ac5c9b38",
+        "sha256:4cde6b0bb6f50a5f255eef7b2a42162c661cf776b803225dcac9a659e396bb6b",
+        "sha256:ad51d0769d16ba578106a177987dfe3d2e02c1668c852b795b2f6b024068242a",
+        "sha256:187cfc6d1e3e8a40a5e64653bcd3239c140807dcf1c09e48021178705a5a6139",
+        "sha256:5fd2536c39c0700be8b7b4344e375196da2f126842fd8ede66996a18860a3890",
+        "sha256:7100556271a530400603af9d116bdb8649c1e241d4771e2c7ba4c89b58b563d1",
+        "sha256:141bd0d7759c6f5f0032646125ca272b3433ad8e598cff132a3772ab16598a09",
+        "sha256:87a4c02d1d9f4317b8c10a5ecb9ef910be711de15ad0e2705ae36dc0c8960707",
+        "sha256:b27185c45110bfb904d5f3a9d17aa0f1a91563d89c29dafd9e27b9fcc37fe3d3",
+        "sha256:d4ad537dbe8abca3a17cc6f666ccd318feeb8003351fd1cdc106d3bc6da3663b"
+      ],
+      "registry_manifest_references": [
+        "grafana/loki@sha256:c316b7c7589a5eeca843b6926c7446149d18300b79ac8538dc4ae063bc478da2"
+      ],
+      "image_source_revision": null,
+      "image_source": null,
+      "scan_created_at": "2026-12-17T20:06:20.017229479Z",
+      "os": {
+        "Family": "debian",
+        "Name": "13.4"
+      },
+      "target_types": [
+        "debian",
+        "gobinary"
+      ],
+      "counts": {
+        "CRITICAL": 1,
+        "HIGH": 64,
+        "MEDIUM": 47,
+        "LOW": 6,
+        "UNKNOWN": 1
+      },
+      "sbom_components": 381,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:05:27.325531198Z"
+        },
+        "JavaDB": {
+          "Version": 1,
+          "NextUpdate": "2026-12-20T00:59:36.466955707Z",
+          "UpdatedAt": "2026-12-17T00:59:36.466956448Z",
+          "DownloadedAt": "2026-12-17T20:05:59.054642627Z"
+        }
+      },
+      "trivy_sha256": "d9dc2247af25e81a4ea233febd6b1747cd76e20ac097ef6b3b66763fa7226654",
+      "sbom_sha256": "4f38f187840d3e94cf7f2057ae20edbd13ff7771d211d49035b5071529842026",
+      "archive_sha256": "682f522dbefe3cc56b71cb815c7bf3b10f930745594c749e9eea3cf3ff043ad6",
+      "coverage_and_vulnerability_blockers": [
+        "1 Critical and 64 High findings"
+      ]
+    },
+    "ml-inference": {
+      "compose_reference": "teamai-ml-wolfi:runtime",
+      "effective_reference": "teamai-ml-wolfi:runtime",
+      "build_source_revision": "369c45af7de66c9d8a13eeaa87e993f525b3baef",
+      "config_id": "sha256:41c347b5b5c3161b9831621984846d38535380e6f4b130d7e04604b503b9a544",
+      "bytes": 2141260138,
+      "diff_ids": [
+        "sha256:8458344f5c9c1d7975a39ac6a8540088fffdad62c49c11751b0e1fd3a7864004",
+        "sha256:e2860e86093750656d9d30eebce2a12afc9a01da0e1f89adef45f56a259e5b42",
+        "sha256:966b3c97a0506258779b9d0f271429eea02de730c5ce948ab59a157df572cf2b",
+        "sha256:d033b7ba59a083cbba4bb597f77cb6201d67b4212df1e572249248065637ebc8",
+        "sha256:3994149e60e03259157af3fdaa68a3cf0283cf562bf47872e263a5e62b638b58",
+        "sha256:9a5af3c2653f7d6d3a12beb2f639b46246b03c9def6fbf03653bcdc2fbf769be",
+        "sha256:c77049249d91fe78f3e8aebf20efb151aa6ff5a0d3dd938af712a4aa6e8eee6c",
+        "sha256:9d1c9722a32dfefe8d5f2da19145bffb5ef101766874b306036cfcd2b2c5a162",
+        "sha256:807d63ccc741d9da0cef87e1e94286aaf6b38c604dc59114e4c26321035f05e4",
+        "sha256:b0e693cec409da802ed3586b03c15d82668bd111abd6a2afcf35b1fa359d9169",
+        "sha256:5667ef070bfee4619b0eaf9fed317d56c067b30c73b242be73205b75e11958e9",
+        "sha256:5764e0200bc00b68f1ad9ee7dce24a8a129849ad4aa120416e5612a966c7a00b",
+        "sha256:1a52b1c46e97d7f0016bde1fd2a08b0d07e6092fc59182935a9db40df3ab2cab",
+        "sha256:8476d489d8a37f33c0df8f50236eadd7eb395659ee43f91a1eb662a4fcdcc6cf",
+        "sha256:9924e0c7a2999848bf77f9784b8e261c2cd7dd36b1ceada4bdea62017f3e41b6",
+        "sha256:f680f9c2597ee62d641f8692b2629402f702235a11494238638d2873c423faba",
+        "sha256:1e701682b5d027cd862259db14d2d78173c2d674fc544c745428280b24830d58",
+        "sha256:79eb3ad529bac7ba86f16fbb24e2ccbdaa238ef1d35dd42df4ff2fddec690258",
+        "sha256:8ba941fc73c4541606517070d39e9e0765ddec158a6b3124bfac90f39bbc13b5",
+        "sha256:6516e428df476b61bb2ede09cdc978049a4e3381033f4dd7b4e1dc6c49a1910d",
+        "sha256:8a09a06f93f7b467ae20fc4a17520f4f544eb4acb375479623b49651262aea5b",
+        "sha256:03b38bbfe013d8ca0d0d224020c2f778572c41c8d6b441e7c27405aa4638bd8d",
+        "sha256:7db27cd4e70acd6cbafb66b79b7f710f2035dea9425df4785a9b712f2a57759b",
+        "sha256:f8e768e3aa3cacb1ccf11ee08d499f9965c7bcfa9be18f6a5dfb88b8403dbf96"
+      ],
+      "registry_manifest_references": [],
+      "image_source_revision": null,
+      "image_source": "https://github.com/chainguard-images/images/tree/main/images/wolfi-base",
+      "scan_created_at": "2026-12-17T20:01:55.813016539Z",
+      "os": {
+        "Family": "wolfi",
+        "Name": "20230201"
+      },
+      "target_types": [
+        "wolfi",
+        "python-pkg"
+      ],
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 0,
+        "MEDIUM": 0,
+        "LOW": 0,
+        "UNKNOWN": 0
+      },
+      "sbom_components": 104,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:01:52.286819953Z"
+        }
+      },
+      "trivy_sha256": "c4abfc74e2c218104bda8e9a5df6b73a6f994e3df9b03c506fcc3bfe80829b70",
+      "sbom_sha256": "080e3ab7b9cd5ef9b1ff79bac46147ac2f1151f62e691c0c4456cfc7e73abcf9",
+      "archive_sha256": "a6e362629aa94d4e1de0fb26edf09fdf3415ff42f835151bf4dc462edcfa0e83",
+      "coverage_and_vulnerability_blockers": []
+    },
+    "postgres": {
+      "compose_reference": "teamai/postgres:verify",
+      "effective_reference": "teamai/postgres:verify",
+      "build_source_revision": "369c45af7de66c9d8a13eeaa87e993f525b3baef",
+      "config_id": "sha256:ddf3d8723db61c5de68f903bfd9b212e32bfb0872ac2965e4d2fff9e03ddc546",
+      "bytes": 308656273,
+      "diff_ids": [
+        "sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064",
+        "sha256:ff5236bb496adab994bc6facd8d63683acd815148d6371467ce79ae4f8db3615",
+        "sha256:313cac38511bcff0f059dfb294ab2fb1f9d2b23488e152ec139ba8d7b3b0f47f",
+        "sha256:ab7be7a4352e2451007a4166cde557bc0d13d163b6500994e9a547fa825c25cb",
+        "sha256:61f172de5db1cf34e693ca0672878bf9dc50cf67e94d49781e7dc99ecb54b0ed",
+        "sha256:2aea5d7bdce2a75279fb2daddda04bb5e0a9d1430c295ab094699210fa3bfe9d",
+        "sha256:95eb251c960aba10f1eab0394f27132c3eec09fa16a9cfba6d8bb38717f29b93",
+        "sha256:97fae2aa52a7327e2b37370f9acc0f40d77e2fa3fbfdb0b9a18d32d478ec77e9",
+        "sha256:ae60a77dc0addd098120f14b8a0e0db50f43bdf91e7d81c3dd1ff84f21da79e9",
+        "sha256:9076f23b922c036ac184ce22a6b49f72004c0410cb1e2eac2dc03eab675b3b66",
+        "sha256:3e2e03de0bebd438ec1661bc06804f9202a3fb78bb76d6614a51d528f2ee6f5c",
+        "sha256:5c35d4a2bfcfd999cd82976be2370743e879f0c4bc8320db46a115bd24307b8a",
+        "sha256:090ce43c4aff8243bb59275c78a1a4426077d0c7bfd97131b67baafc3280007b",
+        "sha256:5189ba43dd83c9cee5478af92c16875f210560c7ecf1fa6687b0c0f0cf804465"
+      ],
+      "registry_manifest_references": [],
+      "image_source_revision": "369c45af7de66c9d8a13eeaa87e993f525b3baef",
+      "image_source": null,
+      "scan_created_at": "2026-12-17T20:06:22.78881538Z",
+      "os": {
+        "Family": "alpine",
+        "Name": "3.24.4"
+      },
+      "target_types": [
+        "alpine",
+        "gobinary"
+      ],
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 5,
+        "MEDIUM": 0,
+        "LOW": 1,
+        "UNKNOWN": 0
+      },
+      "sbom_components": 51,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:05:27.325531198Z"
+        },
+        "JavaDB": {
+          "Version": 1,
+          "NextUpdate": "2026-12-20T00:59:36.466955707Z",
+          "UpdatedAt": "2026-12-17T00:59:36.466956448Z",
+          "DownloadedAt": "2026-12-17T20:05:59.054642627Z"
+        }
+      },
+      "trivy_sha256": "6f362716cbdf5efdb6f0dd806ba79e0bd3af3648b3c2c9b97b0f15f2151d503e",
+      "sbom_sha256": "b1bafc2d38cbbc903a3880ab38b4e05e6a1252ffb64af722a5f1f90613e4ddc4",
+      "archive_sha256": "cb30ab82b16000794ae1193ac296c9b8b7b29235f417199bb29479f93d0e987d",
+      "coverage_and_vulnerability_blockers": [
+        "0 Critical and 5 High findings"
+      ]
+    },
+    "prometheus": {
+      "compose_reference": "quay.io/prometheus/prometheus:v3.12.0",
+      "effective_reference": "quay.io/prometheus/prometheus@sha256:69f5241418838263316593f7274a304b095c40bcf22e57272865da91bd60a8ac",
+      "build_source_revision": null,
+      "config_id": "sha256:d2f7aaa363e1c220487d776f21a5d7a3416834826038c1d2b38f1adb9079ed93",
+      "bytes": 435511431,
+      "diff_ids": [
+        "sha256:ce003e882898fd52c48121c32517cfd5dc2ba95a8216989b5e6571cc147e1f2f",
+        "sha256:4683ed604cd5cf938272cc6c82e726a7f16d1cca485d08477642d248244938a1",
+        "sha256:c6a1687d09642b3d130c72dabbccd6d18af6f9861f09ae8c43657b0d999fd951",
+        "sha256:f1f7101e093f92e37a841ac6f5088521ff61b84b1dcce3048a2495e0193ad59f",
+        "sha256:ac0b2d5fbebf7ccd856b215280d4ac7852e8298ecced162ce5f17f2d239e8de7",
+        "sha256:a6427ac31939dba07e1bdda602e1a69c8f5cf1806f0da87a3d2eecab6a86fe39",
+        "sha256:936f37c8d53f3335e5652e80a20298ea3db2cfc762c0714e9619c108d5d42af8",
+        "sha256:04b18c3512d1580cfbc9fd9da4e0bc1dc15f00bd6209c9d4247d87bc052c73a0",
+        "sha256:a9cfa5880cc945cbd840f0cc173ce2969196f2c3c17afcae271588cd472d0664",
+        "sha256:9463932f9a379125a7acbd52f2296089169e6c0f6cbbabc346370fc0d457a32f"
+      ],
+      "registry_manifest_references": [
+        "quay.io/prometheus/prometheus@sha256:69f5241418838263316593f7274a304b095c40bcf22e57272865da91bd60a8ac"
+      ],
+      "image_source_revision": null,
+      "image_source": "https://github.com/prometheus/prometheus",
+      "scan_created_at": "2026-12-17T20:06:26.056723049Z",
+      "os": null,
+      "target_types": [
+        "gobinary",
+        "gobinary"
+      ],
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 88,
+        "MEDIUM": 51,
+        "LOW": 6,
+        "UNKNOWN": 2
+      },
+      "sbom_components": 433,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:05:27.325531198Z"
+        },
+        "JavaDB": {
+          "Version": 1,
+          "NextUpdate": "2026-12-20T00:59:36.466955707Z",
+          "UpdatedAt": "2026-12-17T00:59:36.466956448Z",
+          "DownloadedAt": "2026-12-17T20:05:59.054642627Z"
+        }
+      },
+      "trivy_sha256": "3be244e15e11f35fd182d6f57e40e53ebf70a47d73f3bf3ba52ca4acb11cadd8",
+      "sbom_sha256": "3096f2ecb1ebcbcb16a23ce55e4e7595ce31d5e6770929c678a4a7386a0aead6",
+      "archive_sha256": "8ce9a40c8780c2a7d19b8b41dca38488fdf053859003441e915df32bf2f9a7b9",
+      "coverage_and_vulnerability_blockers": [
+        "OS coverage could not be established",
+        "0 Critical and 88 High findings"
+      ]
+    },
+    "tempo": {
+      "compose_reference": "grafana/tempo:2.9.5",
+      "effective_reference": "grafana/tempo@sha256:785fd6c81d7f26ff0973208cd7093ac6030e13946c288612ff32f02416941d3a",
+      "build_source_revision": null,
+      "config_id": "sha256:64b6621d7ce76cea5f0d7e7992c2da8494e4e9503aeb66fc23cfc3ab23c7e645",
+      "bytes": 126806359,
+      "diff_ids": [
+        "sha256:7223ea1323e8c1159ec17f07d35acc27bdd1cc2bc3ed425b44ef21dac9915db0",
+        "sha256:8fa10c0194df9b7c054c90dbe482585f768a54428fc90a5b78a0066a123b1bba",
+        "sha256:35b5ba6e08cdd034b8d1920f9c7203e5d66f258e1915f164a01de0af14f34710",
+        "sha256:114dde0fefebbca13165d0da9c500a66190e497a82a53dcaabc3172d630be1e9",
+        "sha256:4d049f83d9cf21d1f5cc0e11deaf36df02790d0e60c1a3829538fb4b61685368",
+        "sha256:af5aa97ebe6ce1604747ec1e21af7136ded391bcabe4acef882e718a87c86bcc",
+        "sha256:6f1cdceb6a3146f0ccb986521156bef8a422cdbb0863396f7f751f575ba308f4",
+        "sha256:bd3cdfae1d3fdd83a2231d608969b38b82349777c2fff9a7c12d54f8ac5c9b38",
+        "sha256:4cde6b0bb6f50a5f255eef7b2a42162c661cf776b803225dcac9a659e396bb6b",
+        "sha256:ad51d0769d16ba578106a177987dfe3d2e02c1668c852b795b2f6b024068242a",
+        "sha256:6e7fbcf090d09b73a4aa85f9dce690d0ace73877c150b7c56955487b6e7a822a",
+        "sha256:5fd2536c39c0700be8b7b4344e375196da2f126842fd8ede66996a18860a3890",
+        "sha256:9db1a0ff490690541348d5eb9d5ae39b15051323021b529e94795f23c3a159f1",
+        "sha256:82b4e189c4490cb4b82b02c2389e64061876404c605ba1642c46b44cee4ba05c",
+        "sha256:a7211508de19243e255b85239c25bcad81bd8f375bffde712f105a24edc45d17",
+        "sha256:bb2d6867b565b9a63afaba38f7e1af7b14ea7e3f39c792eed4e89a5dd3dd3a93",
+        "sha256:aba70b779d58255dfa607c2cfa8e0b52d1972bfc77fb8fc1d9f9ab8f415b2d1f"
+      ],
+      "registry_manifest_references": [
+        "grafana/tempo@sha256:785fd6c81d7f26ff0973208cd7093ac6030e13946c288612ff32f02416941d3a"
+      ],
+      "image_source_revision": null,
+      "image_source": null,
+      "scan_created_at": "2026-12-17T20:06:28.05850593Z",
+      "os": {
+        "Family": "debian",
+        "Name": "12.15"
+      },
+      "target_types": [
+        "debian",
+        "gobinary"
+      ],
+      "counts": {
+        "CRITICAL": 0,
+        "HIGH": 35,
+        "MEDIUM": 25,
+        "LOW": 5,
+        "UNKNOWN": 4
+      },
+      "sbom_components": 394,
+      "scanner": {
+        "Version": "0.74.0",
+        "VulnerabilityDB": {
+          "Version": 2,
+          "NextUpdate": "2026-12-18T13:12:33.173774061Z",
+          "UpdatedAt": "2026-12-17T13:12:33.173774472Z",
+          "DownloadedAt": "2026-12-17T20:05:27.325531198Z"
+        },
+        "JavaDB": {
+          "Version": 1,
+          "NextUpdate": "2026-12-20T00:59:36.466955707Z",
+          "UpdatedAt": "2026-12-17T00:59:36.466956448Z",
+          "DownloadedAt": "2026-12-17T20:05:59.054642627Z"
+        }
+      },
+      "trivy_sha256": "90486884af820e2730d1bfe088e65b7ba4a48db32bb5699bcb5f34cac074cef3",
+      "sbom_sha256": "78ad3e522899b317bcfd99514117f8ba8a228388869cf071b338079ea80491b1",
+      "archive_sha256": "882b034790bb7593563f2eebc11f32c0a4a490653c66579bb8f88bd0f9596d90",
+      "coverage_and_vulnerability_blockers": [
+        "0 Critical and 35 High findings"
+      ]
+    }
+  }
+}
