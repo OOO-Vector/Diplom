@@ -1,0 +1,214 @@
+{
+  "baseline_release": "candidate-40-1",
+  "blockers": [
+    "An effective image has raw Critical/High findings or an unsupported OS."
+  ],
+  "candidate_compatibility": {
+    "status": "passed"
+  },
+  "candidate_release": "candidate-80-1",
+  "compatibility": {
+    "https_sha256": "sha256:fdba1cd01af20e9bf54674ed7df30c76a70513df1e77de7646434c9600558a00",
+    "images_sha256": "sha256:5bd71684bfb7f8bea22a895fd5cba966ac4f36b701d944f511094a626a33093a",
+    "liquibase_changesets": 26,
+    "liquibase_sha256": "sha256:18a2d94426881552b83962aa3fa2d7aa8887e68bf76673e2e624fbeb2cea1c2a",
+    "restore_sha256": "sha256:79fc39278ebaa5365921548e4ad3327f5676207ef97fe1ca8e122c1e3af4dba9",
+    "status": "passed"
+  },
+  "components": {
+    "backend": {
+      "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000032",
+      "diff_ids": [
+        "sha256:000000000000000000000000000000000000000000000000000000000000005a"
+      ],
+      "image": "ghcr.io/ooo-vector/diplom/candidates/backend@sha256:0000000000000000000000000000000000000000000000000000000000000028",
+      "provenance_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000066",
+      "sbom_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000064",
+      "scan_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000065",
+      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "frontend": {
+      "config_digest": "sha256:000000000000000000000000000000000000000000000000000000000000005b",
+      "diff_ids": [
+        "sha256:000000000000000000000000000000000000000000000000000000000000005b"
+      ],
+      "image": "ghcr.io/ooo-vector/diplom/candidates/frontend@sha256:0000000000000000000000000000000000000000000000000000000000000051",
+      "provenance_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000066",
+      "sbom_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000064",
+      "scan_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000065",
+      "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    },
+    "ml-inference": {
+      "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000035",
+      "diff_ids": [
+        "sha256:000000000000000000000000000000000000000000000000000000000000005d"
+      ],
+      "image": "ghcr.io/ooo-vector/diplom/candidates/ml-inference@sha256:000000000000000000000000000000000000000000000000000000000000002b",
+      "provenance_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000066",
+      "sbom_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000064",
+      "scan_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000065",
+      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "postgres": {
+      "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000034",
+      "diff_ids": [
+        "sha256:000000000000000000000000000000000000000000000000000000000000005c"
+      ],
+      "image": "ghcr.io/ooo-vector/diplom/candidates/postgres@sha256:000000000000000000000000000000000000000000000000000000000000002a",
+      "provenance_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000066",
+      "sbom_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000064",
+      "scan_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000065",
+      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "database": {
+    "liquibase_tree": "cccccccccccccccccccccccccccccccccccccccc",
+    "migration_required": false,
+    "previous_liquibase_tree": "cccccccccccccccccccccccccccccccccccccccc",
+    "volume_changes_allowed": false
+  },
+  "deployment_authorized": false,
+  "dry_run": true,
+  "example_only": true,
+  "kind": "deployment-plan",
+  "preserved": [
+    "backend",
+    "ml-inference",
+    "postgres"
+  ],
+  "previous": {
+    "backend": {
+      "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000032",
+      "diff_ids": [
+        "sha256:000000000000000000000000000000000000000000000000000000000000005a"
+      ],
+      "image": "ghcr.io/ooo-vector/diplom/candidates/backend@sha256:0000000000000000000000000000000000000000000000000000000000000028",
+      "provenance_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000066",
+      "sbom_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000064",
+      "scan_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000065",
+      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "frontend": {
+      "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000033",
+      "diff_ids": [
+        "sha256:000000000000000000000000000000000000000000000000000000000000005b"
+      ],
+      "image": "ghcr.io/ooo-vector/diplom/candidates/frontend@sha256:0000000000000000000000000000000000000000000000000000000000000029",
+      "provenance_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000066",
+      "sbom_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000064",
+      "scan_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000065",
+      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "ml-inference": {
+      "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000035",
+      "diff_ids": [
+        "sha256:000000000000000000000000000000000000000000000000000000000000005d"
+      ],
+      "image": "ghcr.io/ooo-vector/diplom/candidates/ml-inference@sha256:000000000000000000000000000000000000000000000000000000000000002b",
+      "provenance_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000066",
+      "sbom_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000064",
+      "scan_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000065",
+      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "postgres": {
+      "config_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000034",
+      "diff_ids": [
+        "sha256:000000000000000000000000000000000000000000000000000000000000005c"
+      ],
+      "image": "ghcr.io/ooo-vector/diplom/candidates/postgres@sha256:000000000000000000000000000000000000000000000000000000000000002a",
+      "provenance_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000066",
+      "sbom_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000064",
+      "scan_sha256": "sha256:0000000000000000000000000000000000000000000000000000000000000065",
+      "source_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  "public_deployment": "NO-GO",
+  "release_id": "release-90",
+  "repository": "OOO-Vector/Diplom",
+  "run_id": 90,
+  "schema": 1,
+  "security": {
+    "components": {
+      "backend": {
+        "counts": {
+          "CRITICAL": 0,
+          "HIGH": 0,
+          "LOW": 0,
+          "MEDIUM": 0,
+          "UNKNOWN": 0
+        },
+        "critical_high_ids": [],
+        "os_end_of_support": false,
+        "report_digest": "sha256:3cd0f4253f35e6f3488ed268de964cbb95a15105af217bb8edaf02e75720f9e1"
+      },
+      "frontend": {
+        "counts": {
+          "CRITICAL": 0,
+          "HIGH": 0,
+          "LOW": 0,
+          "MEDIUM": 0,
+          "UNKNOWN": 0
+        },
+        "critical_high_ids": [],
+        "os_end_of_support": false,
+        "report_digest": "sha256:c1480e0232e5e6947fd5bd61c2f5c3d5f1e7932e42eabada59dfa18695aa4b05"
+      },
+      "ml-inference": {
+        "counts": {
+          "CRITICAL": 0,
+          "HIGH": 1,
+          "LOW": 0,
+          "MEDIUM": 0,
+          "UNKNOWN": 0
+        },
+        "critical_high_ids": [
+          "CVE-fixture"
+        ],
+        "os_end_of_support": false,
+        "report_digest": "sha256:b0e7627ccb2ede24ada9b59c46d07c6b6593f7e050e57ec48d969598de3c0f1e"
+      },
+      "postgres": {
+        "counts": {
+          "CRITICAL": 0,
+          "HIGH": 0,
+          "LOW": 0,
+          "MEDIUM": 0,
+          "UNKNOWN": 0
+        },
+        "critical_high_ids": [],
+        "os_end_of_support": false,
+        "report_digest": "sha256:e3e22fe320407bc5ecb4aee7a79d250cc5c3f151dac356266f9a43c5803b852c"
+      }
+    },
+    "raw_findings_enforced": true,
+    "scanner": {
+      "Version": "0.74.0",
+      "VulnerabilityDB": {
+        "NextUpdate": "2026-01-02T00:00:00+00:00",
+        "UpdatedAt": "2026-01-01T00:00:00+00:00",
+        "Version": 2
+      }
+    }
+  },
+  "selected": [
+    "frontend"
+  ],
+  "services": [
+    "edge"
+  ],
+  "source_commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+  "tests": {
+    "backend": {
+      "status": "passed"
+    },
+    "compose": {
+      "status": "passed"
+    },
+    "frontend": {
+      "status": "passed"
+    },
+    "ml": {
+      "status": "passed"
+    }
+  }
+}

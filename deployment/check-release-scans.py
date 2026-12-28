@@ -49,17 +49,44 @@ def record(directory, component, archive, reference, revision):
     (directory / f'{component}.image.json').write_text(json.dumps(identity, indent=2) + '\n', encoding='utf-8')
 
 
-def assess(directory):
-    scanner = json.loads((directory / 'trivy-version.json').read_text(encoding='utf-8-sig'))
+def scan_result(component, raw, identity, scanner):
+    report = json.loads(raw)
     database = scanner['VulnerabilityDB']
     if not scanner.get('Version') or database.get('Version') != 2:
         raise ValueError('Scanner/database evidence is incomplete')
     updated, next_update = timestamp(database['UpdatedAt']), timestamp(database['NextUpdate'])
+    metadata = report.get('Metadata', {})
+    scanned = timestamp(report['CreatedAt'])
+    if (report.get('SchemaVersion') != 2 or report.get('ArtifactType') != 'container_image'
+            or metadata.get('ImageID') != identity['config_digest']
+            or not identity.get('diff_ids') or metadata.get('DiffIDs') != identity['diff_ids']
+            or not metadata.get('OS', {}).get('Family')
+            or scanned < timestamp(identity['recorded_at']) or not updated <= scanned <= next_update):
+        raise ValueError(f'Mismatched, stale or incomplete image scan: {component}')
+    targets = report.get('Results')
+    if not isinstance(targets, list) or not any(r.get('Class') == 'os-pkgs' for r in targets):
+        raise ValueError(f'Missing OS scan: {component}')
+    counts = dict.fromkeys(SEVERITIES, 0)
+    for target in targets:
+        if not target.get('Target') or not isinstance(target.get('Packages'), list) or not target['Packages']:
+            raise ValueError(f'Missing complete package inventory: {component}')
+        vulnerabilities = target.get('Vulnerabilities', [])
+        if not isinstance(vulnerabilities, list):
+            raise ValueError(f'Invalid vulnerability inventory: {component}')
+        for vulnerability in vulnerabilities:
+            if not vulnerability.get('VulnerabilityID') or vulnerability.get('Severity') not in SEVERITIES:
+                raise ValueError(f'Malformed vulnerability: {component}')
+            counts[vulnerability['Severity']] += 1
+    return {**identity, 'report_digest': sha256(raw), 'counts': counts,
+                          'os_end_of_support': metadata['OS'].get('EOSL', False)}
+
+
+def assess(directory):
+    scanner = json.loads((directory / 'trivy-version.json').read_text(encoding='utf-8-sig'))
     results = {}
     revisions = set()
     for component in COMPONENTS:
         raw = (directory / f'{component}.json').read_bytes()
-        report = json.loads(raw)
         identity = json.loads((directory / f'{component}.image.json').read_text(encoding='utf-8'))
         revision = identity['source_revision']
         if (identity.get('status') != 'candidate' or not re.fullmatch(r'[0-9a-f]{40}', revision)
@@ -69,36 +96,17 @@ def assess(directory):
                 or not DIGEST.fullmatch(identity['archive_digest'])):
             raise ValueError(f'Invalid candidate identity: {component}')
         revisions.add(revision)
-        metadata = report.get('Metadata', {})
-        scanned = timestamp(report['CreatedAt'])
-        if (report.get('SchemaVersion') != 2 or report.get('ArtifactType') != 'container_image'
-                or metadata.get('ImageID') != identity['config_digest']
-                or not identity.get('diff_ids') or metadata.get('DiffIDs') != identity['diff_ids']
-                or not metadata.get('OS', {}).get('Family')
-                or scanned < timestamp(identity['recorded_at']) or not updated <= scanned <= next_update):
-            raise ValueError(f'Mismatched, stale or incomplete image scan: {component}')
-        targets = report.get('Results')
-        if not isinstance(targets, list) or not any(r.get('Class') == 'os-pkgs' for r in targets):
-            raise ValueError(f'Missing OS scan: {component}')
-        counts = dict.fromkeys(SEVERITIES, 0)
-        for target in targets:
-            if not target.get('Target') or not isinstance(target.get('Packages'), list) or not target['Packages']:
-                raise ValueError(f'Missing complete package inventory: {component}')
-            vulnerabilities = target.get('Vulnerabilities', [])
-            if not isinstance(vulnerabilities, list):
-                raise ValueError(f'Invalid vulnerability inventory: {component}')
-            for vulnerability in vulnerabilities:
-                if not vulnerability.get('VulnerabilityID') or vulnerability.get('Severity') not in SEVERITIES:
-                    raise ValueError(f'Malformed vulnerability: {component}')
-                counts[vulnerability['Severity']] += 1
-        results[component] = {**identity, 'report_digest': sha256(raw), 'counts': counts,
-                              'os_end_of_support': metadata['OS'].get('EOSL', False)}
+        results[component] = scan_result(component, raw, identity, scanner)
     if len(revisions) != 1:
         raise ValueError('Candidate components have different source revisions')
-    blocked = any(r['counts']['CRITICAL'] or r['counts']['HIGH'] or r['os_end_of_support'] for r in results.values())
+    blocked = public_blocked(results)
     return {'status': 'candidate', 'publication_eligible': True, 'deployment_authorized': False,
             'public_deployment': 'NO-GO' if blocked else 'REQUIRES_APPROVAL',
             'source_revision': revisions.pop(), 'scanner': scanner, 'components': results}
+
+
+def public_blocked(results):
+    return any(r['counts']['CRITICAL'] or r['counts']['HIGH'] or r['os_end_of_support'] for r in results.values())
 
 
 def check(directory, purpose='public'):

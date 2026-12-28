@@ -5,6 +5,15 @@ on:
   push:
     branches: [feat/containerization-expertise, fix/production-hardening]
   workflow_call:
+    inputs:
+      images:
+        description: Four immutable GHCR references for the isolated fixture stack
+        type: string
+        default: ''
+      source_revision:
+        description: Exact application checkout used by the fixture tests
+        type: string
+        default: ''
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,14 +21,23 @@ jobs:
   compose:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    permissions:
+      contents: read
+      packages: read
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.source_revision || github.sha }}
+          persist-credentials: false
       - uses: actions/setup-java@v4
+        if: inputs.images == ''
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
+        if: inputs.images == ''
       - name: Build deployment images
+        if: inputs.images == ''
         run: |
           (cd backend && bash ./gradlew bootJar --console=plain)
           docker build -t teamai/backend:verify backend
@@ -31,6 +49,28 @@ jobs:
           docker build --target base -t team-ai-ml-base:exp15 ml
           docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" team-ai-ml-base:exp15 python prefetch_nli.py
           docker build --target runtime -t team-ai-ml:exp15 ml
+      - name: Pull the exact release images for isolated verification
+        if: inputs.images != ''
+        env:
+          IMAGES: ${{ inputs.images }}
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          trap 'docker logout ghcr.io' EXIT
+          for pair in backend/teamai/backend:verify frontend/teamai/edge:verify postgres/teamai/postgres:verify ml-inference/team-ai-ml:exp15; do
+            name=${pair%%/*}
+            ref=$(jq -er --arg name "$name" '.[$name]' <<< "$IMAGES")
+            prefix="ghcr.io/${GITHUB_REPOSITORY,,}/candidates/$name@"
+            [[ "$ref" == "$prefix"* && "${ref#"$prefix"}" =~ ^sha256:[0-9a-f]{64}$ ]]
+            docker pull --platform linux/amd64 "$ref"
+            docker tag "$ref" "${pair#*/}"
+          done
+          mkdir -p ml/local/nli-cache
+          docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_OFFLINE=0 \
+            -e TRANSFORMERS_OFFLINE=0 -e HF_HUB_DISABLE_XET=1 -v "$PWD/ml/local/nli-cache:/cache" \
+            team-ai-ml:exp15 python prefetch_nli.py
+          chmod -R a+rX ml/local/nli-cache
       - name: Start pinned NLI and ONNX offline from the freshly provisioned cache
         run: |
           docker run --rm --network none \
@@ -69,7 +109,7 @@ jobs:
             --tests '*AiSpendGuardIntegrationTests' \
             --console=plain | tee "$RUNNER_TEMP/deployment-evidence/postgres-alpine-tests.txt"
       - name: Scan built images
-        if: always()
+        if: always() && inputs.images == ''
         run: |
           mkdir -p "$RUNNER_TEMP/deployment-evidence"
           for image in teamai/backend:verify teamai/edge:verify teamai/postgres:verify team-ai-ml:exp15 teamai/postgres:debian-source; do

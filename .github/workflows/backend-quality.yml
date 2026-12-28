@@ -1,9 +1,10 @@
 name: Backend quality
 on:
+  workflow_call:
   pull_request:
     branches: [develop]
   push:
-    branches: [tests-01, FE, develop, main]
+    branches: [tests-01, FE, main]
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,0 +1,14 @@
+{
+  "enabled": false,
+  "project": "teamai",
+  "project_directory": "/opt/teamai/repo",
+  "compose_files": [
+    "/opt/teamai/repo/compose.yaml",
+    "/opt/teamai/repo/compose.production.yaml",
+    "/opt/teamai/repo/compose.observability.yaml"
+  ],
+  "profiles": ["ml", "observability"],
+  "env_files": ["/operator/verify/the/actual/production.env"],
+  "active_image_env": "/etc/teamai/cd/active-images.env",
+  "state_directory": "/var/lib/teamai-cd"
+}

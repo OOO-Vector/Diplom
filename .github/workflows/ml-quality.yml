@@ -1,12 +1,13 @@
 name: ML quality
 
 on:
+  workflow_call:
   pull_request:
     branches: [develop]
     paths: ['ml/**', 'docs/api/ml-inference.openapi.yaml', '.github/workflows/ml-quality.yml', 'compose.yaml']
   workflow_dispatch:
   push:
-    branches: [develop, main]
+    branches: [main]
     paths: ['ml/**', 'docs/api/ml-inference.openapi.yaml', '.github/workflows/ml-quality.yml', 'compose.yaml']
 
 permissions:

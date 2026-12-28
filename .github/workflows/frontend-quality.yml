@@ -1,9 +1,10 @@
 name: Frontend quality
 on:
+  workflow_call:
   pull_request:
     branches: [develop]
   push:
-    branches: [FE, develop]
+    branches: [FE]
   workflow_dispatch:
 
 permissions:
