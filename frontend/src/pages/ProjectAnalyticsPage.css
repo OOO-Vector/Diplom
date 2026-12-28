@@ -1,0 +1,172 @@
+.workspace:has(.project-analytics) {
+  padding: 0;
+}
+
+.project-analytics {
+  min-inline-size: 0;
+  inline-size: 100%;
+  padding: var(--space-3) var(--page-gutter) var(--space-5);
+  max-inline-size: 94rem;
+  margin-inline: auto;
+}
+
+.project-analytics h1 {
+  margin: 0;
+}
+
+.analytics-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.analytics-range__summary {
+  display: grid;
+}
+
+.analytics-heading p,
+.analytics-range__summary small {
+  color: var(--muted);
+}
+
+.analytics-range__actions,
+.analytics-calendar__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+.analytics-calendar {
+  inline-size: min(28rem, calc(100% - 1.5rem));
+  max-block-size: calc(100% - 1.5rem);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: clamp(0.75rem, 3vw, 1.5rem);
+  color: var(--text);
+  box-shadow: var(--shadow-dialog);
+}
+
+.analytics-calendar::backdrop {
+  background: #17203366;
+}
+
+.analytics-calendar h2 {
+  margin: 0;
+}
+.analytics-calendar p {
+  margin-block: 0.5rem;
+}
+.analytics-calendar__toolbar {
+  justify-content: space-between;
+}
+
+.analytics-calendar__grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.125rem;
+  text-align: center;
+  margin-block: var(--space-2);
+}
+
+.analytics-calendar__grid button {
+  min-block-size: 2rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 0.3rem;
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.analytics-calendar__grid button:hover {
+  border-color: var(--primary);
+}
+.analytics-calendar__grid [data-outside="true"] {
+  color: var(--muted);
+}
+.analytics-calendar__grid [data-in-range="true"] {
+  background: var(--active-surface);
+}
+.analytics-calendar__grid [aria-pressed="true"] {
+  background: var(--primary);
+  color: var(--surface);
+}
+
+.analytics-connection {
+  margin-block: var(--space-2) var(--space-4);
+  color: var(--muted);
+}
+.analytics-connection[data-status="live"] {
+  color: #166534;
+}
+.analytics-connection[data-status="unavailable"] {
+  color: #991b1b;
+}
+
+.analytics-totals dd {
+  color: var(--primary-hover);
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+
+.project-analytics__metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.75rem;
+}
+
+.project-analytics__metrics > div {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.project-analytics__metrics dd {
+  margin: 0.25rem 0 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-analytics__metrics small {
+  color: #475569;
+}
+
+.analytics-chart {
+  max-block-size: 26rem;
+  overflow: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.analytics-chart table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: start;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.analytics-chart :is(th, td) {
+  padding: 0.45rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+}
+
+.analytics-chart thead {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--surface-subtle);
+}
+
+.analytics-chart tbody tr:nth-child(even) {
+  background: var(--canvas);
+}

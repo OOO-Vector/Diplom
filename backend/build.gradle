@@ -1,0 +1,248 @@
+plugins {
+	id 'java'
+	id 'jacoco'
+	id 'org.springframework.boot' version '4.0.9'
+	id 'io.spring.dependency-management' version '1.1.7'
+}
+
+group = 'com.teamai'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(21)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+dependencies {
+	implementation 'org.springframework.boot:spring-boot-starter-actuator'
+	implementation 'org.springframework.boot:spring-boot-starter-opentelemetry'
+	runtimeOnly 'io.micrometer:micrometer-registry-prometheus'
+	implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+	implementation 'org.springframework.boot:spring-boot-starter-liquibase'
+	implementation 'org.springframework.boot:spring-boot-starter-security'
+	implementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+	implementation 'org.bouncycastle:bcprov-jdk18on:1.87'
+	implementation 'com.knuddels:jtokkit:1.1.0'
+	implementation 'org.apache.pdfbox:pdfbox:3.0.8'
+	testImplementation 'org.testcontainers:testcontainers-postgresql'
+	testImplementation 'com.atlassian.oai:swagger-request-validator-core:2.46.1'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	implementation 'org.postgresql:postgresql'
+	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-liquibase-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+	useJUnitPlatform()
+	// Runtime parity tests load the public contract directly from the repository.
+	inputs.file('../docs/api/openapi.yaml').withPathSensitivity(PathSensitivity.RELATIVE)
+	inputs.file('../ml/contracts/canonical-pairs.json').withPathSensitivity(PathSensitivity.RELATIVE)
+	maxParallelForks = 1
+	systemProperty 'junit.jupiter.execution.parallel.enabled', 'false'
+	finalizedBy 'jacocoTestReport'
+}
+
+jacoco { toolVersion = '0.8.14' }
+
+// Audit allowlist. Keep whole-suite membership unchanged and review execution
+// boundaries before adding a class or method to the isolated measurement.
+def unitCoverageData = layout.buildDirectory.file('jacoco/unitTest.exec')
+tasks.register('unitTest', Test) {
+	group = 'verification'
+	description = 'Runs the audited in-process unit tests without application, database or HTTP fixtures.'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform()
+	filter {
+		[
+			'AuthRateLimiterTests',
+			'infrastructure.security.BoundedPasswordEncoderTests',
+			'ProjectValidationTests',
+			'RefreshRateLimiterTests',
+			'SpecificationExtractorTests.extractionCapacityIsBoundedAndReleasedAfterCompletionOrFailure',
+			'SpecificationServicePolicyTests',
+			'analytics.AnalyticsContractTests',
+			'analytics.AnalyticsReadModelTests',
+			'analytics.AnalyticsSubscriptionPolicyTests',
+			'ai.GenerativePayloadTests',
+			'ai.AiSpendGuardTests',
+			'ai.ResponsesDecodingTests',
+			'ai.EmbeddingAndInferencePolicyTests',
+			'ai.StructuredGenerationPolicyTests',
+			'core.application.LoginServiceTests',
+			'core.application.MembershipServiceTests',
+			'core.application.ProjectServiceTests',
+			'core.application.ProjectAccessTests',
+			'core.application.RefreshSessionServiceTests',
+			'core.application.RefreshStorePolicyTests',
+			'core.application.UserServiceTests',
+			'memory.KnowledgeTokensTests',
+			'github.GitHubScopeTests',
+			'github.GitHubClientTests',
+			'github.GitHubEffectsTests',
+			'github.GitHubConnectionsPolicyTests',
+			'github.GitHubPublicationSnapshotTests',
+			'github.GitHubDeliveryPolicyTests',
+			'github.GitHubRequestPolicyTests',
+			'github.GitHubPublicationPolicyTests',
+			'memory.ConflictDecisionTests',
+			'memory.ContextEngineTests',
+			'memory.ChatAnswerHandlerTests',
+			'memory.AdrReviewPolicyTests',
+			'memory.KnowledgeLifecycleTests',
+			'memory.PrivateChatWorkflowTests',
+			'memory.ConflictEvidenceLedgerTests',
+			'memory.MemoryRequestPolicyTests',
+			'memory.DecisionVersionPolicyTests',
+			'memory.SystemKnowledgeIndexingTests',
+			'memory.AdrWorkflowRequestTests',
+			'memory.IndexKnowledgeTests',
+			'operations.AssistantRateLimitTests',
+			'operations.EvaluatorAdmissionTests',
+			'operations.OperationExecutionTests',
+			'operations.OperationsPolicyTests',
+			'operations.OperationStorePolicyTests',
+			'operations.OperationAdmissionStoreTests',
+			'planning.backlog.BacklogGraphTests',
+			'planning.backlog.BacklogWorkflowTests',
+			'planning.backlog.BacklogMutationTests',
+			'planning.backlog.BacklogRequestTests',
+			'planning.backlog.BacklogStorePolicyTests',
+			'planning.backlog.DecompositionHandlerTests',
+		].each { includeTestsMatching "com.teamai.orchestrator.${it}" }
+	}
+	jacoco.destinationFile = unitCoverageData.get().asFile
+}
+
+tasks.register('jacocoUnitTestReport', JacocoReport) {
+	group = 'verification'
+	description = 'Reports isolated unit-test coverage over all production classes.'
+	dependsOn tasks.named('unitTest')
+	executionData.from(unitCoverageData)
+	sourceSets(sourceSets.main)
+	reports {
+		xml.required = true
+		xml.outputLocation = layout.buildDirectory.file('reports/jacoco/unitTest/jacocoUnitTestReport.xml')
+		html.required = true
+		html.outputLocation = layout.buildDirectory.dir('reports/jacoco/unitTest/html')
+	}
+}
+
+tasks.named('jacocoTestReport') {
+	dependsOn test
+	reports { xml.required = true; html.required = true }
+}
+tasks.named('jacocoTestCoverageVerification') {
+	dependsOn test
+	// All Core production classes, including DTOs; no business-class exclusions.
+	classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching {
+		include 'com/teamai/orchestrator/core/**'
+	})
+	violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.70 } } }
+}
+
+tasks.register('jacocoBusinessCoverageVerification', JacocoCoverageVerification) {
+    dependsOn test
+    executionData.from(layout.buildDirectory.file('jacoco/test.exec'))
+    classDirectories.setFrom(sourceSets.main.output.classesDirs.asFileTree.matching {
+        ['core', 'operations', 'planning', 'github', 'memory', 'ai', 'analytics'].each {
+            include "com/teamai/orchestrator/${it}/**"
+        }
+    })
+    violationRules { rule { limit { counter = 'LINE'; value = 'COVEREDRATIO'; minimum = 0.80 } } }
+}
+
+tasks.register('releaseRuntimeInventory') {
+    group = 'verification'
+    description = 'Exports resolved runtime artifacts for a read-only vulnerability assessment.'
+    def inventory = layout.buildDirectory.file('reports/release/gradle.lockfile')
+    inputs.files configurations.runtimeClasspath
+    outputs.file inventory
+    doLast {
+        def lines = configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.collect {
+            "${it.moduleVersion.id.group}:${it.name}:${it.moduleVersion.id.version}=runtimeClasspath"
+        }.unique().sort()
+        def target = inventory.get().asFile
+        target.parentFile.mkdirs()
+        target.setText(lines.join('\n') + '\n', 'UTF-8')
+    }
+}
+
+tasks.register('openApiValidate', Exec) {
+	group = 'verification'
+	description = 'Validates the OpenAPI structure and references with pinned Redocly CLI (Node 22.12+ required).'
+	def report = layout.buildDirectory.file('reports/contracts/openapi.txt')
+	// Close/persist the report even on validation failure, then explicitly fail the build.
+	ignoreExitValue = true
+	doFirst {
+		report.get().asFile.parentFile.mkdirs()
+		standardOutput = new FileOutputStream(report.get().asFile)
+		errorOutput = standardOutput
+	}
+	def args = ['npx', '--yes', '@redocly/cli@2.82.0', 'lint', '../docs/api/openapi.yaml', '../docs/api/ml-inference.openapi.yaml', '--config', '../docs/api/redocly.yaml', '--format=stylish']
+	commandLine(System.getProperty('os.name').toLowerCase().contains('windows') ? ['cmd', '/c'] + args : args)
+	doLast {
+		standardOutput.close()
+		if (executionResult.get().exitValue != 0) {
+			throw new GradleException("OpenAPI validation failed; see ${report.get().asFile}")
+		}
+	}
+}
+tasks.named('check') { dependsOn 'securitySpike', 'schemaTest', 'openApiValidate', 'jacocoTestCoverageVerification', 'jacocoBusinessCoverageVerification' }
+
+// SET-01: isolated library/protocol experiment; never included in the application jar.
+sourceSets {
+	securitySpike
+}
+
+dependencies {
+	securitySpikeImplementation 'org.springframework.boot:spring-boot-starter-security-oauth2-resource-server'
+	securitySpikeImplementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	securitySpikeImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+	securitySpikeImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	securitySpikeImplementation 'org.bouncycastle:bcprov-jdk18on:1.87'
+	securitySpikeRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.register('securitySpike', Test) {
+	description = 'Runs SET-01 security experiments without application startup or database access.'
+	group = 'verification'
+	testClassesDirs = sourceSets.securitySpike.output.classesDirs
+	classpath = sourceSets.securitySpike.runtimeClasspath
+	useJUnitPlatform()
+}
+
+// Real migration tests in disposable PostgreSQL containers, without Spring app startup.
+sourceSets {
+	schemaTest {
+		resources.srcDir 'src/main/resources'
+	}
+}
+
+dependencies {
+	schemaTestImplementation 'org.springframework.boot:spring-boot-starter-test'
+	schemaTestImplementation 'org.liquibase:liquibase-core'
+	schemaTestImplementation 'org.postgresql:postgresql'
+	schemaTestImplementation 'org.testcontainers:testcontainers-postgresql'
+	schemaTestRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.register('schemaTest', Test) {
+	description = 'Verifies Liquibase clean install, upgrade, refresh constraints and grants on PostgreSQL 16/pgvector.'
+	group = 'verification'
+	testClassesDirs = sourceSets.schemaTest.output.classesDirs
+	classpath = sourceSets.schemaTest.runtimeClasspath
+	useJUnitPlatform()
+	maxParallelForks = 1
+}

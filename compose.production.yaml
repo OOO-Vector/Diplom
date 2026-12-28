@@ -1,0 +1,61 @@
+services:
+  postgres:
+    image: ${POSTGRES_RELEASE_IMAGE:?set reviewed PostgreSQL image}
+    container_name: !reset null
+    ports: !reset []
+  backend:
+    image: ${BACKEND_RELEASE_IMAGE:?set reviewed backend image}
+    command: !reset null
+    ports: !reset []
+    volumes: !override
+      - "${APP_KEY_DIRECTORY:?set JWT key directory}:/app/keys:ro"
+    environment:
+      APP_ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-https://${PUBLIC_HOST:?set public hostname}}
+      APP_SECURITY_TRUST_EDGE_CLIENT_IP: ${APP_SECURITY_TRUST_EDGE_CLIENT_IP:-true}
+      TEAMAI_AI_SPEND_REQUIRED: "true"
+      TEAMAI_AI_SPEND_DAILY_MICROUSD: ${TEAMAI_AI_SPEND_DAILY_MICROUSD:-0}
+      TEAMAI_AI_SPEND_EMBEDDING_MICROUSD_PER_MILLION: ${TEAMAI_AI_SPEND_EMBEDDING_MICROUSD_PER_MILLION:-0}
+      TEAMAI_AI_SPEND_INPUT_MICROUSD_PER_MILLION: ${TEAMAI_AI_SPEND_INPUT_MICROUSD_PER_MILLION:-0}
+      TEAMAI_AI_SPEND_OUTPUT_MICROUSD_PER_MILLION: ${TEAMAI_AI_SPEND_OUTPUT_MICROUSD_PER_MILLION:-0}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_CLIENT_ID: ${GITHUB_APP_CLIENT_ID:-}
+      GITHUB_APP_CLIENT_SECRET: ${GITHUB_APP_CLIENT_SECRET:-}
+      GITHUB_APP_PRIVATE_KEY_FILE: ${GITHUB_APP_PRIVATE_KEY_FILE:-}
+      GITHUB_APP_REDIRECT_URI: ${GITHUB_APP_REDIRECT_URI:-}
+      GITHUB_STATE_KEY: ${GITHUB_STATE_KEY:-}
+      GITHUB_WEBHOOK_SECRET: ${GITHUB_WEBHOOK_SECRET:-}
+      TEAMAI_EVALUATOR_ENABLED: ${TEAMAI_EVALUATOR_ENABLED:-false}
+      TEAMAI_EVALUATOR_ACTORS: ${TEAMAI_EVALUATOR_ACTORS:-}
+      TEAMAI_EVALUATOR_OPERATION_LIMIT: ${TEAMAI_EVALUATOR_OPERATION_LIMIT:-12}
+      SERVER_SHUTDOWN: graceful
+      SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 25s
+    stop_grace_period: 35s
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  ml-inference:
+    image: ${ML_RELEASE_IMAGE:?set reviewed inference image}
+    build: !reset null
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+  edge:
+    profiles: [ml]
+    image: ${FRONTEND_RELEASE_IMAGE:?set reviewed frontend image}
+    restart: unless-stopped
+    environment:
+      PUBLIC_HOST: ${PUBLIC_HOST:?set public hostname}
+    ports:
+      - "${EDGE_BIND_ADDRESS:-0.0.0.0}:${EDGE_HTTP_PORT:-80}:80"
+      - "${EDGE_BIND_ADDRESS:-0.0.0.0}:${EDGE_HTTPS_PORT:-443}:443"
+    volumes:
+      - edge_data:/data
+      - edge_config:/config
+      - type: bind
+        source: ${SEARCH_CONSOLE_DIRECTORY:-./deployment/search-console}
+        target: /search-console
+        read_only: true
+        bind:
+          create_host_path: false
+    security_opt: [no-new-privileges:true]
+volumes:
+  edge_data:
+  edge_config:

@@ -1,0 +1,295 @@
+name: Final release qualification
+on:
+  pull_request:
+    branches: [develop]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  component:
+    if: github.head_ref == 'verify/final-release-qualification' || github.ref_name == 'verify/final-release-qualification'
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [tempo, grafana, prometheus]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    defaults:
+      run:
+        shell: bash
+    env:
+      SERVICE: ${{ matrix.service }}
+      BUILDX_METADATA_PROVENANCE: max
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Initialize evidence directory
+        run: |
+          printf 'EVIDENCE=%s\n' "$RUNNER_TEMP/component-evidence" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/component-evidence"
+      - name: Validate Tempo dependency closure or the upstream Prometheus security regression
+        if: matrix.service != 'grafana'
+        run: |
+          docker buildx build --platform linux/amd64 --target "$SERVICE-preflight" \
+            --output "type=local,dest=$EVIDENCE/preflight" --progress plain \
+            -f deployment/final-release/observability-upstream.Dockerfile deployment/final-release \
+            2>&1 | tee "$EVIDENCE/preflight.log"
+          if [[ "$SERVICE" == tempo ]]; then (cd "$EVIDENCE/preflight" && sha256sum -c mod.sha256); fi
+      - name: Build exact component candidate
+        id: build
+        run: |
+          git rev-parse HEAD > "$EVIDENCE/source-revision.txt"
+          file=deployment/final-release/observability-upstream.Dockerfile
+          target=(--target "$SERVICE")
+          if [[ "$SERVICE" == grafana ]]; then
+            file=deployment/final-release/observability-grafana.Dockerfile
+            docker pull --platform linux/amd64 grafana/grafana:13.4.0@sha256:39ea0b320e028714b493a24fe8b3fc6223bbced72c3af22016fa485e74c0d2f5
+          fi
+          image="teamai/observability-$SERVICE:verify"
+          docker buildx build --platform linux/amd64 --load "${target[@]}" -t "$image" \
+            --metadata-file "$EVIDENCE/build.json" --progress plain -f "$file" deployment/final-release \
+            2>&1 | tee "$EVIDENCE/build.log"
+          PYTHONPATH=deployment/final-release python - "$EVIDENCE" "$SERVICE" "$image" <<'PY'
+          from pathlib import Path
+          import sys
+          from stack import inspect, write_json
+          write_json(Path(sys.argv[1]) / 'images.json', {sys.argv[2]: inspect(sys.argv[3])})
+          PY
+      - name: Verify executable versions and plugin integrity
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: python deployment/final-release/qualify-observability-component.py audit "$SERVICE" "$EVIDENCE"
+      - name: Verify isolated startup and recovery
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && matrix.service != 'prometheus' }}
+        run: python deployment/final-release/qualify-observability-component.py runtime "$SERVICE" "$EVIDENCE"
+      - name: Generate fresh raw Trivy and SBOM and apply the existing security gate
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: |
+          bash deployment/final-release/scan.sh "$EVIDENCE"
+          python deployment/final-release/qualify-observability-component.py security "$SERVICE" "$EVIDENCE" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Verify evidence checksums
+        if: always()
+        run: |
+          cd "$EVIDENCE"
+          find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: observability-${{ matrix.service }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/component-evidence/
+          if-no-files-found: error
+          retention-days: 45
+  qualify:
+    needs: component
+    if: github.head_ref == 'verify/final-release-qualification' || github.ref_name == 'verify/final-release-qualification'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILDX_METADATA_PROVENANCE: max
+      ML_WOLFI_RELEASE_IMAGE: teamai-ml-wolfi:runtime
+      TEAMAI_TRACE_SAMPLE_RATE: '1.0'
+      TEAMAI_BROWSER_SMOKE: 'true'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Record source identity
+        run: |
+          EVIDENCE="$RUNNER_TEMP/final-release-evidence"
+          printf 'EVIDENCE=%s\nTEAMAI_QUALIFICATION_OVERRIDE=%s\n' \
+            "$EVIDENCE" "$RUNNER_TEMP/final-image-pins.json" >> "$GITHUB_ENV"
+          mkdir -p "$EVIDENCE"
+          git rev-parse HEAD > "$EVIDENCE/source-revision.txt"
+          git rev-parse 'HEAD^{tree}' > "$EVIDENCE/source-tree.txt"
+          printf '%s\n' 'deployment_authorized=false' > "$EVIDENCE/authorization.txt"
+          printf 'git checkout %s\n' "$(git rev-parse HEAD)" > "$EVIDENCE/reproduction.txt"
+          cat >> "$EVIDENCE/reproduction.txt" <<'EOF'
+          Follow the steps in .github/workflows/final-release-qualification.yml on a clean linux/amd64 Docker runner.
+          Compare the retained image IDs, raw scans and SBOMs:
+          (cd /absolute/path/to/evidence && sha256sum -c SHA256SUMS)
+          python deployment/final-release/report.py /absolute/path/to/evidence
+          EOF
+      - name: Build PostgreSQL 16 and pgvector
+        id: postgres
+        run: |
+          docker buildx build --platform linux/amd64 --load -t teamai/postgres:verify \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --metadata-file "$EVIDENCE/postgres-build.json" -f database/Dockerfile.alpine-candidate database \
+            --progress plain 2>&1 | tee "$EVIDENCE/postgres-build.log"
+      - name: Verify the backend against the PostgreSQL candidate
+        if: steps.postgres.outcome == 'success'
+        id: backend_tests
+        working-directory: backend
+        env:
+          TEAMAI_TEST_POSTGRES_IMAGE: teamai/postgres:verify
+        run: |
+          bash ./gradlew check bootJar jacocoUnitTestReport --console=plain 2>&1 | tee "$EVIDENCE/backend-tests.log"
+          python tools/coverage_summary.py build/reports/jacoco/test/jacocoTestReport.xml | tee "$EVIDENCE/backend-coverage.txt"
+          python tools/business_logic_coverage.py build/reports/jacoco/unitTest/jacocoUnitTestReport.xml \
+            | tee "$EVIDENCE/backend-unit-coverage.txt"
+      - name: Build backend release image
+        if: steps.backend_tests.outcome == 'success'
+        id: backend
+        run: |
+          docker buildx build --platform linux/amd64 --load -t teamai/backend:verify \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --metadata-file "$EVIDENCE/backend-build.json" --progress plain backend \
+            2>&1 | tee "$EVIDENCE/backend-build.log"
+      - name: Build frontend with production Caddy
+        if: ${{ !cancelled() }}
+        id: edge
+        run: |
+          git archive HEAD frontend | tar -xf - -C "$RUNNER_TEMP"
+          cp deployment/Caddyfile "$RUNNER_TEMP/frontend/"
+          docker buildx build --platform linux/amd64 --load -t teamai/edge:verify \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+            --metadata-file "$EVIDENCE/edge-build.json" --progress plain \
+            -f deployment/frontend.Dockerfile "$RUNNER_TEMP/frontend" 2>&1 | tee "$EVIDENCE/edge-build.log"
+      - name: Qualify Wolfi offline and retain its exact image on this runner
+        if: ${{ !cancelled() }}
+        id: wolfi
+        run: bash ml/verification/wolfi/qualify.sh "$EVIDENCE/wolfi"
+      - name: Run existing frontend checks and prepare Chromium
+        if: ${{ !cancelled() }}
+        id: frontend_tests
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run lint
+          npm run test:coverage 2>&1 | tee "$EVIDENCE/frontend-coverage.txt"
+          npx playwright install --with-deps chromium
+      - name: Build local observability candidates
+        if: ${{ !cancelled() }}
+        id: observability_builds
+        run: |
+          result=0
+          for service in loki alloy tempo prometheus alertmanager grafana; do
+            if [[ "$service" == loki ]]; then
+              file=deployment/final-release/observability.Dockerfile
+            elif [[ "$service" == grafana ]]; then
+              file=deployment/final-release/observability-grafana.Dockerfile
+            else
+              file=deployment/final-release/observability-upstream.Dockerfile
+            fi
+            builder="qualify-$GITHUB_RUN_ID-$service"
+            docker buildx create --name "$builder" --driver docker-container
+            target=(--target "$service")
+            if ! docker buildx build --builder "$builder" --platform linux/amd64 --load "${target[@]}" \
+                 -t "teamai/observability-$service:verify" \
+                 --metadata-file "$EVIDENCE/observability-$service-build.json" --progress plain \
+                 -f "$file" deployment/final-release \
+                 2>&1 | tee "$EVIDENCE/observability-$service-build.log"; then
+              result=1
+            fi
+            docker buildx rm "$builder"
+          done
+          exit "$result"
+      - name: Resolve exact Compose candidate images
+        if: ${{ !cancelled() }}
+        id: inventory
+        env:
+          POSTGRES_RELEASE_IMAGE: teamai/postgres:verify
+          BACKEND_RELEASE_IMAGE: teamai/backend:verify
+          FRONTEND_RELEASE_IMAGE: teamai/edge:verify
+          ML_RELEASE_IMAGE: teamai-ml-wolfi:runtime
+          PUBLIC_HOST: localhost
+          APP_KEY_DIRECTORY: ${{ runner.temp }}
+          TEAMAI_TELEMETRY_DIR: ${{ runner.temp }}
+          TEAMAI_METRICS_TOKEN_FILE: ${{ runner.temp }}/unused-metrics-token
+          TEAMAI_METRICS_TOKEN: qualification
+          GRAFANA_ADMIN_PASSWORD: qualification
+        run: |
+          docker compose --env-file /dev/null --profile ml --profile observability \
+            -f compose.yaml -f compose.production.yaml -f compose.wolfi.yaml -f compose.observability.yaml \
+            -f deployment/final-release/observability-candidates.json \
+            config --format json | python deployment/final-release/stack.py resolve "$EVIDENCE" "$TEAMAI_QUALIFICATION_OVERRIDE"
+          cp "$TEAMAI_QUALIFICATION_OVERRIDE" "$EVIDENCE/external-image-pins.json"
+      - name: Audit observability Go binaries and OS inventory
+        if: ${{ !cancelled() && steps.inventory.outcome == 'success' }}
+        id: observability_inventory
+        run: python deployment/final-release/observability_inventory.py "$EVIDENCE"
+      - name: Verify the exact Loki binary and upstream revision
+        if: ${{ !cancelled() && steps.inventory.outcome == 'success' }}
+        id: loki_binary
+        run: |
+          loki_id=$(jq -er '.loki.config_id' "$EVIDENCE/images.json")
+          container=$(docker create "$loki_id")
+          binary=$(mktemp)
+          trap 'docker rm "$container" >/dev/null; rm -f "$binary"' EXIT
+          docker cp "$container:/usr/bin/loki" "$binary"
+          printf '%s  usr/bin/loki\n' "$(sha256sum "$binary" | cut -d' ' -f1)" > "$EVIDENCE/loki-binary.sha256"
+          go version -m "$binary" | tee "$EVIDENCE/loki-go-buildinfo.txt"
+          awk 'NR == 1 && $NF == "go1.26.12" { toolchain = 1 }
+               $1 == "dep" && $2 == "google.golang.org/grpc" && $3 == "v1.85.0" { grpc = 1 }
+               $1 == "dep" && $2 == "golang.org/x/net" && $3 == "v0.64.0" { net = 1 }
+               $1 == "build" && $2 == "vcs.revision=56f8c86a518e652c21f4d13db10e193b729115d8" { source = 1 }
+               END { exit !(toolchain && grpc && net && source) }' "$EVIDENCE/loki-go-buildinfo.txt"
+      - name: Verify isolated HTTPS, Wolfi, observability and recovery
+        if: ${{ !cancelled() && steps.inventory.outcome == 'success' && steps.wolfi.outcome == 'success' && steps.frontend_tests.outcome == 'success' }}
+        id: stack
+        env:
+          TEAMAI_EVALUATOR_ENABLED: 'true'
+          TEAMAI_EVALUATOR_ACTORS: fc9891be-b2d0-41d7-a86e-4167076c3336
+          TEAMAI_OPERATIONS_MAX_ATTEMPTS: '1'
+        run: bash deployment/verify.sh "$EVIDENCE/stack" observability 2>&1 | tee "$EVIDENCE/stack.log"
+      - name: Scan and generate SBOMs for resolved images
+        if: ${{ !cancelled() }}
+        id: scans
+        run: bash deployment/final-release/scan.sh "$EVIDENCE"
+      - name: Record results and blockers
+        if: always()
+        env:
+          POSTGRES_OUTCOME: ${{ steps.postgres.outcome }}
+          BACKEND_BUILD_OUTCOME: ${{ steps.backend.outcome }}
+          EDGE_OUTCOME: ${{ steps.edge.outcome }}
+          BACKEND_TESTS_OUTCOME: ${{ steps.backend_tests.outcome }}
+          FRONTEND_TESTS_OUTCOME: ${{ steps.frontend_tests.outcome }}
+          WOLFI_OUTCOME: ${{ steps.wolfi.outcome }}
+          STACK_OUTCOME: ${{ steps.stack.outcome }}
+          SCANS_OUTCOME: ${{ steps.scans.outcome }}
+          LOKI_BINARY_OUTCOME: ${{ steps.loki_binary.outcome }}
+          OBSERVABILITY_BUILD_OUTCOME: ${{ steps.observability_builds.outcome }}
+          OBSERVABILITY_INVENTORY_OUTCOME: ${{ steps.observability_inventory.outcome }}
+        run: |
+          builds=failure
+          if [[ "$POSTGRES_OUTCOME/$BACKEND_BUILD_OUTCOME/$EDGE_OUTCOME/$WOLFI_OUTCOME/$OBSERVABILITY_BUILD_OUTCOME" == success/success/success/success/success ]]; then builds=success; fi
+          printf '%s\n' "$builds" > "$EVIDENCE/builds.status"
+          printf '%s\n' "$BACKEND_TESTS_OUTCOME" > "$EVIDENCE/backend-tests.status"
+          printf '%s\n' "$FRONTEND_TESTS_OUTCOME" > "$EVIDENCE/frontend-tests.status"
+          printf '%s\n' "$WOLFI_OUTCOME" > "$EVIDENCE/wolfi-qualification.status"
+          printf '%s\n' "$STACK_OUTCOME" > "$EVIDENCE/stack-verification.status"
+          printf '%s\n' "$SCANS_OUTCOME" > "$EVIDENCE/scans.status"
+          printf '%s\n' "$LOKI_BINARY_OUTCOME" > "$EVIDENCE/loki-binary.status"
+          printf '%s\n' "$OBSERVABILITY_INVENTORY_OUTCOME" > "$EVIDENCE/observability-inventory.status"
+          result=0
+          python deployment/final-release/report.py "$EVIDENCE" \
+            | tee "$EVIDENCE/FINAL_RELEASE_QUALIFICATION.md" | tee -a "$GITHUB_STEP_SUMMARY" || result=$?
+          python deployment/final-release/compare.py "$EVIDENCE" \
+            | tee "$EVIDENCE/CORE_LOKI_BEFORE_AFTER.md" | tee -a "$GITHUB_STEP_SUMMARY" || result=1
+          (cd "$EVIDENCE" && find . -type f ! -path './SHA256SUMS' -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
+          (cd "$EVIDENCE" && sha256sum -c SHA256SUMS)
+          exit "$result"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: final-release-qualification-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/final-release-evidence/
+            backend/build/test-results/
+            backend/build/reports/jacoco/
+            frontend/test-results/
+            frontend/playwright-report/
+          if-no-files-found: error
+          retention-days: 45

@@ -1,0 +1,22 @@
+{
+  "services": {
+    "loki": {
+      "image": "teamai/observability-loki:verify"
+    },
+    "prometheus": {
+      "image": "teamai/observability-prometheus:verify"
+    },
+    "alertmanager": {
+      "image": "teamai/observability-alertmanager:verify"
+    },
+    "grafana": {
+      "image": "teamai/observability-grafana:verify"
+    },
+    "tempo": {
+      "image": "teamai/observability-tempo:verify"
+    },
+    "alloy": {
+      "image": "teamai/observability-alloy:verify"
+    }
+  }
+}

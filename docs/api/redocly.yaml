@@ -1,0 +1,7 @@
+extends:
+  - spec
+rules:
+  no-invalid-media-type-examples: error
+  no-invalid-schema-examples: error
+  operation-operationId: error
+  operation-operationId-unique: error

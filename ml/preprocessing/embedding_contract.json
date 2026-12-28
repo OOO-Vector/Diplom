@@ -1,0 +1,16 @@
+{
+  "featureSchemaVersion": "pair-6145-v1",
+  "embeddingModel": "text-embedding-3-small",
+  "embeddingDimensions": 1536,
+  "featureDimension": 6145,
+  "featureOrder": ["A", "B", "abs(A-B)", "A*B", "cosine(A,B)"],
+  "inputFormatStatus": "proposed shared canonical serialization; verify Java parity before final training",
+  "inputTemplate": "Project context: {project_context}\nDecision: {decision}",
+  "normalization": "UTF-8; normalize CRLF to LF and trim outer whitespace; no labels or metadata in input",
+  "pairOrder": "existing decision A, proposed decision B",
+  "reject": ["nonfinite vectors", "zero-norm vectors", "wrong dimensions"],
+  "fitPreprocessingOn": "train only",
+  "thresholdSelectionOn": "validation only",
+  "testAndChallenge": "never fit or tune; challenge is an additional synthetic stress test",
+  "reversal": "measure prediction agreement on validation; concatenation is not mathematically invariant"
+}

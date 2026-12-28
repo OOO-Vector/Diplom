@@ -1,0 +1,1 @@
+Copy the contents of docs/ into the repository root, preserving paths. Add a link to evidence/LIVE_ACCEPTANCE_2026-12-04.md in docs/expertise/assistant/EXPERT_README.md and PERFORMANCE_REPORT.md. Preserve historical evidence and distinguish server duration from browser latency. Review screenshots for identifiers before public commit.

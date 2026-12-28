@@ -1,0 +1,20 @@
+[
+  {
+    "contextA": " Production\r\nданные \r",
+    "contextB": "操作環境\rZone 2 ",
+    "decisionA": " Persist data\r\ntransactionally. ",
+    "decisionB": "\u001f Store 状態\rwithout partial writes. ",
+    "context": "Production\nданные\n\n操作環境\nZone 2",
+    "expectedA": "Project context: Production\nданные\n\n操作環境\nZone 2\nDecision: Persist data\ntransactionally.",
+    "expectedB": "Project context: Production\nданные\n\n操作環境\nZone 2\nDecision: Store 状態\nwithout partial writes."
+  },
+  {
+    "contextA": " Shared context\r\n",
+    "contextB": "Shared context",
+    "decisionA": "Approved constraint",
+    "decisionB": "Proposed constraint",
+    "context": "Shared context",
+    "expectedA": "Project context: Shared context\nDecision: Approved constraint",
+    "expectedB": "Project context: Shared context\nDecision: Proposed constraint"
+  }
+]

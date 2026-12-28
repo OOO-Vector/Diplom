@@ -1,0 +1,282 @@
+{
+  "scope": "Content-hash-verified amd64 vendor manifests and layers; ELF build metadata before local rebuild or rebase",
+  "images": {
+    "alertmanager": {
+      "image": "prom/alertmanager@sha256:9c6c44a21180ab1aad3e3dd94a868ff0ac1870304414593d14bca5066eecf77d",
+      "config_id": "sha256:c14aca9b65c86309c47748a2f3645ec1379a50c91878963c90f62125376cb256",
+      "entrypoint": [
+        "/bin/alertmanager"
+      ],
+      "binaries": {
+        "bin/amtool": {
+          "sha256": "26ab91c830fe18775de8c7a7288d5da8b128041b37dcf16e5bec0f901b9d9249",
+          "go": "go1.27.4",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/crypto\tv0.58.0\th1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54=",
+            "dep\tgolang.org/x/net\tv0.61.0\th1:RR+6j/BTBCrggOLugxa+66R8FvoN6MHlzDlZIbN9YFw=",
+            "dep\tgoogle.golang.org/grpc\tv1.84.0\th1:soMyaPJ8pAak5PIQ0DGBUir0XRo2fRoMqhNWMLlLxO0=",
+            "build\tvcs.revision=cc2a702d3833dcdb115465827b2820cdef8a0a38"
+          ]
+        },
+        "bin/alertmanager": {
+          "sha256": "53d39b35150ca0e0bdb4363f7a2b2f4fd7bd15bcf1721000c4789b7b7eeb2eff",
+          "go": "go1.27.4",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/crypto\tv0.58.0\th1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54=",
+            "dep\tgolang.org/x/net\tv0.61.0\th1:RR+6j/BTBCrggOLugxa+66R8FvoN6MHlzDlZIbN9YFw=",
+            "dep\tgoogle.golang.org/grpc\tv1.84.0\th1:soMyaPJ8pAak5PIQ0DGBUir0XRo2fRoMqhNWMLlLxO0=",
+            "build\tvcs.revision=cc2a702d3833dcdb115465827b2820cdef8a0a38"
+          ]
+        }
+      }
+    },
+    "alloy": {
+      "image": "grafana/alloy@sha256:482fa9d30ae826d1ad5379d9ce4977776f3189b3b1f8375586baa0aa540255c4",
+      "config_id": "sha256:5c3d51b50cbb9dee7c60d1a01ca18b70f16caa505e3c215353c44627a1c377bc",
+      "entrypoint": [
+        "/bin/alloy"
+      ],
+      "binaries": {
+        "usr/bin/alloy": {
+          "sha256": "4b6c99d2c688c8a693731217f40d58fa9dcf12eac506df6125a5b2304a2968ab",
+          "go": "go1.27.5",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.5\th1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=",
+            "dep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+            "dep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=79c9f9a8a312938a5652662fea82b92b7e69f752"
+          ]
+        }
+      }
+    },
+    "grafana": {
+      "image": "grafana/grafana@sha256:39ea0b320e028714b493a24fe8b3fc6223bbced72c3af22016fa485e74c0d2f5",
+      "config_id": "sha256:3b3c2137b369800528bd8085ff938dc16c7f7e1966c005bdc67e6cfa09a1ba2f",
+      "entrypoint": [
+        "/run.sh"
+      ],
+      "binaries": {
+        "usr/share/grafana/bin/grafana": {
+          "sha256": "9416d16f2e4f050f13d2f1ce73e24374c4538e9f4f375e4ad2411e346187bd99",
+          "go": "go1.27.4",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.5\th1:rJj5VjH4xQxbnLphg6eqUcDxRFCw1jpMdDY9qXlrwSs=",
+            "dep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+            "dep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw="
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/cloudwatch/gpx_grafana_cloudwatch_datasource_linux_amd64": {
+          "sha256": "0105f5ca630594cc63d4fba69316c5d7e3fa4ba9cba4ed32108a30a19bc636b4",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.86.0-dev.0.20261027044109-d619b5d02089\th1:8300TIaXaOq+IoVmVzsZKUP3z4PpTsxu0ArPkPV/4Ts=",
+            "build\tvcs.revision=f2ab08b22bedc0de998c7273f3f211d762f31ae2"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/elasticsearch/gpx_grafana_elasticsearch_datasource_linux_amd64": {
+          "sha256": "9a364721b479b1a97d657edfb9297b8a52cf412564fd91918b70aa491094a3a0",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=09931a19ab4f3e12a414fd051e143a41fcb65a28"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/grafana-azure-monitor-datasource/gpx_grafana-azure-monitor-datasource_linux_amd64": {
+          "sha256": "d1fc92f3691a1c2d404343ac9dd8379b58a621b436b200c469902871d86e315f",
+          "go": "go1.27.4",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=73d17c843a5cba9ca08aefc4b6c31f2d56054aa2"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/grafana-postgresql-datasource/gpx_grafana_postgresql_datasource_linux_amd64": {
+          "sha256": "51c9061db855ab91a55f84651672756a7d616c24cb9d230956f04458fcf1e08a",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=78a9a9e40448ce55842b9040717b320cacc006ec"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/grafana-pyroscope-datasource/gpx_grafana-pyroscope-datasource_linux_amd64": {
+          "sha256": "ff00ccb8fbbfd10f4af363268fe694213ac27ced3410b3871de00a0dd98dbead",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=bf64afd09e06b8f81b7b39cb602aa4015d2c402e"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/influxdb/gpx_grafana_influxdb_datasource_linux_amd64": {
+          "sha256": "e194d3383c0c4ee7492f1c20fd4c5391ffb000e701f3d88d08d75f51eeb13de6",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.4\th1:dD0v/bvxtjCBqQu6sx1TNWkalEY5lNTIe+HY9w8TeNI=",
+            "dep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=012693c206e196e76c3af5b62d601f6e3b88fdfe"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/jaeger/gpx_grafana-jaeger-datasource_linux_amd64": {
+          "sha256": "e7c83b329c9c9803dd41ca782bd43f6ca9d61df69511a1a7dfd825936526d1a5",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=d4341ae98525d97919b2005f014d2123eee1cf47"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/loki/gpx_grafana-loki-datasource_linux_amd64": {
+          "sha256": "45c804cb8bcd2ed2573a67d3dac18c724cb16fb8c94b20233beed099df37c5ca",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.4\th1:dD0v/bvxtjCBqQu6sx1TNWkalEY5lNTIe+HY9w8TeNI=",
+            "dep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+            "dep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=1f717058817bc8f1e959135d08980ed31540fc77"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/mssql/gpx_grafana-mssql-datasource_linux_amd64": {
+          "sha256": "e52be89fbdc3f6976ec968a32d7c9e80558343a5b2325be82f5dd565df0912cc",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/crypto\tv0.59.0\th1:xS2jhqYbzNrpvkWP2YTDf4TJwBy3ykR03i8vFDxEc7c=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=76021d71db9d8f2b613ae80eb84f72888504fa41"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/mysql/gpx_grafana-mysql-datasource_linux_amd64": {
+          "sha256": "d649589198c8d61875ac4b770a2edd5673fe237fbce0a3aa0cf70cdee18aa4a3",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=86e8be28201b930fd14e188e62da452d2ae1098e"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/opentsdb/gpx_grafana-opentsdb-datasource_linux_amd64": {
+          "sha256": "8c89bfa26a1caf543998d9249a84a7a97c97364bc17e4d8fd8819b39d095e6d7",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=58cb1ba06a7c0426bedd10bc12a2c5c4a31fd276"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/prometheus/gpx_grafana-prometheus-datasource_linux_amd64": {
+          "sha256": "a105dbde92e14793077cc9083499809a4243c5decf82f3877e3b1004f39a1c6d",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/net\tv0.63.0\th1:HCoTmNh9EpD1PpK8gBNFY4gcTY4N+KQEO8ylfIKqFJ0=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=6448787d9fd564f5b8c7b257185d68b5a16bb846"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/stackdriver/gpx_grafana_cloudmonitoring_datasource_linux_amd64": {
+          "sha256": "38b52bc03f7c908f90ec40c63880ddb8a0b60f0e092620d463b2df48fc1af583",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/crypto\tv0.58.0\th1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=6037051951b129e8e71bb848d7afbec1e89b1e41"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/tempo/gpx_grafana-tempo-datasource_linux_amd64": {
+          "sha256": "43b4a05bb4f8f320ea3aacfd196b756e3ef1b0a03ed9cafcb44da62e4b45d2df",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=e6c84c7cedd6428655ff365598e7f118255aa443"
+          ]
+        },
+        "usr/share/grafana/data/plugins-bundled/zipkin/gpx_grafana-zipkin-datasource_linux_amd64": {
+          "sha256": "96dde40975ea7d3ad4562b1ad9a4f470b8c1531a726683e791828b347e96e9fa",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.3\th1:zWNoFqq/lSuYQRim3dUXlXeA0IqwuZGicdG5ZTfY5j4=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.85.0\th1:BPBCfuVRQ1qvBhKDOq9uvQllMvO59rKsYhXpp7Dd8vw=",
+            "build\tvcs.revision=7b2951fe6b6ca5cb215754542f33aa0550b744a9"
+          ]
+        }
+      }
+    },
+    "prometheus": {
+      "image": "prom/prometheus@sha256:488a1fc66cd803b15e2dd4b05d501aa36bb29a6cc933be7ade483576968dc4b8",
+      "config_id": "sha256:48f15a14f1df443c6bfc7cc0b05c1ca161915a54c684a7058882267bfb8e4b7a",
+      "entrypoint": [
+        "/bin/prometheus"
+      ],
+      "binaries": {
+        "bin/prometheus": {
+          "sha256": "cf800abb053d8f696407796ff3883c2adab83f1f99fb1c537021fa6e9c0736aa",
+          "go": "go1.26.11",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.2\th1:v5tiZvm1KGLyg5d5oXdXe3lsSPrbEUiKoXGia//I7Qo=",
+            "dep\tgolang.org/x/crypto\tv0.58.0\th1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.83.2\th1:EManeRomTObA0BU7I8vXgg/78uE5MJ9M8B39EX2WscU=",
+            "build\tvcs.revision=8d4afb1da02452495817b84b30206c3ef13415e2"
+          ]
+        },
+        "bin/promtool": {
+          "sha256": "f81c85f793ecedc80796bdc06cfcecb3a6402e5194f7e3681f3a798e3a6d59ef",
+          "go": "go1.26.11",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.2\th1:v5tiZvm1KGLyg5d5oXdXe3lsSPrbEUiKoXGia//I7Qo=",
+            "dep\tgolang.org/x/crypto\tv0.58.0\th1:COkYLr4k7nDI4r6QtMML2AfzeIswWHAJthLS6K/M/54=",
+            "dep\tgolang.org/x/net\tv0.62.0\th1:18ELalfM5+XNRwzM2nYqXsZQ9ByS1uhj2O/U7+5jqRY=",
+            "dep\tgoogle.golang.org/grpc\tv1.83.2\th1:EManeRomTObA0BU7I8vXgg/78uE5MJ9M8B39EX2WscU=",
+            "build\tvcs.revision=8d4afb1da02452495817b84b30206c3ef13415e2"
+          ]
+        }
+      }
+    },
+    "tempo": {
+      "image": "grafana/tempo@sha256:8f655ca7fbf0ce41c32e5a268cbe4daef123ec66b8f69804e862591c0e3cd499",
+      "config_id": "sha256:93f325ba89eb9496230fe16f7d6f9f056fe0a22c333d0580f0296b3ae064153f",
+      "entrypoint": [
+        "/tempo"
+      ],
+      "binaries": {
+        "tempo": {
+          "sha256": "48a61c21203da8910e0c51aef7625012b205805a344aea34e27cb83770e44cc6",
+          "go": "go1.27.3",
+          "selected": [
+            "dep\tgithub.com/klauspost/compress\tv1.20.2",
+            "dep\tgolang.org/x/crypto\tv0.58.0",
+            "dep\tgolang.org/x/net\tv0.62.0",
+            "dep\tgoogle.golang.org/grpc\tv1.84.0",
+            "build\tvcs.revision=81b03def2c89a82c65402ac338ec5bfa943da85b"
+          ]
+        }
+      }
+    }
+  }
+}

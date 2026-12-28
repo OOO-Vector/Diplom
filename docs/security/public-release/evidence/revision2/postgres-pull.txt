@@ -1,0 +1,31 @@
+16.16-alpine3.24: Pulling from library/postgres
+6cedc56424d1: Pulling fs layer
+98e9a0326760: Pulling fs layer
+59b353deb50e: Pulling fs layer
+8e5860b895ab: Pulling fs layer
+7a36a4ed4172: Pulling fs layer
+47714f1b82c2: Pulling fs layer
+b9f6a8f632b2: Pulling fs layer
+cc382d912eb7: Pulling fs layer
+576cb8ef4643: Pulling fs layer
+b9f6a8f632b2: Download complete
+59b353deb50e: Download complete
+6cedc56424d1: Download complete
+59b353deb50e: Pull complete
+6cedc56424d1: Pull complete
+7a36a4ed4172: Download complete
+7a36a4ed4172: Pull complete
+8e5860b895ab: Download complete
+98e9a0326760: Download complete
+cc382d912eb7: Download complete
+cc382d912eb7: Pull complete
+47714f1b82c2: Download complete
+576cb8ef4643: Download complete
+47714f1b82c2: Pull complete
+576cb8ef4643: Pull complete
+b9f6a8f632b2: Pull complete
+8e5860b895ab: Pull complete
+98e9a0326760: Pull complete
+Digest: sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+Status: Downloaded newer image for postgres:16.16-alpine3.24
+docker.io/library/postgres:16.16-alpine3.24

@@ -1,0 +1,31 @@
+{
+  "train": {
+    "rows": 7060,
+    "groups": 166,
+    "missing": 0,
+    "blank": 0,
+    "duplicate_ids": 0,
+    "duplicate_inputs": 0,
+    "contradictory_keys": 0
+  },
+  "validation": {
+    "rows": 1490,
+    "groups": 36,
+    "missing": 0,
+    "blank": 0,
+    "duplicate_ids": 0,
+    "duplicate_inputs": 0,
+    "contradictory_keys": 0
+  },
+  "overlap": {
+    "id": 0,
+    "group": 0,
+    "pair_context": 0,
+    "pair_only": 0
+  },
+  "cleanlab_flags": 2875,
+  "oof_auc": 0.6260144933351524,
+  "outlier_rule": "top 3% diagnostic only",
+  "human_review": "pending",
+  "automatically_removed": 0
+}
