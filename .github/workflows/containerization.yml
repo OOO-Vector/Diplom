@@ -1,7 +1,7 @@
 name: Production container verification
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
   push:
     branches: [feat/containerization-expertise, fix/production-hardening]
   workflow_call:

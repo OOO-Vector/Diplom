@@ -2,7 +2,7 @@ name: Observability configuration
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
     paths: ['observability/**', 'compose*.yaml', 'backend/**', 'ml/**', '.github/workflows/observability-config.yml']
   workflow_dispatch:
     inputs:

@@ -2,7 +2,7 @@ name: Release dependency scan
 
 on:
   pull_request:
-    branches: [develop]
+    branches: [develop, main]
     paths: ['backend/**', 'database/**', 'ml/**', 'compose.yaml', '.github/workflows/release-dependency-scan.yml']
   workflow_dispatch:
 
