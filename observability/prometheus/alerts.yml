@@ -1,0 +1,33 @@
+groups:
+  - name: teamai
+    rules:
+      - alert: BackendUnavailable
+        expr: up{job="backend"} == 0
+        for: 1m
+        labels: {severity: critical}
+        annotations: {summary: "Backend metrics endpoint unavailable"}
+      - alert: MLUnavailable
+        expr: up{job="ml"} == 0 or teamai_ml_runtime_ready == 0
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Private ML runtime unavailable"}
+      - alert: BackendElevatedErrors
+        expr: sum(rate(http_server_requests_seconds_count{status=~"5.."}[5m])) / clamp_min(sum(rate(http_server_requests_seconds_count[5m])), 0.001) > 0.05 and sum(increase(http_server_requests_seconds_count[5m])) >= 20
+        for: 3m
+        labels: {severity: warning}
+        annotations: {summary: "Sustained server-error ratio above 5%"}
+      - alert: OperationFailures
+        expr: sum(increase(teamai_operations_execution_seconds_count{outcome="failed"}[5m])) >= 5
+        for: 3m
+        labels: {severity: warning}
+        annotations: {summary: "Repeated terminal operation failures"}
+      - alert: DatabasePoolPressure
+        expr: hikaricp_connections_pending > 0
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Database connections waiting for pool capacity"}
+      - alert: AnalyticsStorageUnavailable
+        expr: sum(increase(teamai_analytics_projection_seconds_count{outcome="unavailable"}[5m])) >= 5
+        for: 2m
+        labels: {severity: warning}
+        annotations: {summary: "Analytics projections repeatedly unable to reach storage"}

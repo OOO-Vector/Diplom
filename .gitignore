@@ -1,0 +1,37 @@
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Java / Gradle
+.gradle/
+**/build/
+
+# Generated CORE-01 evidence copies (source tests and documentation stay tracked)
+**/evidence/CORE-01/TEST-*.xml
+**/evidence/CORE-01/source-sha256.txt
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.local
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+node_modules/
+dist/
+.vercel/
+
+# Local ML research archive, caches and Python test output
+/ml/local/
+/ml/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/.coverage
+/.keys/
+/audit-local/

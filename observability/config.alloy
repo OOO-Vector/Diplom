@@ -1,0 +1,17 @@
+local.file_match "application" {
+  path_targets = [
+    { __path__ = "/telemetry/backend.log", service = "backend" },
+    { __path__ = "/telemetry/ml.log", service = "ml" },
+  ]
+}
+
+loki.source.file "application" {
+  targets = local.file_match.application.targets
+  forward_to = [loki.write.internal.receiver]
+}
+
+loki.write "internal" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

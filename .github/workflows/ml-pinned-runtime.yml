@@ -1,0 +1,30 @@
+name: ML pinned runtime
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pinned-cpu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: ml/local/nli-cache
+          key: nli-fa2804872c3b4bd748f38c0185cc85775361e735-linux-amd64
+      - name: Prepare reviewed NLI revision
+        run: |
+          mkdir -p ml/local/nli-cache
+          docker build --target base -t team-ai-ml-base:exp15 ml
+          docker run --rm --user "$(id -u):$(id -g)" -e HF_HOME=/cache -e HF_HUB_DISABLE_XET=1 \
+            -v "$PWD/ml/local/nli-cache:/cache" team-ai-ml-base:exp15 python prefetch_nli.py
+      - name: Verify real CPU startup without network
+        run: |
+          docker build --target runtime -t team-ai-ml:exp15 ml
+          docker run --rm --network none --user "$(id -u):$(id -g)" \
+            -v "$PWD/ml/local/nli-cache:/cache/huggingface:ro" team-ai-ml:exp15 \
+            python -c "from pathlib import Path; from runtime import production_predictor; production_predictor(Path('/app')); print('Pinned NLI and ONNX startup prediction succeeded')"

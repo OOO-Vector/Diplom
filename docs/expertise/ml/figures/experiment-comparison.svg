@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" role="img" aria-labelledby="title description">
+<title id="title">Selected validation experiments</title>
+<desc id="description">Representative saved configuration rows with common validation metrics.</desc>
+<rect width="760" height="330" fill="#f7fafc"/>
+<g font-family="system-ui, sans-serif" font-size="15" fill="#20354b">
+<text x="24" y="34" font-size="22" font-weight="700">Selected validation experiments</text>
+<text x="24" y="59" >Representative saved configuration rows with common validation metrics.</text>
+<text x="244" y="91" >F1 (blue) and ROC-AUC (teal). Scale 0–1.</text>
+<text x="24" y="129" >EXP-12A / scope PCA</text>
+<rect x="244" y="107" width="339.27" height="13" fill="#1a4a77"/>
+<text x="591.2726161369194" y="119" >0.7983</text>
+<rect x="244" y="126" width="368.08" height="13" fill="#007570"/>
+<text x="620.0824287194271" y="138" >0.8661</text>
+<text x="24" y="178" >EXP-12B / clean hybrid</text>
+<rect x="244" y="156" width="355.78" height="13" fill="#1a4a77"/>
+<text x="607.7765151515152" y="168" >0.8371</text>
+<rect x="244" y="175" width="381.19" height="13" fill="#007570"/>
+<text x="633.1886851943607" y="187" >0.8969</text>
+<text x="24" y="227" >EXP-13 / ensemble</text>
+<rect x="244" y="205" width="357.17" height="13" fill="#1a4a77"/>
+<text x="609.1695760598503" y="217" >0.8404</text>
+<rect x="244" y="224" width="384.61" height="13" fill="#007570"/>
+<text x="636.6138011801271" y="236" >0.9050</text>
+<text x="24" y="276" >EXP-15 / selected MLP</text>
+<rect x="244" y="254" width="358.06" height="13" fill="#1a4a77"/>
+<text x="610.0605311920939" y="266" >0.8425</text>
+<rect x="244" y="273" width="383.30" height="13" fill="#007570"/>
+<text x="635.295977658664" y="285" >0.9019</text>
+</g>
+</svg>

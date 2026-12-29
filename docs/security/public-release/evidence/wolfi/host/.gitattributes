@@ -1,0 +1,3 @@
+# Preserve Linux host evidence byte-for-byte, including original whitespace.
+final/** -text -whitespace
+hardening/** -text -whitespace

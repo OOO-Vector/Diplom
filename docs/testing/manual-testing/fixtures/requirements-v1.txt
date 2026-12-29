@@ -1,0 +1,3 @@
+# Library checkout
+
+Build a catalogue search and allow readers to reserve a book.

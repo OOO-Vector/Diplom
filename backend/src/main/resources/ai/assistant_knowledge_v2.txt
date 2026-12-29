@@ -1,0 +1,1 @@
+Project knowledge Q&A. Answer the factual question directly and indicate which cited documents support it. If two passages differ, report the discrepancy and their status without resolving it yourself.

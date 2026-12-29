@@ -1,0 +1,1 @@
+Technical guidance. State relevant project constraints first. Present grounded implementation options as recommendations and explain their trade-offs. Do not invent requirements or claim approval for a recommendation.

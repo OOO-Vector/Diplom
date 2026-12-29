@@ -1,0 +1,25 @@
+teamai-public-audit-30d233c9-postgres-1
+teamai-public-audit-30d233c9-ml-inference-1
+teamai-public-audit-30d233c9-backend-1
+teamai-public-audit-30d233c9-edge-1
+
+Running 8 tests using 2 workers
+
+(node:44428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:90616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 e2e\ux-acceptance.spec.ts:338:3 › production visual acceptance (deterministic REST/SSE fixtures) › analytics restores UTC dates across navigation, history, reload, projects and accounts (3.4s)
+  ok 2 e2e\specification.spec.ts:4:1 › registers, creates a project and keeps the latest specification after reload (8.5s)
+  ok 3 e2e\ux-acceptance.spec.ts:408:5 › production visual acceptance (deterministic REST/SSE fixtures) › captures project workflows at 1920×1080 (8.6s)
+  ok 4 e2e\ux-acceptance.spec.ts:408:5 › production visual acceptance (deterministic REST/SSE fixtures) › captures project workflows at 1366×768 (5.1s)
+  ok 5 e2e\ux-acceptance.spec.ts:408:5 › production visual acceptance (deterministic REST/SSE fixtures) › captures project workflows at 1024×768 (5.6s)
+  ok 6 e2e\ux-acceptance.spec.ts:408:5 › production visual acceptance (deterministic REST/SSE fixtures) › captures project workflows at 390×844 (4.9s)
+  ok 7 e2e\ux-acceptance.spec.ts:532:3 › production visual acceptance (deterministic REST/SSE fixtures) › captures unauthenticated registration and sign-in (527ms)
+  ok 8 e2e\ux-acceptance.spec.ts:546:3 › production visual acceptance (deterministic REST/SSE fixtures) › captures distinct loading, empty and error states (884ms)
+
+  8 passed (30.4s)
+teamai-public-audit-30d233c9-postgres-1
+teamai-public-audit-30d233c9-ml-inference-1
+teamai-public-audit-30d233c9-backend-1
+teamai-public-audit-30d233c9-edge-1

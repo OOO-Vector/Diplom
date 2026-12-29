@@ -1,0 +1,394 @@
+image,target,package,advisory,severity,installed,fixed,primary_url
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),busybox,CVE-2026-140044,HIGH,1.37.0-r31,1.37.0-r32,https://avd.aquasec.com/nvd/cve-2026-140044
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),busybox-binsh,CVE-2026-140044,HIGH,1.37.0-r31,1.37.0-r32,https://avd.aquasec.com/nvd/cve-2026-140044
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-107494,HIGH,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-107494
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-124709,HIGH,3.5.9-r0,3.5.9-r2,https://avd.aquasec.com/nvd/cve-2026-124709
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-107496,MEDIUM,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-107496
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-121482,MEDIUM,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-121482
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-84786,MEDIUM,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-84786
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-95691,MEDIUM,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-95691
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-95692,MEDIUM,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-95692
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-107493,LOW,3.5.9-r0,3.5.9-r2,https://avd.aquasec.com/nvd/cve-2026-107493
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-120666,LOW,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-120666
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-84785,LOW,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-84785
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-88822,LOW,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-88822
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libcrypto3,CVE-2026-88823,LOW,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-88823
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-107494,HIGH,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-107494
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-124709,HIGH,3.5.9-r0,3.5.9-r2,https://avd.aquasec.com/nvd/cve-2026-124709
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-107496,MEDIUM,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-107496
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-121482,MEDIUM,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-121482
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-84786,MEDIUM,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-84786
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-95691,MEDIUM,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-95691
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-95692,MEDIUM,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-95692
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-107493,LOW,3.5.9-r0,3.5.9-r2,https://avd.aquasec.com/nvd/cve-2026-107493
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-120666,LOW,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-120666
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-84785,LOW,3.5.9-r0,3.5.10-r0,https://avd.aquasec.com/nvd/cve-2026-84785
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-88822,LOW,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-88822
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libssl3,CVE-2026-88823,LOW,3.5.9-r0,3.5.9-r1,https://avd.aquasec.com/nvd/cve-2026-88823
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-11979,HIGH,2.13.9-r2,2.13.9-r5,https://avd.aquasec.com/nvd/cve-2026-11979
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-86138,HIGH,2.13.9-r2,2.13.9-r4,https://avd.aquasec.com/nvd/cve-2026-86138
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-86139,HIGH,2.13.9-r2,2.13.9-r4,https://avd.aquasec.com/nvd/cve-2026-86139
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-86140,HIGH,2.13.9-r2,2.13.9-r4,https://avd.aquasec.com/nvd/cve-2026-86140
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-86142,HIGH,2.13.9-r2,2.13.9-r4,https://avd.aquasec.com/nvd/cve-2026-86142
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-86143,HIGH,2.13.9-r2,2.13.9-r4,https://avd.aquasec.com/nvd/cve-2026-86143
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-86144,HIGH,2.13.9-r2,2.13.9-r3,https://avd.aquasec.com/nvd/cve-2026-86144
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-0990,MEDIUM,2.13.9-r2,2.13.9-r4,https://avd.aquasec.com/nvd/cve-2026-0990
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-1757,MEDIUM,2.13.9-r2,2.13.9-r5,https://avd.aquasec.com/nvd/cve-2026-1757
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-86137,MEDIUM,2.13.9-r2,2.13.9-r4,https://avd.aquasec.com/nvd/cve-2026-86137
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-0989,LOW,2.13.9-r2,2.13.9-r5,https://avd.aquasec.com/nvd/cve-2026-0989
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-0992,LOW,2.13.9-r2,2.13.9-r4,https://avd.aquasec.com/nvd/cve-2026-0992
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),libxml2,CVE-2026-86141,LOW,2.13.9-r2,2.13.9-r4,https://avd.aquasec.com/nvd/cve-2026-86141
+postgres-alpine-base,postgres:16.16-alpine3.24 (alpine 3.24.4),ssl_client,CVE-2026-140044,HIGH,1.37.0-r31,1.37.0-r32,https://avd.aquasec.com/nvd/cve-2026-140044
+postgres-alpine-base,usr/local/bin/gosu,golang.org/x/sys,CVE-2026-39824,UNKNOWN,v0.1.0,0.44.0,https://avd.aquasec.com/nvd/cve-2026-39824
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-68121,CRITICAL,v1.24.6,"1.24.13, 1.25.7, 1.26.0-rc.3",https://avd.aquasec.com/nvd/cve-2025-68121
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-61726,HIGH,v1.24.6,"1.24.12, 1.25.6",https://avd.aquasec.com/nvd/cve-2025-61726
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-61729,HIGH,v1.24.6,"1.24.11, 1.25.5",https://avd.aquasec.com/nvd/cve-2025-61729
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-111943,HIGH,v1.24.6,"1.26.10, 1.27.3",https://avd.aquasec.com/nvd/cve-2026-111943
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-25679,HIGH,v1.24.6,"1.25.8, 1.26.1",https://avd.aquasec.com/nvd/cve-2026-25679
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-27145,HIGH,v1.24.6,"1.25.11, 1.26.4",https://avd.aquasec.com/nvd/cve-2026-27145
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-32280,HIGH,v1.24.6,"1.25.9, 1.26.2",https://avd.aquasec.com/nvd/cve-2026-32280
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-32281,HIGH,v1.24.6,"1.25.9, 1.26.2",https://avd.aquasec.com/nvd/cve-2026-32281
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-32283,HIGH,v1.24.6,"1.25.9, 1.26.2",https://avd.aquasec.com/nvd/cve-2026-32283
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-33811,HIGH,v1.24.6,"1.25.10, 1.26.3",https://avd.aquasec.com/nvd/cve-2026-33811
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-33814,HIGH,v1.24.6,"1.25.10, 1.26.3",https://avd.aquasec.com/nvd/cve-2026-33814
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-33818,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",https://avd.aquasec.com/nvd/cve-2026-33818
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-39820,HIGH,v1.24.6,"1.25.10, 1.26.3",https://avd.aquasec.com/nvd/cve-2026-39820
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-39821,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",https://avd.aquasec.com/nvd/cve-2026-39821
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-39822,HIGH,v1.24.6,"1.25.12, 1.26.5, 1.27.0-rc.2",https://avd.aquasec.com/nvd/cve-2026-39822
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-39836,HIGH,v1.24.6,"1.25.10, 1.26.3",https://avd.aquasec.com/nvd/cve-2026-39836
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-42499,HIGH,v1.24.6,"1.25.10, 1.26.3",https://avd.aquasec.com/nvd/cve-2026-42499
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-42504,HIGH,v1.24.6,"1.25.11, 1.26.4",https://avd.aquasec.com/nvd/cve-2026-42504
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-56853,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",https://avd.aquasec.com/nvd/cve-2026-56853
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-56858,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",https://avd.aquasec.com/nvd/cve-2026-56858
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-56859,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",https://avd.aquasec.com/nvd/cve-2026-56859
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-56860,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",https://avd.aquasec.com/nvd/cve-2026-56860
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-56862,HIGH,v1.24.6,"1.25.13, 1.26.6, 1.27.0-rc.3",https://avd.aquasec.com/nvd/cve-2026-56862
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-78667,HIGH,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-78667
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-78669,HIGH,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-78669
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-97031,HIGH,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-97031
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-47912,MEDIUM,v1.24.6,"1.24.8, 1.25.2",https://avd.aquasec.com/nvd/cve-2025-47912
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-58183,MEDIUM,v1.24.6,"1.24.8, 1.25.2",https://avd.aquasec.com/nvd/cve-2025-58183
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-58185,MEDIUM,v1.24.6,"1.24.8, 1.25.2",https://avd.aquasec.com/nvd/cve-2025-58185
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-58187,MEDIUM,v1.24.6,"1.24.9, 1.25.3",https://avd.aquasec.com/nvd/cve-2025-58187
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-58188,MEDIUM,v1.24.6,"1.24.8, 1.25.2",https://avd.aquasec.com/nvd/cve-2025-58188
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-58189,MEDIUM,v1.24.6,"1.24.8, 1.25.2",https://avd.aquasec.com/nvd/cve-2025-58189
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-61723,MEDIUM,v1.24.6,"1.24.8, 1.25.2",https://avd.aquasec.com/nvd/cve-2025-61723
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-61724,MEDIUM,v1.24.6,"1.24.8, 1.25.2",https://avd.aquasec.com/nvd/cve-2025-61724
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-61725,MEDIUM,v1.24.6,"1.24.8, 1.25.2",https://avd.aquasec.com/nvd/cve-2025-61725
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-61727,MEDIUM,v1.24.6,"1.24.11, 1.25.5",https://avd.aquasec.com/nvd/cve-2025-61727
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-61728,MEDIUM,v1.24.6,"1.24.12, 1.25.6",https://avd.aquasec.com/nvd/cve-2025-61728
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-61730,MEDIUM,v1.24.6,"1.24.12, 1.25.6",https://avd.aquasec.com/nvd/cve-2025-61730
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-27142,MEDIUM,v1.24.6,"1.25.8, 1.26.1",https://avd.aquasec.com/nvd/cve-2026-27142
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-32282,MEDIUM,v1.24.6,"1.25.9, 1.26.2",https://avd.aquasec.com/nvd/cve-2026-32282
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-32288,MEDIUM,v1.24.6,"1.25.9, 1.26.2",https://avd.aquasec.com/nvd/cve-2026-32288
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-32289,MEDIUM,v1.24.6,"1.25.9, 1.26.2",https://avd.aquasec.com/nvd/cve-2026-32289
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-39823,MEDIUM,v1.24.6,"1.25.10, 1.26.3",https://avd.aquasec.com/nvd/cve-2026-39823
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-39825,MEDIUM,v1.24.6,"1.25.10, 1.26.3",https://avd.aquasec.com/nvd/cve-2026-39825
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-39826,MEDIUM,v1.24.6,"1.25.10, 1.26.3",https://avd.aquasec.com/nvd/cve-2026-39826
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-42505,MEDIUM,v1.24.6,"1.25.12, 1.26.5, 1.27.0-rc.2",https://avd.aquasec.com/nvd/cve-2026-42505
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-42507,MEDIUM,v1.24.6,"1.25.11, 1.26.4",https://avd.aquasec.com/nvd/cve-2026-42507
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-56866,MEDIUM,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-56866
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-78659,MEDIUM,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-78659
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-78660,MEDIUM,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-78660
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-78663,MEDIUM,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-78663
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-94439,MEDIUM,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-94439
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-94440,MEDIUM,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-94440
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-94448,MEDIUM,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-94448
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-97030,MEDIUM,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-97030
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-97032,MEDIUM,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-97032
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-97054,MEDIUM,v1.24.6,"1.26.11, 1.27.4",https://avd.aquasec.com/nvd/cve-2026-97054
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2025-58186,LOW,v1.24.6,"1.24.8, 1.25.2",https://avd.aquasec.com/nvd/cve-2025-58186
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-27139,LOW,v1.24.6,"1.25.8, 1.26.1",https://avd.aquasec.com/nvd/cve-2026-27139
+postgres-alpine-base,usr/local/bin/gosu,stdlib,CVE-2026-56857,LOW,v1.24.6,"1.26.9, 1.27.2",https://avd.aquasec.com/nvd/cve-2026-56857
+postgres-alpine-trial,usr/local/bin/gosu,golang.org/x/sys,CVE-2026-39824,UNKNOWN,v0.1.0,0.44.0,https://avd.aquasec.com/nvd/cve-2026-39824
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),apt,CVE-2011-3374,LOW,2.6.2,,https://avd.aquasec.com/nvd/cve-2011-3374
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),bash,TEMP-0841856-B18BAF,LOW,5.2.15-2+b13,,https://security-tracker.debian.org/tracker/TEMP-0841856-B18BAF
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),bsdutils,CVE-2026-53613,HIGH,1:2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53613
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),bsdutils,CVE-2026-13595,MEDIUM,1:2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-13595
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),bsdutils,CVE-2026-27456,MEDIUM,1:2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-27456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),bsdutils,CVE-2026-3184,MEDIUM,1:2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-3184
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),bsdutils,CVE-2022-0563,LOW,1:2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2022-0563
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),bsdutils,CVE-2025-14104,LOW,1:2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2025-14104
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),bsdutils,CVE-2026-53615,LOW,1:2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53615
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),coreutils,CVE-2016-2781,LOW,9.1-1,,https://avd.aquasec.com/nvd/cve-2016-2781
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),coreutils,CVE-2017-18018,LOW,9.1-1,,https://avd.aquasec.com/nvd/cve-2017-18018
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),coreutils,CVE-2025-5278,LOW,9.1-1,,https://avd.aquasec.com/nvd/cve-2025-5278
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),coreutils,CVE-2026-56391,LOW,9.1-1,,https://avd.aquasec.com/nvd/cve-2026-56391
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),coreutils,CVE-2026-56392,LOW,9.1-1,,https://avd.aquasec.com/nvd/cve-2026-56392
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),dash,CVE-2026-102473,LOW,0.5.12-2,,https://avd.aquasec.com/nvd/cve-2026-102473
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),dash,CVE-2026-102474,LOW,0.5.12-2,,https://avd.aquasec.com/nvd/cve-2026-102474
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),diffutils,CVE-2026-53910,LOW,1:3.8-4,,https://avd.aquasec.com/nvd/cve-2026-53910
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),dpkg,CVE-2026-91094,UNKNOWN,1.21.23,,https://avd.aquasec.com/nvd/cve-2026-91094
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gcc-12-base,CVE-2026-102010,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-102010
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gcc-12-base,CVE-2026-114690,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-114690
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gcc-12-base,CVE-2026-114691,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-114691
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gcc-12-base,CVE-2026-125709,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-125709
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gcc-12-base,CVE-2026-95619,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-95619
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gcc-12-base,CVE-2022-27943,LOW,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2022-27943
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gcc-12-base,CVE-2026-115456,LOW,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-115456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gpgv,CVE-2025-30258,MEDIUM,2.2.40-1.1+deb12u2,,https://avd.aquasec.com/nvd/cve-2025-30258
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gpgv,CVE-2025-68972,MEDIUM,2.2.40-1.1+deb12u2,,https://avd.aquasec.com/nvd/cve-2025-68972
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gpgv,CVE-2022-3219,LOW,2.2.40-1.1+deb12u2,,https://avd.aquasec.com/nvd/cve-2022-3219
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gpgv,CVE-2026-105712,LOW,2.2.40-1.1+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-105712
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gpgv,CVE-2026-57062,LOW,2.2.40-1.1+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-57062
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gzip,CVE-2026-41992,HIGH,1.12-1,,https://avd.aquasec.com/nvd/cve-2026-41992
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),gzip,CVE-2026-41991,MEDIUM,1.12-1,,https://avd.aquasec.com/nvd/cve-2026-41991
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libacl1,CVE-2026-54369,HIGH,2.3.1-3,,https://avd.aquasec.com/nvd/cve-2026-54369
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libacl1,CVE-2026-54370,MEDIUM,2.3.1-3,,https://avd.aquasec.com/nvd/cve-2026-54370
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libapt-pkg6.0,CVE-2011-3374,LOW,2.6.2,,https://avd.aquasec.com/nvd/cve-2011-3374
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libattr1,CVE-2026-54371,MEDIUM,1:2.5.1-4,,https://avd.aquasec.com/nvd/cve-2026-54371
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libblkid1,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53613
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libblkid1,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-13595
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libblkid1,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-27456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libblkid1,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-3184
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libblkid1,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2022-0563
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libblkid1,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2025-14104
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libblkid1,CVE-2026-53615,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53615
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libbz2-1.0,CVE-2026-42250,MEDIUM,1.0.8-5+b1,,https://avd.aquasec.com/nvd/cve-2026-42250
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-115819,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-115819
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-121757,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-121757
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-121758,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-121758
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-124024,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-124024
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-18374,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-18374
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-19499,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-19499
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-19542,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-19542
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-5435,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-5435
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-5450,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-5450
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-5928,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-5928
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-6238,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-6238
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-6368,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-6368
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-6791,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-6791
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-77117,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-77117
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-80489,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-80489
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-84243,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-84243
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-8674,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-8674
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-86805,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-86805
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-89092,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-89092
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-95818,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-95818
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2010-4756,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2010-4756
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2018-20796,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2018-20796
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2019-1010022,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-1010022
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2019-1010023,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-1010023
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2019-1010024,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-1010024
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2019-1010025,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-1010025
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2019-9192,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-9192
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-100290,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-100290
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-126765,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-126765
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc-bin,CVE-2026-97399,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-97399
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-115819,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-115819
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-121757,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-121757
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-121758,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-121758
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-124024,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-124024
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-18374,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-18374
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-19499,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-19499
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-19542,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-19542
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-5435,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-5435
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-5450,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-5450
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-5928,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-5928
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-6238,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-6238
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-6368,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-6368
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-6791,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-6791
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-77117,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-77117
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-80489,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-80489
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-84243,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-84243
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-8674,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-8674
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-86805,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-86805
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-89092,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-89092
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-95818,MEDIUM,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-95818
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2010-4756,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2010-4756
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2018-20796,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2018-20796
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2019-1010022,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-1010022
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2019-1010023,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-1010023
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2019-1010024,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-1010024
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2019-1010025,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-1010025
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2019-9192,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2019-9192
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-100290,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-100290
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-126765,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-126765
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libc6,CVE-2026-97399,LOW,2.36-9+deb12u14,,https://avd.aquasec.com/nvd/cve-2026-97399
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgcc-s1,CVE-2026-102010,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-102010
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgcc-s1,CVE-2026-114690,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-114690
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgcc-s1,CVE-2026-114691,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-114691
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgcc-s1,CVE-2026-125709,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-125709
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgcc-s1,CVE-2026-95619,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-95619
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgcc-s1,CVE-2022-27943,LOW,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2022-27943
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgcc-s1,CVE-2026-115456,LOW,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-115456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgcrypt20,CVE-2018-6829,LOW,1.10.1-3+deb12u1,,https://avd.aquasec.com/nvd/cve-2018-6829
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgcrypt20,CVE-2024-2236,LOW,1.10.1-3+deb12u1,,https://avd.aquasec.com/nvd/cve-2024-2236
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgnutls30,CVE-2026-127039,MEDIUM,3.7.9-2+deb12u7,,https://avd.aquasec.com/nvd/cve-2026-127039
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgnutls30,CVE-2026-127040,MEDIUM,3.7.9-2+deb12u7,,https://avd.aquasec.com/nvd/cve-2026-127040
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgnutls30,CVE-2026-127231,MEDIUM,3.7.9-2+deb12u7,,https://avd.aquasec.com/nvd/cve-2026-127231
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgnutls30,CVE-2011-3389,LOW,3.7.9-2+deb12u7,,https://avd.aquasec.com/nvd/cve-2011-3389
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgnutls30,CVE-2026-67693,LOW,3.7.9-2+deb12u7,,https://avd.aquasec.com/nvd/cve-2026-67693
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgnutls30,CVE-2026-88647,LOW,3.7.9-2+deb12u7,,https://avd.aquasec.com/nvd/cve-2026-88647
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgnutls30,CVE-2026-88648,LOW,3.7.9-2+deb12u7,,https://avd.aquasec.com/nvd/cve-2026-88648
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgnutls30,CVE-2026-95184,LOW,3.7.9-2+deb12u7,,https://avd.aquasec.com/nvd/cve-2026-95184
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libgnutls30,CVE-2026-95210,LOW,3.7.9-2+deb12u7,,https://avd.aquasec.com/nvd/cve-2026-95210
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),liblzma5,TEMP-0000000-071C74,UNKNOWN,5.4.1-1+deb12u2,,https://security-tracker.debian.org/tracker/TEMP-0000000-071C74
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),liblzma5,TEMP-0000000-6EAC3E,UNKNOWN,5.4.1-1+deb12u2,,https://security-tracker.debian.org/tracker/TEMP-0000000-6EAC3E
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),liblzma5,TEMP-0000000-BA0480,UNKNOWN,5.4.1-1+deb12u2,,https://security-tracker.debian.org/tracker/TEMP-0000000-BA0480
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libmount1,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53613
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libmount1,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-13595
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libmount1,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-27456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libmount1,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-3184
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libmount1,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2022-0563
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libmount1,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2025-14104
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libmount1,CVE-2026-53615,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53615
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libncursesw6,CVE-2025-69720,HIGH,6.4-4,,https://avd.aquasec.com/nvd/cve-2025-69720
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libncursesw6,CVE-2023-50495,MEDIUM,6.4-4,,https://avd.aquasec.com/nvd/cve-2023-50495
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libncursesw6,CVE-2025-6141,LOW,6.4-4,,https://avd.aquasec.com/nvd/cve-2025-6141
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libp11-kit0,CVE-2026-13757,MEDIUM,0.24.1-2,,https://avd.aquasec.com/nvd/cve-2026-13757
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libp11-kit0,CVE-2026-18938,MEDIUM,0.24.1-2,,https://avd.aquasec.com/nvd/cve-2026-18938
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules,CVE-2025-6020,HIGH,1.5.2-6+deb12u2,1.5.2-6+deb12u3,https://avd.aquasec.com/nvd/cve-2025-6020
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules,CVE-2024-10041,MEDIUM,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2024-10041
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules,CVE-2024-22365,MEDIUM,1.5.2-6+deb12u2,1.5.2-6+deb12u3,https://avd.aquasec.com/nvd/cve-2024-22365
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules,CVE-2026-54411,MEDIUM,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-54411
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules,CVE-2026-137898,LOW,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-137898
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules-bin,CVE-2025-6020,HIGH,1.5.2-6+deb12u2,1.5.2-6+deb12u3,https://avd.aquasec.com/nvd/cve-2025-6020
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules-bin,CVE-2024-10041,MEDIUM,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2024-10041
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules-bin,CVE-2024-22365,MEDIUM,1.5.2-6+deb12u2,1.5.2-6+deb12u3,https://avd.aquasec.com/nvd/cve-2024-22365
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules-bin,CVE-2026-54411,MEDIUM,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-54411
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-modules-bin,CVE-2026-137898,LOW,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-137898
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-runtime,CVE-2025-6020,HIGH,1.5.2-6+deb12u2,1.5.2-6+deb12u3,https://avd.aquasec.com/nvd/cve-2025-6020
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-runtime,CVE-2024-10041,MEDIUM,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2024-10041
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-runtime,CVE-2024-22365,MEDIUM,1.5.2-6+deb12u2,1.5.2-6+deb12u3,https://avd.aquasec.com/nvd/cve-2024-22365
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-runtime,CVE-2026-54411,MEDIUM,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-54411
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam-runtime,CVE-2026-137898,LOW,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-137898
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam0g,CVE-2025-6020,HIGH,1.5.2-6+deb12u2,1.5.2-6+deb12u3,https://avd.aquasec.com/nvd/cve-2025-6020
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam0g,CVE-2024-10041,MEDIUM,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2024-10041
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam0g,CVE-2024-22365,MEDIUM,1.5.2-6+deb12u2,1.5.2-6+deb12u3,https://avd.aquasec.com/nvd/cve-2024-22365
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam0g,CVE-2026-54411,MEDIUM,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-54411
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libpam0g,CVE-2026-137898,LOW,1.5.2-6+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-137898
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libseccomp2,TEMP-0000000-402D17,UNKNOWN,2.5.4-1+deb12u1,,https://security-tracker.debian.org/tracker/TEMP-0000000-402D17
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libseccomp2,TEMP-0000000-414660,UNKNOWN,2.5.4-1+deb12u1,,https://security-tracker.debian.org/tracker/TEMP-0000000-414660
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libseccomp2,TEMP-0000000-43231F,UNKNOWN,2.5.4-1+deb12u1,,https://security-tracker.debian.org/tracker/TEMP-0000000-43231F
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libseccomp2,TEMP-0000000-AE2C66,UNKNOWN,2.5.4-1+deb12u1,,https://security-tracker.debian.org/tracker/TEMP-0000000-AE2C66
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libseccomp2,TEMP-0000000-ED49F3,UNKNOWN,2.5.4-1+deb12u1,,https://security-tracker.debian.org/tracker/TEMP-0000000-ED49F3
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libseccomp2,TEMP-0000000-F88C7E,UNKNOWN,2.5.4-1+deb12u1,,https://security-tracker.debian.org/tracker/TEMP-0000000-F88C7E
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libseccomp2,TEMP-0000000-FCA4C0,UNKNOWN,2.5.4-1+deb12u1,,https://security-tracker.debian.org/tracker/TEMP-0000000-FCA4C0
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsmartcols1,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53613
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsmartcols1,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-13595
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsmartcols1,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-27456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsmartcols1,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-3184
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsmartcols1,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2022-0563
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsmartcols1,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2025-14104
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsmartcols1,CVE-2026-53615,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53615
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2025-7458,CRITICAL,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2025-7458
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-11822,HIGH,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-11822
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-11824,HIGH,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-11824
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119373,HIGH,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119373
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119374,HIGH,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119374
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119379,HIGH,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119379
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2025-7709,MEDIUM,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2025-7709
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119371,MEDIUM,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119371
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119372,MEDIUM,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119372
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119375,MEDIUM,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119375
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119376,MEDIUM,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119376
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119378,MEDIUM,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119378
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119591,MEDIUM,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119591
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-50812,MEDIUM,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-50812
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-50813,MEDIUM,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-50813
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2021-45346,LOW,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2021-45346
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2025-29088,LOW,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2025-29088
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2025-70873,LOW,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2025-70873
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsqlite3-0,CVE-2026-119377,LOW,3.40.1-2+deb12u2,,https://avd.aquasec.com/nvd/cve-2026-119377
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libssl3,CVE-2026-107496,MEDIUM,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-107496
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libssl3,CVE-2026-84786,MEDIUM,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-84786
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libssl3,CVE-2026-95690,MEDIUM,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-95690
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libssl3,CVE-2025-27587,LOW,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2025-27587
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libssl3,CVE-2026-107493,LOW,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-107493
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libssl3,CVE-2026-120666,LOW,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-120666
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libssl3,CVE-2026-121481,LOW,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-121481
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libstdc++6,CVE-2026-102010,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-102010
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libstdc++6,CVE-2026-114690,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-114690
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libstdc++6,CVE-2026-114691,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-114691
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libstdc++6,CVE-2026-125709,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-125709
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libstdc++6,CVE-2026-95619,MEDIUM,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-95619
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libstdc++6,CVE-2022-27943,LOW,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2022-27943
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libstdc++6,CVE-2026-115456,LOW,12.2.0-14+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-115456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsystemd0,CVE-2026-16742,HIGH,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-16742
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsystemd0,CVE-2026-15059,MEDIUM,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-15059
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsystemd0,CVE-2013-4392,LOW,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2013-4392
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsystemd0,CVE-2023-31437,LOW,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2023-31437
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsystemd0,CVE-2023-31438,LOW,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2023-31438
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libsystemd0,CVE-2023-31439,LOW,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2023-31439
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libtasn1-6,CVE-2025-13151,LOW,4.19.0-2+deb12u1,,https://avd.aquasec.com/nvd/cve-2025-13151
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libtinfo6,CVE-2025-69720,HIGH,6.4-4,,https://avd.aquasec.com/nvd/cve-2025-69720
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libtinfo6,CVE-2023-50495,MEDIUM,6.4-4,,https://avd.aquasec.com/nvd/cve-2023-50495
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libtinfo6,CVE-2025-6141,LOW,6.4-4,,https://avd.aquasec.com/nvd/cve-2025-6141
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libudev1,CVE-2026-16742,HIGH,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-16742
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libudev1,CVE-2026-15059,MEDIUM,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-15059
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libudev1,CVE-2013-4392,LOW,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2013-4392
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libudev1,CVE-2023-31437,LOW,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2023-31437
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libudev1,CVE-2023-31438,LOW,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2023-31438
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libudev1,CVE-2023-31439,LOW,252.39-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2023-31439
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libuuid1,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53613
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libuuid1,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-13595
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libuuid1,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-27456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libuuid1,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-3184
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libuuid1,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2022-0563
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libuuid1,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2025-14104
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libuuid1,CVE-2026-53615,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53615
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),libzstd1,CVE-2026-124851,HIGH,1.5.4+dfsg2-5,1.5.4+dfsg2-5+deb12u1,https://avd.aquasec.com/nvd/cve-2026-124851
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),login,CVE-2007-5686,LOW,1:4.13+dfsg1-1+deb12u2,,https://avd.aquasec.com/nvd/cve-2007-5686
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),login,CVE-2024-56433,LOW,1:4.13+dfsg1-1+deb12u2,,https://avd.aquasec.com/nvd/cve-2024-56433
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),login,TEMP-0628843-DBAD28,LOW,1:4.13+dfsg1-1+deb12u2,,https://security-tracker.debian.org/tracker/TEMP-0628843-DBAD28
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),mount,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53613
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),mount,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-13595
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),mount,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-27456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),mount,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-3184
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),mount,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2022-0563
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),mount,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2025-14104
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),mount,CVE-2026-53615,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53615
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),ncurses-base,CVE-2025-69720,HIGH,6.4-4,,https://avd.aquasec.com/nvd/cve-2025-69720
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),ncurses-base,CVE-2023-50495,MEDIUM,6.4-4,,https://avd.aquasec.com/nvd/cve-2023-50495
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),ncurses-base,CVE-2025-6141,LOW,6.4-4,,https://avd.aquasec.com/nvd/cve-2025-6141
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),ncurses-bin,CVE-2025-69720,HIGH,6.4-4,,https://avd.aquasec.com/nvd/cve-2025-69720
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),ncurses-bin,CVE-2023-50495,MEDIUM,6.4-4,,https://avd.aquasec.com/nvd/cve-2023-50495
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),ncurses-bin,CVE-2025-6141,LOW,6.4-4,,https://avd.aquasec.com/nvd/cve-2025-6141
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),openssl,CVE-2026-107496,MEDIUM,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-107496
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),openssl,CVE-2026-84786,MEDIUM,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-84786
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),openssl,CVE-2026-95690,MEDIUM,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-95690
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),openssl,CVE-2025-27587,LOW,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2025-27587
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),openssl,CVE-2026-107493,LOW,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-107493
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),openssl,CVE-2026-120666,LOW,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-120666
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),openssl,CVE-2026-121481,LOW,3.0.22-1~deb12u2,,https://avd.aquasec.com/nvd/cve-2026-121481
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),passwd,CVE-2007-5686,LOW,1:4.13+dfsg1-1+deb12u2,,https://avd.aquasec.com/nvd/cve-2007-5686
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),passwd,CVE-2024-56433,LOW,1:4.13+dfsg1-1+deb12u2,,https://avd.aquasec.com/nvd/cve-2024-56433
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),passwd,TEMP-0628843-DBAD28,LOW,1:4.13+dfsg1-1+deb12u2,,https://security-tracker.debian.org/tracker/TEMP-0628843-DBAD28
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),perl-base,CVE-2026-9538,HIGH,5.36.0-7+deb12u4,,https://avd.aquasec.com/nvd/cve-2026-9538
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),perl-base,CVE-2026-15534,MEDIUM,5.36.0-7+deb12u4,,https://avd.aquasec.com/nvd/cve-2026-15534
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),perl-base,CVE-2026-82560,MEDIUM,5.36.0-7+deb12u4,,https://avd.aquasec.com/nvd/cve-2026-82560
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),perl-base,CVE-2011-4116,LOW,5.36.0-7+deb12u4,,https://avd.aquasec.com/nvd/cve-2011-4116
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),perl-base,CVE-2023-31486,LOW,5.36.0-7+deb12u4,,https://avd.aquasec.com/nvd/cve-2023-31486
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),perl-base,CVE-2026-40558,UNKNOWN,5.36.0-7+deb12u4,,https://avd.aquasec.com/nvd/cve-2026-40558
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),sysvinit-utils,TEMP-0517018-A83CE6,LOW,3.06-4,,https://security-tracker.debian.org/tracker/TEMP-0517018-A83CE6
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),tar,CVE-2026-18477,MEDIUM,1.34+dfsg-1.2+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-18477
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),tar,CVE-2026-18508,MEDIUM,1.34+dfsg-1.2+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-18508
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),tar,CVE-2026-5704,MEDIUM,1.34+dfsg-1.2+deb12u1,,https://avd.aquasec.com/nvd/cve-2026-5704
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),tar,CVE-2005-2541,LOW,1.34+dfsg-1.2+deb12u1,,https://avd.aquasec.com/nvd/cve-2005-2541
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),tar,TEMP-0290435-0B57B5,LOW,1.34+dfsg-1.2+deb12u1,,https://security-tracker.debian.org/tracker/TEMP-0290435-0B57B5
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53613
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-13595
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-27456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-3184
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2022-0563
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2025-14104
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux,CVE-2026-53615,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53615
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux-extra,CVE-2026-53613,HIGH,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53613
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux-extra,CVE-2026-13595,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-13595
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux-extra,CVE-2026-27456,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-27456
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux-extra,CVE-2026-3184,MEDIUM,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-3184
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux-extra,CVE-2022-0563,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2022-0563
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux-extra,CVE-2025-14104,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2025-14104
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),util-linux-extra,CVE-2026-53615,LOW,2.38.1-5+deb12u3,,https://avd.aquasec.com/nvd/cve-2026-53615
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),zlib1g,CVE-2023-45853,CRITICAL,1:1.2.13.dfsg-1,,https://avd.aquasec.com/nvd/cve-2023-45853
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),zlib1g,CVE-2026-85091,HIGH,1:1.2.13.dfsg-1,1:1.2.13.dfsg-1+deb12u1,https://avd.aquasec.com/nvd/cve-2026-85091
+python-bookworm-base,python:3.13.18-slim-bookworm (debian 12.15),zlib1g,CVE-2026-27171,MEDIUM,1:1.2.13.dfsg-1,1:1.2.13.dfsg-1+deb12u1,https://avd.aquasec.com/nvd/cve-2026-27171
+python-bookworm-base,Python,msgpack,CVE-2026-114613,HIGH,1.1.2,1.2.3,https://avd.aquasec.com/nvd/cve-2026-114613
+python-bookworm-base,Python,msgpack,GHSA-6v7p-g79w-8964,HIGH,1.1.2,1.2.1,https://github.com/advisories/GHSA-6v7p-g79w-8964
+python-bookworm-base,Python,setuptools,CVE-2025-47273,HIGH,70.3.0,78.1.1,https://avd.aquasec.com/nvd/cve-2025-47273
+python-bookworm-base,Python,setuptools,CVE-2026-59890,MEDIUM,70.3.0,83.0.0,https://avd.aquasec.com/nvd/cve-2026-59890
+python-bookworm-base,Python,setuptools,GHSA-xmj3-9gf7-h52w,LOW,70.3.0,84.1.0,https://github.com/advisories/GHSA-xmj3-9gf7-h52w
+python-bookworm-base,Python,urllib3,CVE-2026-97687,HIGH,2.7.0,2.8.0,https://avd.aquasec.com/nvd/cve-2026-97687
+python-bookworm-base,Python,urllib3,CVE-2026-97689,HIGH,2.7.0,2.8.0,https://avd.aquasec.com/nvd/cve-2026-97689
+python-bookworm-base,Python,urllib3,CVE-2026-97688,MEDIUM,2.7.0,2.8.0,https://avd.aquasec.com/nvd/cve-2026-97688
